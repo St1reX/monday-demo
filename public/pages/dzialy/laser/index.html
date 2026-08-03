@@ -1,0 +1,2173 @@
+<!doctype html>
+<html lang="pl">
+    <head>
+        <link rel="stylesheet" href="/styles/global-background.css" />
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Dział Laser - Produkcja</title>
+        <script src="/components/shared/config.js"></script>
+        <script src="/components/shared/department-context.js"></script>
+        <script src="/components/shared/orders-socket.js"></script>
+        <script src="https://unpkg.com/lucide@latest"></script>
+        <script src="/components/shared/department-header.js"></script>
+        <link rel="icon" type="image/png" href="/favicon.png" />
+        <link rel="stylesheet" href="../admin/styles.css" />
+        <style>
+            :root {
+                --laser-primary: #0ea5e9;
+                --laser-primary-dark: #0284c7;
+                --laser-accent: #f97316;
+                --laser-success: #10b981;
+                --laser-warning: #eab308;
+                --bg-dark: #0f172a;
+                --bg-card: #ffffff;
+                --text-primary: #1e293b;
+                --text-secondary: #64748b;
+                --border-color: #e2e8f0;
+            }
+
+            body {
+                padding: 0;
+                font-family:
+                    "Source Sans 3",
+                    "DM Sans",
+                    Inter,
+                    system-ui,
+                    -apple-system,
+                    BlinkMacSystemFont,
+                    "Segoe UI",
+                    sans-serif;
+                font-size: 15px;
+            }
+
+            .admin-content {
+                padding: 24px;
+                max-width: 1500px;
+                margin: 0 auto;
+            }
+
+            /* Premium Laser Type Tabs */
+            .laser-type-tabs {
+                display: flex;
+                gap: 0.75rem;
+                margin-bottom: 2rem;
+                background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+                padding: 0.75rem;
+                border-radius: 16px;
+                box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+            }
+
+            .laser-type-tab {
+                padding: 0.875rem 1.75rem;
+                border: none;
+                border-radius: 12px;
+                background: transparent;
+                color: rgba(255, 255, 255, 0.7);
+                cursor: pointer;
+                font-weight: 600;
+                font-size: 0.95rem;
+                transition: all 0.3s ease;
+                position: relative;
+                overflow: hidden;
+            }
+
+            .laser-type-tab:hover {
+                color: white;
+                background: rgba(255, 255, 255, 0.1);
+            }
+
+            .laser-type-tab.active {
+                background: linear-gradient(135deg, var(--laser-primary) 0%, #06b6d4 100%);
+                color: white;
+                box-shadow: 0 4px 15px rgba(14, 165, 233, 0.4);
+                transform: translateY(-1px);
+            }
+
+            .laser-type-tab.active::after {
+                content: '⚡';
+                margin-left: 8px;
+            }
+
+            /* Section Title */
+            .section-title {
+                font-size: 1.35rem;
+                font-weight: 700;
+                color: var(--text-primary);
+                margin-bottom: 1.25rem;
+                display: flex;
+                align-items: center;
+                gap: 0.75rem;
+                padding: 0.5rem 0;
+            }
+
+            /* Main Data Table */
+            .laser-table {
+                width: 100%;
+                border-collapse: separate;
+                border-spacing: 0;
+                background: var(--bg-card);
+                border-radius: 16px;
+                overflow: hidden;
+                box-shadow: 0 4px 25px rgba(0, 0, 0, 0.08);
+                border: 1px solid var(--border-color);
+            }
+
+            .laser-table th {
+                background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+                padding: 1rem 1.25rem;
+                text-align: left;
+                font-weight: 700;
+                color: #475569;
+                font-size: 0.8rem;
+                text-transform: uppercase;
+                letter-spacing: 0.5px;
+                border-bottom: 2px solid #e2e8f0;
+                position: sticky;
+                top: 0;
+                z-index: 10;
+            }
+
+            .laser-table td {
+                padding: 1rem 1.25rem;
+                border-bottom: 1px solid #f1f5f9;
+                color: var(--text-primary);
+                vertical-align: middle;
+                transition: background-color 0.2s ease;
+            }
+
+            .laser-table tbody tr {
+                transition: all 0.2s ease;
+            }
+
+            .laser-table tbody tr:hover {
+                background: linear-gradient(90deg, rgba(14, 165, 233, 0.04) 0%, transparent 100%);
+                transform: scale(1.002);
+            }
+
+            .laser-table tbody tr:last-child td {
+                border-bottom: none;
+            }
+
+            /* Product Thumbnail */
+            .product-thumbnail {
+                width: 56px;
+                height: 56px;
+                object-fit: cover;
+                border-radius: 10px;
+                cursor: pointer;
+                border: 2px solid #e2e8f0;
+                transition: all 0.3s ease;
+                box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            }
+
+            .product-thumbnail:hover {
+                transform: scale(1.1);
+                border-color: var(--laser-primary);
+                box-shadow: 0 4px 15px rgba(14, 165, 233, 0.25);
+            }
+
+            /* Empty State */
+            .empty-state {
+                text-align: center;
+                padding: 4rem 2rem;
+                background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+                border-radius: 16px;
+                border: 2px dashed #cbd5e1;
+                margin-top: 20px;
+            }
+
+            .empty-state h3 {
+                color: #475569;
+                font-size: 1.25rem;
+                margin-bottom: 0.5rem;
+            }
+
+            .empty-state p {
+                color: #94a3b8;
+                font-size: 0.95rem;
+            }
+
+            /* Department Badges */
+            .badge-dept {
+                border: 1px solid #cbd5e1;
+                background: #f8fafc;
+                color: #475569;
+                font-size: 0.7rem;
+                padding: 4px 10px;
+                border-radius: 20px;
+                font-weight: 700;
+                text-transform: uppercase;
+                letter-spacing: 0.5px;
+                display: inline-block;
+            }
+
+            .badge-progi {
+                background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+                color: #1e40af;
+                border: 1px solid #93c5fd;
+            }
+
+            .badge-blotniki {
+                background: linear-gradient(135deg, #fce7f3 0%, #fbcfe8 100%);
+                color: #9d174d;
+                border: 1px solid #f9a8d4;
+            }
+
+            .badge-ss {
+                background: linear-gradient(135deg, #ede9fe 0%, #ddd6fe 100%);
+                color: #5b21b6;
+                border: 1px solid #c4b5fd;
+            }
+
+            .badge-opaski {
+                background: linear-gradient(135deg, #dcfce7 0%, #bbf7d0 100%);
+                color: #166534;
+                border: 1px solid #86efac;
+            }
+
+            /* Section Divider */
+            .section-divider {
+                margin: 3rem 0 2rem;
+                padding-top: 2.5rem;
+                border-top: 2px solid #e2e8f0;
+            }
+
+            /* History Table */
+            .history-table {
+                width: 100%;
+                border-collapse: separate;
+                border-spacing: 0;
+                background: #fafbfc;
+                border-radius: 12px;
+                overflow: hidden;
+                border: 1px solid var(--border-color);
+            }
+
+            .history-table th {
+                background: #f1f5f9;
+                padding: 0.875rem 1rem;
+                text-align: left;
+                font-weight: 600;
+                color: #64748b;
+                font-size: 0.75rem;
+                text-transform: uppercase;
+                letter-spacing: 0.5px;
+            }
+
+            .history-table td {
+                padding: 0.75rem 1rem;
+                border-bottom: 1px solid #e2e8f0;
+                color: #64748b;
+                font-size: 0.85rem;
+            }
+
+            .history-table tbody tr:hover {
+                background-color: #f8fafc;
+            }
+
+            .history-badge {
+                background: linear-gradient(135deg, #dcfce7 0%, #bbf7d0 100%);
+                color: #166534;
+                padding: 4px 12px;
+                border-radius: 20px;
+                font-size: 0.7rem;
+                font-weight: 700;
+                border: 1px solid #86efac;
+            }
+
+            /* Code styling for SKU */
+            .laser-table code {
+                background: #f1f5f9;
+                padding: 4px 8px;
+                border-radius: 6px;
+                font-family: 'JetBrains Mono', 'Fira Code', monospace;
+                font-size: 0.85rem;
+                color: #0f172a;
+                font-weight: 500;
+                border: 1px solid #e2e8f0;
+            }
+
+            /* Responsive adjustments */
+            @media (max-width: 1200px) {
+                .admin-content {
+                    padding: 16px;
+                }
+
+                .laser-table th,
+                .laser-table td {
+                    padding: 0.75rem 0.75rem;
+                    font-size: 0.85rem;
+                }
+
+                .laser-type-tabs {
+                    flex-wrap: wrap;
+                }
+
+                .laser-type-tab {
+                    padding: 0.65rem 1.25rem;
+                    font-size: 0.85rem;
+                }
+            }
+
+            /* Order Filter Select */
+            .order-filter-select {
+                width: 100%;
+                padding: 0.5rem 1rem;
+                border-radius: 8px;
+                border: 1px solid var(--border-color);
+                background-color: white;
+                color: var(--text-primary);
+                font-size: 0.9rem;
+                font-weight: 500;
+                cursor: pointer;
+                min-width: 250px;
+                box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+            }
+
+            .order-filter-select:focus {
+                outline: none;
+                border-color: var(--laser-primary);
+                box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.1);
+            }
+
+            .admin-container {
+                min-height: 100vh;
+            }
+
+            .admin-content {
+                max-width: 1540px;
+                padding: 28px;
+                width: 100%;
+            }
+
+            .laser-page-heading {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) auto;
+                gap: 1rem;
+                align-items: center;
+                margin-bottom: 0.85rem;
+            }
+
+            .laser-page-heading h2 {
+                margin: 0;
+                font-size: clamp(1.7rem, 2vw, 2.25rem);
+                color: #0f172a;
+                font-weight: 900;
+            }
+
+            .laser-page-heading p {
+                margin: 0.25rem 0 0;
+                color: #475569;
+                max-width: 760px;
+                font-size: 0.98rem;
+            }
+
+            .laser-count-pill {
+                display: inline-flex;
+                align-items: center;
+                gap: 0.45rem;
+                min-height: 44px;
+                padding: 0.7rem 1rem;
+                border: 1px solid #0284c7;
+                border-radius: 999px;
+                background: #0284c7;
+                color: #ffffff;
+                font-size: 1rem;
+                font-weight: 900;
+                white-space: nowrap;
+                box-shadow: 0 12px 24px rgba(14, 165, 233, 0.22);
+            }
+
+            .laser-breadcrumbs {
+                display: flex;
+                align-items: center;
+                gap: 0.4rem;
+                margin-bottom: 0.45rem;
+                color: #475569;
+                font-size: 0.82rem;
+                font-weight: 800;
+                text-transform: uppercase;
+            }
+
+            .laser-breadcrumbs span:last-child {
+                color: #0f172a;
+            }
+
+            .laser-type-tabs {
+                align-items: flex-end;
+                background: #ffffff;
+                border: 1px solid #dbeafe;
+                border-radius: 8px;
+                box-shadow: none;
+                margin-bottom: 0.85rem;
+                padding: 0.45rem 0.55rem 0;
+            }
+
+            .laser-type-tab {
+                display: inline-flex;
+                align-items: center;
+                gap: 0.55rem;
+                min-height: 50px;
+                background: transparent;
+                color: #475569;
+                border: 1px solid transparent;
+                border-bottom: 4px solid transparent;
+                border-radius: 8px 8px 0 0;
+                font-size: 0.98rem;
+                font-weight: 900;
+            }
+
+            .laser-type-tab:hover {
+                color: var(--laser-primary-dark);
+                background: #f0f9ff;
+                border-color: transparent;
+                border-bottom-color: #7dd3fc;
+                transform: translateY(-1px);
+            }
+
+            .laser-type-tab.active {
+                background: #eff6ff;
+                color: #075985;
+                border-bottom-color: #0284c7;
+                box-shadow: none;
+            }
+
+            .laser-type-tab.active::after {
+                content: none;
+            }
+
+            .laser-type-count {
+                min-width: 1.7rem;
+                height: 1.7rem;
+                padding: 0 0.5rem;
+                border-radius: 999px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                background: #e2e8f0;
+                color: #334155;
+                font-size: 0.78rem;
+                font-weight: 900;
+            }
+
+            .laser-type-tab.active .laser-type-count {
+                background: #0284c7;
+                color: #ffffff;
+            }
+
+            .laser-controls-row {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 1rem;
+                flex-wrap: wrap;
+                margin-bottom: 0.85rem;
+                padding: 0.7rem 0.85rem;
+                border: 1px solid #dbeafe;
+                border-radius: 8px;
+                background: #f8fafc;
+            }
+
+            .laser-inline-control {
+                display: flex;
+                align-items: center;
+                gap: 0.65rem;
+                flex-wrap: wrap;
+            }
+
+            .laser-inline-label {
+                color: #0f172a;
+                font-size: 0.9rem;
+                font-weight: 900;
+                white-space: nowrap;
+            }
+
+            .laser-help {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                width: 24px;
+                height: 24px;
+                border-radius: 999px;
+                background: #e0f2fe;
+                color: #075985;
+                font-size: 0.78rem;
+                font-weight: 900;
+            }
+
+            .laser-section-card {
+                background: rgba(255, 255, 255, 0.96);
+                border: 1px solid rgba(226, 232, 240, 0.95);
+                border-radius: 20px;
+                box-shadow: 0 18px 42px rgba(15, 23, 42, 0.1);
+                padding: 1.1rem;
+                overflow-x: auto;
+                overflow-y: visible;
+                margin-bottom: 1.5rem;
+                min-width: min(100%, 1120px);
+            }
+
+            .laser-section-toolbar {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 1rem;
+                flex-wrap: wrap;
+                padding: 0.35rem 0.35rem 1rem;
+            }
+
+            .laser-filter-bar {
+                display: grid;
+                grid-template-columns: minmax(220px, 1.2fr) repeat(2, minmax(210px, 1fr));
+                gap: 0.75rem;
+                padding: 0.35rem 0.35rem 0.8rem;
+                align-items: end;
+            }
+
+            .laser-filter-field-wide {
+                min-width: 320px;
+            }
+
+            .laser-filter-field {
+                display: grid;
+                gap: 0.35rem;
+                min-width: 0;
+            }
+
+            .laser-filter-field.is-hidden {
+                display: none;
+            }
+
+            .laser-filter-field label {
+                color: #475569;
+                font-size: 0.78rem;
+                font-weight: 800;
+                text-transform: uppercase;
+            }
+
+            .laser-status-tabs {
+                display: flex;
+                align-items: center;
+                gap: 0.5rem;
+                flex-wrap: wrap;
+            }
+
+            .laser-status-tab {
+                display: inline-flex;
+                align-items: center;
+                gap: 0.45rem;
+                min-height: 44px;
+                padding: 0.6rem 0.95rem;
+                border: 1px solid #e2e8f0;
+                border-radius: 999px;
+                background: #fff;
+                color: #475569;
+                cursor: pointer;
+                font: inherit;
+                font-size: 0.9rem;
+                font-weight: 800;
+                transition:
+                    background 0.18s ease,
+                    border-color 0.18s ease,
+                    color 0.18s ease,
+                    transform 0.18s ease;
+                white-space: nowrap;
+            }
+
+            .laser-status-tab:hover {
+                background: #f8fafc;
+                transform: translateY(-1px);
+            }
+
+            .laser-status-tab.active {
+                background: #0284c7;
+                border-color: #0284c7;
+                color: #ffffff;
+            }
+
+            .laser-status-count {
+                min-width: 1.45rem;
+                height: 1.45rem;
+                padding: 0 0.45rem;
+                border-radius: 999px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                background: #f1f5f9;
+                color: #334155;
+                font-size: 0.75rem;
+            }
+
+            .laser-status-tab.active .laser-status-count {
+                background: #ffffff;
+                color: #075985;
+            }
+
+            .section-title {
+                font-size: 1.2rem;
+                font-weight: 800;
+                margin: 0;
+                padding: 0;
+            }
+
+            .laser-table,
+            .history-table {
+                border-radius: 14px;
+                box-shadow: none;
+            }
+
+            .laser-table {
+                min-width: 1120px;
+            }
+
+            .history-table {
+                min-width: 780px;
+            }
+
+            .laser-table th,
+            .history-table th {
+                background: #f8fafc;
+                border-bottom: 1px solid #e2e8f0;
+                letter-spacing: 0.04em;
+            }
+
+            .laser-table tbody tr:hover,
+            .history-table tbody tr:hover {
+                background: #f8fafc;
+                transform: none;
+            }
+
+            .product-thumbnail {
+                width: 72px;
+                height: 72px;
+                border-radius: 12px;
+                border: 1px solid #e2e8f0;
+            }
+
+            .product-thumbnail-button {
+                width: 72px;
+                height: 72px;
+                padding: 0;
+                border: 0;
+                border-radius: 12px;
+                background: transparent;
+                cursor: pointer;
+            }
+
+            .product-thumbnail-button:focus-visible {
+                outline: 3px solid #7dd3fc;
+                outline-offset: 3px;
+            }
+
+            .thumbnail-placeholder {
+                width: 72px;
+                height: 72px;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                gap: 0.18rem;
+                border: 1px dashed #cbd5e1;
+                border-radius: 12px;
+                background: #fefce8;
+                color: #854d0e;
+                font-size: 0.68rem;
+                font-weight: 900;
+                line-height: 1.05;
+                text-align: center;
+                text-transform: uppercase;
+            }
+
+            .thumbnail-placeholder svg {
+                width: 28px;
+                height: 28px;
+                flex: 0 0 auto;
+            }
+
+            .sku-code {
+                display: inline-flex;
+                align-items: center;
+                min-height: 26px;
+                white-space: nowrap;
+                word-break: keep-all;
+            }
+
+            .dxf-stack {
+                display: flex;
+                flex-direction: column;
+                gap: 0.35rem;
+                align-items: flex-start;
+                min-width: 130px;
+            }
+
+            .dxf-link,
+            .dxf-status {
+                display: inline-flex;
+                align-items: center;
+                gap: 0.45rem;
+                min-height: 44px;
+                padding: 0.6rem 0.9rem;
+                border-radius: 999px;
+                font-size: 0.88rem;
+                font-weight: 900;
+                white-space: nowrap;
+            }
+
+            .dxf-link {
+                background: #dcfce7;
+                color: #166534;
+                border: 1px solid #86efac;
+                text-decoration: none;
+                transition:
+                    background 0.18s ease,
+                    transform 0.18s ease;
+            }
+
+            .dxf-link:hover {
+                background: #bbf7d0;
+                transform: translateY(-1px);
+            }
+
+            .dxf-status.missing {
+                background: #fee2e2;
+                color: #991b1b;
+                border: 1px solid #fca5a5;
+                box-shadow: 0 8px 18px rgba(220, 38, 38, 0.12);
+            }
+
+            .dxf-status.loading {
+                background: #fefce8;
+                color: #a16207;
+                border: 1px solid #fde68a;
+            }
+
+            .laser-filter-select {
+                margin-left: 0;
+                min-width: 210px;
+            }
+
+            .laser-order-groups {
+                display: grid;
+                gap: 1rem;
+            }
+
+            .laser-order-card {
+                border: 1px solid #e2e8f0;
+                border-radius: 14px;
+                background: #ffffff;
+                box-shadow: 0 10px 24px rgba(15, 23, 42, 0.07);
+                overflow: hidden;
+            }
+
+            .laser-order-card-header {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) auto;
+                gap: 1rem;
+                align-items: center;
+                padding: 1.05rem 1rem;
+                background: #eff6ff;
+                border-bottom: 1px solid #e2e8f0;
+            }
+
+            .laser-order-title {
+                display: flex;
+                align-items: center;
+                gap: 0.65rem;
+                flex-wrap: wrap;
+                min-width: 0;
+            }
+
+            .laser-order-title h3 {
+                margin: 0;
+                color: #0f172a;
+                font-size: 1.16rem;
+                font-weight: 900;
+                overflow-wrap: anywhere;
+            }
+
+            .laser-order-meta {
+                display: flex;
+                gap: 0.5rem;
+                flex-wrap: wrap;
+                margin-top: 0.55rem;
+                color: #475569;
+                font-size: 0.86rem;
+                font-weight: 700;
+            }
+
+            .laser-order-chip,
+            .laser-order-link,
+            .laser-item-link {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 0.35rem;
+                min-height: 44px;
+                border-radius: 999px;
+                padding: 0.55rem 0.85rem;
+                border: 1px solid #dbeafe;
+                background: #eff6ff;
+                color: #1d4ed8;
+                font-weight: 800;
+                text-decoration: none;
+                white-space: nowrap;
+            }
+
+            .laser-order-link:hover {
+                background: #dbeafe;
+            }
+
+            .laser-order-chip.warning {
+                background: #fef3c7;
+                border-color: #facc15;
+                color: #854d0e;
+            }
+
+            .laser-order-chip.danger {
+                background: #fee2e2;
+                border-color: #fca5a5;
+                color: #991b1b;
+            }
+
+            .laser-item-link {
+                min-height: 44px;
+                padding: 0.55rem 0.85rem;
+                background: #f8fafc;
+                border-color: #e2e8f0;
+                color: #334155;
+                font-size: 0.82rem;
+            }
+
+            .laser-item-link.primary {
+                background: #eff6ff;
+                border-color: #bfdbfe;
+                color: #1d4ed8;
+            }
+
+            .laser-item-link:hover {
+                background: #e2e8f0;
+            }
+
+            .laser-item-link.primary:hover {
+                background: #dbeafe;
+            }
+
+            .laser-order-stats {
+                display: flex;
+                gap: 0.65rem;
+                flex-wrap: wrap;
+                justify-content: flex-end;
+            }
+
+            .laser-stat {
+                min-width: 92px;
+                border: 1px solid #e2e8f0;
+                border-radius: 12px;
+                padding: 0.55rem 0.7rem;
+                background: #ffffff;
+                text-align: center;
+            }
+
+            .laser-stat strong {
+                display: block;
+                color: #0f172a;
+                font-size: 1.05rem;
+            }
+
+            .laser-stat span {
+                color: #475569;
+                font-size: 0.82rem;
+                font-weight: 800;
+            }
+
+            .laser-items-list {
+                display: grid;
+            }
+
+            .laser-item-row {
+                display: grid;
+                grid-template-columns: 80px minmax(320px, 1.5fr) minmax(125px, 0.55fr) minmax(170px, 0.75fr) minmax(160px, 0.75fr) minmax(150px, 0.7fr);
+                gap: 0.85rem;
+                align-items: center;
+                padding: 1rem;
+                border-bottom: 1px solid #f1f5f9;
+            }
+
+            .laser-item-row:hover {
+                background: #f8fafc;
+            }
+
+            .laser-item-row:last-child {
+                border-bottom: 0;
+            }
+
+            .laser-item-main {
+                min-width: 0;
+                display: grid;
+                gap: 0.35rem;
+            }
+
+            .laser-item-name {
+                color: #0f172a;
+                font-weight: 800;
+                font-size: 0.96rem;
+                overflow-wrap: anywhere;
+            }
+
+            .laser-item-dept,
+            .laser-item-dxf,
+            .laser-item-sku,
+            .laser-item-source {
+                color: #0f172a;
+                font-weight: 800;
+                text-align: center;
+            }
+
+            .laser-item-dept .badge-dept,
+            .laser-sku-badge {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                min-height: 44px;
+                padding: 0.55rem 0.9rem;
+                border-radius: 999px;
+                font-size: 0.88rem;
+                font-weight: 900;
+                line-height: 1;
+                white-space: nowrap;
+            }
+
+            .laser-sku-badge {
+                border: 1px solid #c7d2fe;
+                background: #eef2ff;
+                color: #3730a3;
+                cursor: pointer;
+                font-family: "JetBrains Mono", "IBM Plex Mono", "Fira Code", Consolas, monospace;
+                font-size: 0.84rem;
+            }
+
+            .laser-sku-badge:hover {
+                background: #e0e7ff;
+                border-color: #a5b4fc;
+            }
+
+            .laser-sku-badge:focus-visible {
+                outline: 3px solid #a5b4fc;
+                outline-offset: 3px;
+            }
+
+            .laser-open-source-link {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 0.35rem;
+                min-height: 44px;
+                padding: 0.6rem 0.85rem;
+                border: 1px solid #bae6fd;
+                border-radius: 999px;
+                background: #f0f9ff;
+                color: #0369a1;
+                font-size: 0.84rem;
+                font-weight: 900;
+                text-decoration: none;
+                white-space: nowrap;
+                transition:
+                    background 0.18s ease,
+                    border-color 0.18s ease,
+                    color 0.18s ease;
+            }
+
+            .laser-open-source-link:hover {
+                background: #e0f2fe;
+                border-color: #7dd3fc;
+                color: #075985;
+            }
+
+            .laser-item-field-label {
+                display: block;
+                margin-bottom: 0.25rem;
+                color: #475569;
+                font-size: 0.78rem;
+                font-weight: 800;
+                text-align: center;
+                text-transform: uppercase;
+            }
+
+            .order-filter-select {
+                border-radius: 999px;
+                min-width: min(300px, 100%);
+                min-height: 44px;
+                font-size: 0.93rem;
+            }
+
+            .laser-search-input {
+                width: 100%;
+                min-height: 44px;
+                padding: 0.6rem 1rem;
+                border: 1px solid var(--border-color);
+                border-radius: 999px;
+                background: #ffffff;
+                color: #0f172a;
+                font: inherit;
+                font-size: 0.93rem;
+                font-weight: 600;
+            }
+
+            .laser-search-input:focus {
+                outline: none;
+                border-color: var(--laser-primary);
+                box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.14);
+            }
+
+            .laser-active-filters {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 0.45rem;
+                padding: 0 0.35rem 0.8rem;
+            }
+
+            .laser-filter-chip {
+                display: inline-flex;
+                align-items: center;
+                gap: 0.35rem;
+                min-height: 34px;
+                padding: 0.35rem 0.75rem;
+                border: 1px solid #bae6fd;
+                border-radius: 999px;
+                background: #f0f9ff;
+                color: #075985;
+                font-size: 0.82rem;
+                font-weight: 900;
+            }
+
+            .laser-filter-chip button {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                width: 24px;
+                height: 24px;
+                border: 0;
+                border-radius: 999px;
+                background: #dbeafe;
+                color: #075985;
+                cursor: pointer;
+                font: inherit;
+                font-weight: 900;
+            }
+
+            .laser-history-section {
+                background: #f8fafc;
+            }
+
+            .history-table {
+                background: #ffffff;
+                font-size: 0.86rem;
+            }
+
+            .history-table td {
+                color: #334155;
+                font-size: 0.86rem;
+            }
+
+            .history-table tbody tr:nth-child(even) {
+                background: #f8fafc;
+            }
+
+            .section-divider {
+                margin: 2.5rem 0 2rem;
+                padding-top: 0;
+                border-top: 0;
+            }
+
+            .section-divider .laser-section-toolbar {
+                padding-top: 1rem;
+            }
+
+            @media (max-width: 760px) {
+                body {
+                    overflow-x: hidden;
+                }
+
+                .admin-content {
+                    padding: 0.75rem;
+                    max-width: 100%;
+                }
+
+                .laser-page-heading {
+                    grid-template-columns: 1fr;
+                    gap: 0.75rem;
+                    margin-bottom: 1rem;
+                }
+
+                .laser-page-heading h2 {
+                    font-size: 1.35rem;
+                }
+
+                .laser-count-pill {
+                    justify-content: center;
+                    width: 100%;
+                }
+
+                .laser-filter-bar {
+                    grid-template-columns: 1fr;
+                    gap: 0.75rem;
+                    padding: 0.85rem;
+                }
+
+                .laser-type-tabs,
+                .laser-status-tabs {
+                    flex-wrap: nowrap;
+                    overflow-x: auto;
+                    padding: 0.5rem;
+                    -webkit-overflow-scrolling: touch;
+                }
+
+                .laser-type-tab,
+                .laser-status-tab {
+                    flex: 0 0 auto;
+                    white-space: nowrap;
+                }
+
+                .laser-filter-field-wide,
+                .laser-filter-select,
+                .order-filter-select {
+                    min-width: 0;
+                    width: 100%;
+                }
+
+                .laser-section-card {
+                    padding: 0.75rem;
+                    min-width: 0;
+                    overflow-x: hidden;
+                }
+
+                .laser-section-toolbar {
+                    align-items: stretch;
+                    flex-direction: column;
+                    gap: 0.75rem;
+                }
+
+                .laser-order-card-header {
+                    grid-template-columns: 1fr;
+                    gap: 0.75rem;
+                }
+
+                .laser-order-stats {
+                    display: grid;
+                    grid-template-columns: repeat(2, minmax(0, 1fr));
+                    justify-content: stretch;
+                }
+
+                .laser-items-list {
+                    gap: 0.75rem;
+                }
+
+                .laser-item-row {
+                    grid-template-columns: 80px minmax(0, 1fr);
+                    gap: 0.75rem;
+                    align-items: start;
+                }
+
+                .laser-item-row > div:nth-child(n+3) {
+                    grid-column: 1 / -1;
+                }
+
+                .laser-table,
+                .history-table {
+                    min-width: 760px;
+                }
+
+                .laser-section-card:has(.laser-table),
+                .laser-section-card:has(.history-table) {
+                    overflow-x: auto;
+                    -webkit-overflow-scrolling: touch;
+                }
+            }
+        </style>
+    </head>
+
+    <body>
+        <header class="header" data-department-header data-nav-variant="global" data-active-page="laser" data-title="Laser" data-title-icon="zap"></header>
+        <div class="admin-container">
+            <main class="admin-content">
+                <nav class="laser-breadcrumbs" aria-label="Ścieżka strony">
+                    <span>Działy</span>
+                    <span>/</span>
+                    <span>Laser</span>
+                    <span>/</span>
+                    <span id="laserBreadcrumbCurrent">Wybór maszyny</span>
+                </nav>
+
+                <div class="laser-page-heading">
+                    <div>
+                        <h2>Cięcie laserowe</h2>
+                        <p>Lista pozycji przypisanych do wybranego lasera z szybkim statusem DXF i historii cięcia.</p>
+                    </div>
+                    <span class="laser-count-pill" id="laserActiveCount">0 aktywnych</span>
+                </div>
+
+                <div class="laser-type-tabs" id="laserTypeTabs"></div>
+
+                <div class="laser-controls-row">
+                    <div class="laser-inline-control">
+                        <span class="laser-inline-label">Źródło:</span>
+                        <span class="laser-help" title="Przełącz między hurtowymi pozycjami magazynu i brakami dla lasera.">?</span>
+                    </div>
+                    <div class="laser-status-tabs" id="laserSourceTabs"></div>
+                </div>
+
+                <!-- Active Orders -->
+                <section class="laser-section-card">
+                    <div class="laser-section-toolbar">
+                        <div class="section-title">
+                            Aktywne zamówienia do wycięcia
+                        </div>
+                    </div>
+                    <div class="laser-filter-bar">
+                        <div class="laser-filter-field laser-filter-field-wide">
+                            <label for="laserSearchInput">Filtruj: nazwa lub SKU</label>
+                            <input
+                                id="laserSearchInput"
+                                class="laser-search-input"
+                                type="search"
+                                placeholder="Szukaj po nazwie lub SKU..."
+                                oninput="handleOrderFilterChange()"
+                            />
+                        </div>
+                        <div class="laser-filter-field" id="laserOrderFilterField">
+                            <label for="orderFilter">Zamówienie</label>
+                            <select id="orderFilter" class="order-filter-select" onchange="handleOrderFilterChange()">
+                                <option value="">Wszystkie zamówienia</option>
+                            </select>
+                        </div>
+                        <div class="laser-filter-field">
+                            <label for="departmentFilter">Dział</label>
+                            <select id="departmentFilter" class="order-filter-select laser-filter-select" onchange="handleOrderFilterChange()">
+                                <option value="">Wszystkie działy</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="laser-active-filters" id="laserActiveFilters"></div>
+                    <div id="laserOrdersContainer">
+                        <div class="laser-order-groups" id="laserOrdersList"></div>
+                        <div id="emptyState" class="empty-state" style="display: none">
+                            <h3>Brak aktywnego cięcia</h3>
+                            <p>Obecnie nie ma żadnych zamówień przypisanych do tego lasera.</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Recently Cut History -->
+                <section class="section-divider laser-section-card laser-history-section">
+                    <div class="laser-section-toolbar">
+                        <h2 class="section-title">Ostatnio wycięte (3 dni)</h2>
+                    </div>
+                    <table class="history-table" id="historyTable">
+                        <thead>
+                            <tr>
+                                <th>Model / Nazwa</th>
+                                <th>Zamówienie magazynowe</th>
+                                <th>Dział</th>
+                                <th>SKU</th>
+                                <th>Sztuki</th>
+                                <th>Data wycięcia</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="historyList">
+                            <tr>
+                                <td colspan="7" style="text-align: center; color: #94a3b8">
+                                    Ładowanie historii...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </section>
+            </main>
+        </div>
+
+        <script>
+            let currentLaserType = '';
+            let availableLasers = [];
+            let laserTabCounts = {};
+            let allOrders = [];
+            let dxfAvailability = {};
+            let dxfPreloadId = 0;
+            let ws = null;
+            let lastFetchId = 0;
+            let activeSourceFilter = 'hurt';
+            const laserPageClientId =
+                sessionStorage.getItem('laserPageClientId') ||
+                `laser_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+            sessionStorage.setItem('laserPageClientId', laserPageClientId);
+
+            // Chat & Auth Globals
+            window.userNick = 'Użytkownik';
+            window.userDept = 'Laser';
+        </script>
+
+        <!-- Chat & Scripts -->
+        <input type="hidden" id="user-nick" value="Użytkownik" />
+        <input type="hidden" id="user-dept" value="Laser" />
+
+        <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+        <script src="../../components/shared/department-chat.js"></script>
+        <script src="/components/shared/socket-client.js"></script>
+        <script src="../../../components/shared/toast-notifications.js"></script>
+        <script src="../../components/shared/auth-widget.js"></script>
+
+        <script>
+            document.addEventListener('DOMContentLoaded', async function () {
+                await loadLaserTypes();
+                initializeTabs();
+                initializeWebSocket();
+                if (currentLaserType) {
+                    loadLaserOrders();
+                    loadHistory();
+                }
+
+                // Fallback auto-refresh every 60 seconds (in case WebSocket fails)
+                setInterval(() => {
+                    if (!currentLaserType) return;
+                    loadLaserOrders();
+                    loadHistory();
+                }, 60000);
+
+                // Mark laser notifications as read when entering the department
+                setTimeout(() => {
+                    fetch('/api/departments/laser/read', { method: 'POST' }).catch((err) =>
+                        console.error('Error marking laser notifications as read:', err),
+                    );
+                }, 500);
+            });
+
+            async function loadLaserTypes() {
+                try {
+                    const response = await fetch('/api/laser/types');
+                    if (!response.ok) throw new Error(`Server returned ${response.status}`);
+                    availableLasers = await response.json();
+                } catch (error) {
+                    console.error('Error loading laser types:', error);
+                    availableLasers = [];
+                }
+
+                const tabsContainer = document.getElementById('laserTypeTabs');
+                if (!tabsContainer) return;
+                tabsContainer.innerHTML = '';
+
+                availableLasers.forEach((laser, index) => {
+                    const button = document.createElement('button');
+                    button.type = 'button';
+                    button.className = `laser-type-tab${index === 0 ? ' active' : ''}`;
+                    button.dataset.type = laser.name;
+                    button.innerHTML = `
+                        <span>${escapeHtml(laser.name)}</span>
+                        <span class="laser-type-count" data-laser-count="${escapeHtml(laser.name)}">0</span>
+                    `;
+                    tabsContainer.appendChild(button);
+                });
+
+                currentLaserType = availableLasers[0]?.name || '';
+                updateLaserBreadcrumb();
+                refreshLaserTabCounts();
+            }
+
+            function initializeTabs() {
+                const tabs = document.querySelectorAll('.laser-type-tab');
+                tabs.forEach((tab) => {
+                    tab.onclick = function () {
+                        tabs.forEach((t) => t.classList.remove('active'));
+                        this.classList.add('active');
+                        currentLaserType = this.dataset.type;
+                        updateLaserBreadcrumb();
+                        loadLaserOrders();
+                        loadHistory();
+                    };
+                });
+            }
+
+            function initializeWebSocket() {
+                ws = window.createOrdersSocket();
+
+                ws.onopen = () => {
+                    console.log('[LASER] WebSocket connected');
+                    ws.send(
+                        JSON.stringify({
+                            type: 'page_presence',
+                            action: 'enter',
+                            page: 'laser',
+                            tab: 'all',
+                            clientId: laserPageClientId,
+                        }),
+                    );
+                };
+
+                ws.onmessage = (event) => {
+                    try {
+                        const data = JSON.parse(event.data);
+                        const shouldRefresh =
+                            data.type === 'laser_assignment_changed' ||
+                            data.type === 'laser_order_status_changed' ||
+                            data.type === 'order_archived' ||
+                            (data.type === 'delta_update' && data.action === 'order_added');
+
+                        if (shouldRefresh) {
+                            if (data.type === 'laser_assignment_changed') {
+                                if (!data.laser || data.laser === currentLaserType) {
+                                    playOrderSound();
+                                    showLaserAssignmentToast(data);
+                                }
+                            }
+                            if (data.type === 'laser_order_status_changed') {
+                                if (!data.order?.Laser || data.order.Laser === currentLaserType) {
+                                    showLaserCutToast(data);
+                                }
+                            }
+                            if (!currentLaserType) return;
+                            loadLaserOrders();
+                            loadHistory();
+                        }
+                    } catch (e) {}
+                };
+
+                ws.onerror = (error) => {
+                    console.error('[LASER] WebSocket error:', error);
+                };
+
+                ws.onclose = () => {
+                    console.log('[LASER] WebSocket disconnected, reconnecting in 5s...');
+                    setTimeout(initializeWebSocket, 5000);
+                };
+            }
+
+            window.addEventListener('beforeunload', () => {
+                if (ws && ws.readyState === WebSocket.OPEN) {
+                    ws.send(
+                        JSON.stringify({
+                            type: 'page_presence',
+                            action: 'leave',
+                            page: 'laser',
+                            tab: 'all',
+                            clientId: laserPageClientId,
+                        }),
+                    );
+                }
+            });
+
+            // Sound Notification Logic
+            let lastOrderCount = -1; // -1 to skip sound on initial load
+
+            function playOrderSound() {
+                try {
+                    const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+
+                    // Create oscillator
+                    const oscillator = audioContext.createOscillator();
+                    const gainNode = audioContext.createGain();
+
+                    oscillator.connect(gainNode);
+                    gainNode.connect(audioContext.destination);
+
+                    // "Ding" sound
+                    oscillator.type = 'sine';
+                    oscillator.frequency.setValueAtTime(600, audioContext.currentTime); // Start at 600Hz
+                    // oscillator.frequency.exponentialRampToValueAtTime(400, audioContext.currentTime + 0.3); // Drop slightly
+
+                    // Volume envelope
+                    gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(
+                        0.001,
+                        audioContext.currentTime + 0.5,
+                    );
+
+                    oscillator.start();
+                    oscillator.stop(audioContext.currentTime + 0.5);
+                } catch (e) {
+                    console.error('Audio play error', e);
+                }
+            }
+
+            async function loadLaserOrders() {
+                if (!currentLaserType) return;
+                const fetchId = ++lastFetchId;
+                const list = document.getElementById('laserOrdersList');
+                const empty = document.getElementById('emptyState');
+
+                try {
+                    const res = await fetch(
+                        `/api/laser/orders?type=${encodeURIComponent(currentLaserType)}`,
+                    );
+
+                    if (!res.ok) {
+                        const errorText = await res.text();
+                        console.error('Server error response:', errorText);
+                        throw new Error(`Server returned ${res.status}: ${errorText}`);
+                    }
+
+                    let newOrders = await res.json();
+                    if (fetchId !== lastFetchId) return;
+
+                    // Check if we should play sound (only if count increased AND it's not the first load)
+                    if (lastOrderCount !== -1 && newOrders.length > lastOrderCount) {
+                        playOrderSound();
+                        // Optional: Show toast or notification?
+                    }
+                    lastOrderCount = newOrders.length;
+                    allOrders = newOrders;
+                    laserTabCounts[currentLaserType] = allOrders.length;
+                    renderLaserTypeCounts();
+                    renderSourceTabs();
+                    populateOrderFilter();
+                    updateActiveCount();
+
+                    if (allOrders.length === 0) {
+                        renderOrders();
+                    } else {
+                        empty.style.display = 'none';
+                        await preloadDxfAvailability();
+                        if (fetchId !== lastFetchId) return;
+                        renderOrders();
+                    }
+                } catch (e) {
+                    console.error('Fetch error', e);
+                    list.innerHTML =
+                        '<div style="text-align:center; color:red; padding:2rem;">Błąd ładowania danych</div>';
+                }
+            }
+
+            function getEventOrderName(data) {
+                const order = data?.order || {};
+                return order.Nazwa || order.name || order.Model || order.SKU || order.Kod || data?.orderId || 'Pozycja';
+            }
+
+            function getEventGroupName(data) {
+                const order = data?.order || {};
+                return (
+                    order._warehouseOrderNumber ||
+                    order._groupLabel ||
+                    order.order_id ||
+                    order.orderId ||
+                    order._tab ||
+                    data?.tab ||
+                    'bez numeru'
+                );
+            }
+
+            function showLaserAssignmentToast(data) {
+                const orderName = getEventOrderName(data);
+                const groupName = getEventGroupName(data);
+                showLaserToast(true, `Dodano na laser: ${orderName} (${groupName})`);
+            }
+
+            function showLaserCutToast(data) {
+                const orderName = getEventOrderName(data);
+                const groupName = getEventGroupName(data);
+                showLaserToast(true, `Pozycja ${orderName} została wycięta dla zamówienia ${groupName}`);
+            }
+
+            async function loadHistory() {
+                if (!currentLaserType) return;
+                try {
+                    const res = await fetch(
+                        `/api/laser/history?type=${encodeURIComponent(currentLaserType)}&days=1`,
+                    );
+                    const history = await res.json();
+                    renderHistory(history);
+                } catch (e) {
+                    console.error('History fetch error', e);
+                }
+            }
+
+            function normalizeDxfSku(value) {
+                return String(value || '')
+                    .trim()
+                    .replace(/[^a-zA-Z0-9._-]/g, '_')
+                    .replace(/_+/g, '_')
+                    .replace(/^\.+/, '')
+                    .slice(0, 120);
+            }
+
+            function escapeHtml(value) {
+                return String(value || '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#039;');
+            }
+
+            function escapeJsString(value) {
+                return String(value || '')
+                    .replace(/\\/g, '\\\\')
+                    .replace(/'/g, "\\'")
+                    .replace(/\r/g, '\\r')
+                    .replace(/\n/g, '\\n');
+            }
+
+            async function copySku(skuCode) {
+                const value = String(skuCode || '').trim();
+                if (!value || value === '-') {
+                    showLaserToast(false, 'Brak SKU do skopiowania');
+                    return;
+                }
+
+                try {
+                    if (navigator.clipboard?.writeText) {
+                        await navigator.clipboard.writeText(value);
+                    } else {
+                        const textarea = document.createElement('textarea');
+                        textarea.value = value;
+                        textarea.setAttribute('readonly', '');
+                        textarea.style.position = 'fixed';
+                        textarea.style.opacity = '0';
+                        document.body.appendChild(textarea);
+                        textarea.select();
+                        document.execCommand('copy');
+                        textarea.remove();
+                    }
+                    showLaserToast(true, `Skopiowano SKU: ${value}`);
+                } catch (error) {
+                    console.error('SKU copy failed', error);
+                    showLaserToast(false, 'Nie udało się skopiować SKU');
+                }
+            }
+
+            async function preloadDxfAvailability() {
+                const preloadId = ++dxfPreloadId;
+                const nextAvailability = {};
+                const progiSkus = [
+                    ...new Set(
+                        allOrders
+                            .filter((order) => (order._dept || 'progi') === 'progi')
+                            .map((order) => normalizeDxfSku(order['SKU'] || order.sku || order.Kod))
+                            .filter(Boolean),
+                    ),
+                ];
+
+                if (progiSkus.length === 0) {
+                    if (preloadId === dxfPreloadId) dxfAvailability = nextAvailability;
+                    return;
+                }
+
+                try {
+                    const allRes = await fetch('/list-all-dxf-progi');
+                    const counts = allRes.ok ? await allRes.json() : {};
+                    await Promise.all(
+                        progiSkus.map(async (sku) => {
+                            if (!counts[sku]) {
+                                nextAvailability[sku] = [];
+                                return;
+                            }
+
+                            try {
+                                const res = await fetch(`/list-dxf-progi/${encodeURIComponent(sku)}`);
+                                const data = res.ok ? await res.json() : { files: [] };
+                                nextAvailability[sku] = data.files || [];
+                            } catch (error) {
+                                console.error('DXF preload error', error);
+                                nextAvailability[sku] = [];
+                            }
+                        }),
+                    );
+                } catch (error) {
+                    console.error('DXF availability preload failed', error);
+                    progiSkus.forEach((sku) => {
+                        nextAvailability[sku] = [];
+                    });
+                }
+
+                if (preloadId === dxfPreloadId) dxfAvailability = nextAvailability;
+            }
+
+            function renderDxfCell(skuCode, dept) {
+                if (!skuCode) {
+                    return '<span class="dxf-status missing"><span aria-hidden="true">!</span> Brak SKU</span>';
+                }
+
+                if (dept !== 'progi') {
+                    return '<span class="dxf-status missing">Nie dotyczy</span>';
+                }
+
+                const sku = normalizeDxfSku(skuCode);
+                const files = dxfAvailability[sku];
+                if (!files) {
+                    return '<span class="dxf-status loading">Sprawdzanie...</span>';
+                }
+
+                if (files.length === 0) {
+                    return '<span class="dxf-status missing"><span aria-hidden="true">!</span> Brak DXF</span>';
+                }
+
+                return `
+                    <div class="dxf-stack">
+                        ${files
+                            .map(
+                                (file) => `
+                                    <a class="dxf-link" href="/download-dxf-progi/${encodeURIComponent(file)}" download>
+                                        <span aria-hidden="true">OK</span> DXF ${files.length > 1 ? escapeHtml(file) : 'pobierz'}
+                                    </a>
+                                `,
+                            )
+                            .join('')}
+                    </div>
+                `;
+            }
+
+            function populateOrderFilter() {
+                const filterSelect = document.getElementById('orderFilter');
+                const currentValue = filterSelect?.value || '';
+                const departmentSelect = document.getElementById('departmentFilter');
+                const currentDepartment = departmentSelect?.value || '';
+
+                const sourceOrders = getOrdersForSourceFilter();
+                const groups = groupOrdersByWarehouse(sourceOrders)
+                    .map((group) => ({
+                        key: group.key,
+                        label: group.label,
+                        count: group.items.length,
+                    }))
+                    .sort((a, b) => a.label.localeCompare(b.label, 'pl'));
+
+                if (filterSelect) {
+                    filterSelect.innerHTML = '<option value="">Wszystkie zamówienia</option>';
+                    groups.forEach((group) => {
+                        const option = document.createElement('option');
+                        option.value = group.key;
+                        option.textContent = `${group.label} (${group.count})`;
+                        filterSelect.appendChild(option);
+                    });
+
+                    if (activeSourceFilter === 'braki') {
+                        filterSelect.value = '';
+                    } else if (currentValue && groups.some((group) => group.key === currentValue)) {
+                        filterSelect.value = currentValue;
+                    }
+                }
+                updateSourceDependentFilters();
+
+                if (!departmentSelect) return;
+                const departments = [...new Set(sourceOrders.map((order) => order._dept).filter(Boolean))]
+                    .sort((a, b) => a.localeCompare(b, 'pl'));
+                departmentSelect.innerHTML = '<option value="">Wszystkie działy</option>';
+                departments.forEach((department) => {
+                    const option = document.createElement('option');
+                    option.value = department;
+                    const matches = sourceOrders.filter((order) => order._dept === department).length;
+                    option.textContent = `${department.toUpperCase()} (${matches})`;
+                    departmentSelect.appendChild(option);
+                });
+                if (currentDepartment && departments.includes(currentDepartment)) {
+                    departmentSelect.value = currentDepartment;
+                }
+            }
+
+            function updateActiveCount() {
+                const countEl = document.getElementById('laserActiveCount');
+                if (!countEl) return;
+                const sourceOrders = getOrdersForOrderFilter();
+                const itemCount = sourceOrders.length;
+                const groupLabel = activeSourceFilter === 'braki' ? 'działów' : 'zam.';
+                const groupCount = groupLaserOrders(sourceOrders).length;
+                countEl.textContent = `${groupCount} ${groupLabel} / ${itemCount} poz.`;
+            }
+
+            function getOrdersForSourceFilter() {
+                if (activeSourceFilter === 'braki') {
+                    return allOrders.filter((order) => order._type === 'shortage');
+                }
+                return allOrders.filter((order) => order._type !== 'shortage');
+            }
+
+            function updateSourceDependentFilters() {
+                const orderField = document.getElementById('laserOrderFilterField');
+                const orderFilter = document.getElementById('orderFilter');
+                if (!orderField) return;
+
+                const hideOrderFilter = activeSourceFilter === 'braki';
+                orderField.classList.toggle('is-hidden', hideOrderFilter);
+                if (hideOrderFilter && orderFilter) {
+                    orderFilter.value = '';
+                }
+            }
+
+            function renderSourceTabs() {
+                const container = document.getElementById('laserSourceTabs');
+                if (!container) return;
+                const hurtCount = allOrders.filter((order) => order._type !== 'shortage').length;
+                const brakiCount = allOrders.filter((order) => order._type === 'shortage').length;
+
+                container.innerHTML = [
+                    { value: 'hurt', label: 'Hurt', count: hurtCount },
+                    { value: 'braki', label: 'Braki', count: brakiCount },
+                ].map((item) => `
+                    <button
+                        type="button"
+                        class="laser-status-tab ${activeSourceFilter === item.value ? 'active' : ''}"
+                        onclick="setLaserSourceFilter('${item.value}')"
+                    >
+                        ${item.label}
+                        <span class="laser-status-count">${item.count}</span>
+                    </button>
+                `).join('');
+            }
+
+            function setLaserSourceFilter(source) {
+                activeSourceFilter = source;
+                populateOrderFilter();
+                updateActiveCount();
+                renderSourceTabs();
+                renderOrders();
+            }
+
+            function getOrdersForOrderFilter() {
+                const filterSelect = document.getElementById('orderFilter');
+                const filterValue = filterSelect ? filterSelect.value : '';
+                const departmentSelect = document.getElementById('departmentFilter');
+                const departmentValue = departmentSelect ? departmentSelect.value : '';
+                const searchInput = document.getElementById('laserSearchInput');
+                const searchValue = normalizeSearchText(searchInput?.value || '');
+                return getOrdersForSourceFilter().filter((order) => {
+                    if (filterValue && order._groupKey !== filterValue) return false;
+                    if (departmentValue && order._dept !== departmentValue) return false;
+                    if (searchValue && !getOrderSearchText(order).includes(searchValue)) return false;
+                    return true;
+                });
+            }
+
+            function handleOrderFilterChange() {
+                updateActiveCount();
+                renderActiveFilterChips();
+                renderOrders();
+            }
+
+            function normalizeSearchText(value) {
+                return String(value || '')
+                    .toLocaleLowerCase('pl-PL')
+                    .normalize('NFD')
+                    .replace(/[\u0300-\u036f]/g, '')
+                    .trim();
+            }
+
+            function getOrderSearchText(order) {
+                return normalizeSearchText([
+                    order.Nazwa,
+                    order.name,
+                    order.Model,
+                    order.SKU,
+                    order.sku,
+                    order.Kod,
+                    order._groupLabel,
+                    order._warehouseOrderNumber,
+                ].filter(Boolean).join(' '));
+            }
+
+            function clearLaserFilter(filterName) {
+                const field = document.getElementById(filterName);
+                if (!field) return;
+                field.value = '';
+                handleOrderFilterChange();
+            }
+
+            function renderActiveFilterChips() {
+                const container = document.getElementById('laserActiveFilters');
+                if (!container) return;
+
+                const chips = [];
+                const searchValue = document.getElementById('laserSearchInput')?.value.trim();
+                const orderSelect = document.getElementById('orderFilter');
+                const departmentSelect = document.getElementById('departmentFilter');
+
+                if (searchValue) chips.push({ label: `Szukaj: ${searchValue}`, field: 'laserSearchInput' });
+                if (orderSelect?.value) chips.push({ label: `Zamówienie: ${orderSelect.options[orderSelect.selectedIndex]?.text || orderSelect.value}`, field: 'orderFilter' });
+                if (departmentSelect?.value) chips.push({ label: `Dział: ${departmentSelect.options[departmentSelect.selectedIndex]?.text || departmentSelect.value}`, field: 'departmentFilter' });
+
+                container.innerHTML = chips.map((chip) => `
+                    <span class="laser-filter-chip">
+                        ${escapeHtml(chip.label)}
+                        <button type="button" onclick="clearLaserFilter('${chip.field}')" aria-label="Usuń filtr ${escapeHtml(chip.label)}">×</button>
+                    </span>
+                `).join('');
+            }
+
+            function getFilteredAndSortedOrders() {
+                const filtered = getOrdersForOrderFilter();
+                return [...filtered].sort((a, b) => {
+                    const groupDiff = (a._groupLabel || '').localeCompare(b._groupLabel || '', 'pl');
+                    if (groupDiff !== 0) return groupDiff;
+
+                    const aSku = a.SKU || a.sku || a.Kod || '';
+                    const bSku = b.SKU || b.sku || b.Kod || '';
+                    return String(aSku).localeCompare(String(bSku), 'pl');
+                });
+            }
+
+            function groupOrdersByWarehouse(orders) {
+                const groups = new Map();
+                orders.forEach((order) => {
+                    const key = order._groupKey || order._warehouseOrderId || order._tab || `item:${order.id}`;
+                    if (!groups.has(key)) {
+                        groups.set(key, {
+                            key,
+                            label: order._groupLabel || order._warehouseOrderNumber || order._tab || 'Bez zamówienia',
+                            warehouseOrderUrl: order._warehouseOrderUrl || '',
+                            dateTo: order._warehouseOrderDateTo || '',
+                            items: [],
+                        });
+                    }
+                    groups.get(key).items.push(order);
+                });
+                return [...groups.values()];
+            }
+
+            function groupShortagesByDepartment(orders) {
+                const groups = new Map();
+                orders.forEach((order) => {
+                    const department = order._dept || '-';
+                    const key = `department:${department}`;
+                    if (!groups.has(key)) {
+                        groups.set(key, {
+                            key,
+                            label: order._departmentName || department.toUpperCase(),
+                            warehouseOrderUrl: '',
+                            dateTo: '',
+                            items: [],
+                        });
+                    }
+                    groups.get(key).items.push(order);
+                });
+                return [...groups.values()].sort((a, b) => a.label.localeCompare(b.label, 'pl'));
+            }
+
+            function groupLaserOrders(orders) {
+                return activeSourceFilter === 'braki'
+                    ? groupShortagesByDepartment(orders)
+                    : groupOrdersByWarehouse(orders);
+            }
+
+            function getQuantity(order) {
+                return Number(order.Ilość || order.Sztuki || order.quantity || 0) || 0;
+            }
+
+            function getOrderName(order) {
+                return order.Nazwa || order.name || order.Model || 'Bez nazwy';
+            }
+
+            function getDueDateClass(dateValue) {
+                if (!dateValue) return '';
+                const dueDate = new Date(dateValue);
+                if (Number.isNaN(dueDate.getTime())) return '';
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+                const diffDays = Math.ceil((dueDate - today) / 86400000);
+                if (diffDays < 2) return ' danger';
+                if (diffDays < 5) return ' warning';
+                return '';
+            }
+
+            function renderLaserTypeCounts() {
+                document.querySelectorAll('[data-laser-count]').forEach((countEl) => {
+                    const laserName = countEl.dataset.laserCount;
+                    countEl.textContent = laserTabCounts[laserName] ?? 0;
+                });
+            }
+
+            async function refreshLaserTabCounts() {
+                if (!availableLasers.length) return;
+                const counts = await Promise.all(
+                    availableLasers.map(async (laser) => {
+                        try {
+                            const response = await fetch(`/api/laser/orders?type=${encodeURIComponent(laser.name)}`);
+                            const orders = response.ok ? await response.json() : [];
+                            return [laser.name, Array.isArray(orders) ? orders.length : 0];
+                        } catch (error) {
+                            console.error('Laser tab count failed', error);
+                            return [laser.name, 0];
+                        }
+                    }),
+                );
+                laserTabCounts = Object.fromEntries(counts);
+                renderLaserTypeCounts();
+            }
+
+            function updateLaserBreadcrumb() {
+                const breadcrumb = document.getElementById('laserBreadcrumbCurrent');
+                if (breadcrumb) breadcrumb.textContent = currentLaserType || 'Wybór maszyny';
+            }
+
+            function renderThumbnail(imageUrl, productName, skuCode) {
+                const safeName = escapeHtml(productName || 'produkt');
+                const safeSku = escapeHtml(skuCode || 'brak SKU');
+                const safeImageUrl = escapeHtml(imageUrl || '');
+                const jsName = escapeHtml(escapeJsString(productName || 'produkt'));
+                const jsSku = escapeHtml(escapeJsString(skuCode || 'brak SKU'));
+                const jsImageUrl = escapeHtml(escapeJsString(imageUrl || ''));
+                return imageUrl
+                    ? `<button class="product-thumbnail-button" type="button" onclick="window.open('${jsImageUrl}', '_blank')" aria-label="Otwórz zdjęcie produktu ${safeName}, SKU ${safeSku}">
+                        <img src="${safeImageUrl}" class="product-thumbnail"
+                            alt="${safeName} - ${safeSku}"
+                            title="Kliknij aby otworzyć zdjęcie"
+                            onerror="this.closest('.product-thumbnail-button').outerHTML = renderThumbnail('', '${jsName}', '${jsSku}')">
+                       </button>`
+                    : `<div class="thumbnail-placeholder" role="img" aria-label="Brak zdjęcia produktu ${safeName}, SKU ${safeSku}" title="Brak zdjęcia">
+                        <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M4 7h16v10H4z"></path>
+                            <path d="M7 7l2-3h6l2 3"></path>
+                            <circle cx="12" cy="12" r="2.5"></circle>
+                        </svg>
+                        <span>Brak foto</span>
+                       </div>`;
+            }
+
+            function renderOrders() {
+                const list = document.getElementById('laserOrdersList');
+                const empty = document.getElementById('emptyState');
+                const ordersToRender = getFilteredAndSortedOrders();
+                renderActiveFilterChips();
+
+                if (ordersToRender.length === 0) {
+                    list.innerHTML = '';
+                    if (empty) {
+                        const title = empty.querySelector('h3');
+                        const text = empty.querySelector('p');
+                        const hasFilters = Boolean(
+                            document.getElementById('laserSearchInput')?.value ||
+                            document.getElementById('orderFilter')?.value ||
+                            document.getElementById('departmentFilter')?.value
+                        );
+                        if (title) title.textContent = hasFilters ? 'Brak pozycji dla filtrów' : 'Wszystko wycięte';
+                        if (text) text.textContent = hasFilters
+                            ? 'Zmień filtr, aby zobaczyć inne pozycje.'
+                            : 'Brak oczekujących pozycji dla wybranej maszyny i źródła.';
+                        empty.style.display = 'block';
+                    }
+                    return;
+                }
+
+                if (empty) empty.style.display = 'none';
+
+                list.innerHTML = groupLaserOrders(ordersToRender)
+                    .map((group) => {
+                        const totalQuantity = group.items.reduce((sum, item) => sum + getQuantity(item), 0);
+                        const dueDateClass = getDueDateClass(group.dateTo);
+
+                        return `
+                            <article class="laser-order-card">
+                                <div class="laser-order-card-header">
+                                    <div>
+                                        <div class="laser-order-title">
+                                            <h3>${escapeHtml(group.label)}</h3>
+                                            ${group.warehouseOrderUrl ? `<a class="laser-order-link" href="${escapeHtml(group.warehouseOrderUrl)}">Otwórz zamówienie magazynowe</a>` : ''}
+                                        </div>
+                                        <div class="laser-order-meta">
+                                            ${group.dateTo ? `<span class="laser-order-chip${dueDateClass}">Termin: ${escapeHtml(group.dateTo)}</span>` : ''}
+                                        </div>
+                                    </div>
+                                    <div class="laser-order-stats">
+                                        <div class="laser-stat"><strong>${group.items.length}</strong><span>pozycje</span></div>
+                                        <div class="laser-stat"><strong>${totalQuantity}</strong><span>sztuki</span></div>
+                                    </div>
+                                </div>
+                                <div class="laser-items-list">
+                                    ${group.items.map(renderLaserItemRow).join('')}
+                                </div>
+                            </article>
+                        `;
+                    })
+                    .join('');
+            }
+
+            function renderLaserItemRow(order) {
+                const dept = order._dept || 'progi';
+                const skuCode = order.SKU || order.sku || order.Kod || '';
+                const imageUrl = skuCode ? `/dzialy/${encodeURIComponent(dept)}/bolmazdj/${encodeURIComponent(skuCode)}.png` : '';
+                const productName = getOrderName(order);
+
+                const departmentLink = order._departmentOrderUrl
+                    ? `<a class="laser-open-source-link" href="${escapeHtml(order._departmentOrderUrl)}">Otwórz pozycję</a>`
+                    : '<span style="color:#94a3b8;">-</span>';
+                return `
+                    <div class="laser-item-row">
+                        <div>${renderThumbnail(imageUrl, productName, skuCode)}</div>
+                        <div class="laser-item-main">
+                            <div class="laser-item-name">${escapeHtml(productName)}</div>
+                        </div>
+                        <div class="laser-item-dept">
+                            <span class="laser-item-field-label">Dział</span>
+                            <span class="badge-dept badge-${dept}">${escapeHtml(dept)}</span>
+                        </div>
+                        <div class="laser-item-sku">
+                            <span class="laser-item-field-label">SKU</span>
+                            <button
+                                type="button"
+                                class="laser-sku-badge"
+                                onclick="copySku('${escapeHtml(escapeJsString(skuCode || ''))}')"
+                                title="Kliknij, aby skopiować SKU"
+                                aria-label="Skopiuj SKU ${escapeHtml(skuCode || '-')}"
+                            >
+                                ${escapeHtml(skuCode || '-')}
+                            </button>
+                        </div>
+                        <div class="laser-item-dxf">
+                            <span class="laser-item-field-label">DXF</span>
+                            ${renderDxfCell(skuCode, dept)}
+                        </div>
+                        <div class="laser-item-source">
+                            <span class="laser-item-field-label">Źródło</span>
+                            ${departmentLink}
+                        </div>
+                    </div>
+                `;
+            }
+
+            function renderHistory(history) {
+                const list = document.getElementById('historyList');
+                if (!history || history.length === 0) {
+                    list.innerHTML =
+                        '<tr><td colspan="7" style="text-align:center; color:#94a3b8;">Brak wyciętych produktów w ciągu ostatnich 24 godzin</td></tr>';
+                    return;
+                }
+
+                list.innerHTML = history
+                    .map((item) => {
+                        const cutDate = new Date(item.cut_date).toLocaleDateString('pl-PL', {
+                            day: '2-digit',
+                            month: '2-digit',
+                            year: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit',
+                        });
+                        const skuCode = item['SKU'] || item.sku || item.Kod || '-';
+
+                        return `
+                    <tr>
+                        <td style="font-weight:600;">${item.Nazwa || item.name || item.Model || 'Bez nazwy'}</td>
+                        <td>
+                            ${item._warehouseOrderUrl
+                                ? `<a class="laser-item-link primary" href="${escapeHtml(item._warehouseOrderUrl)}">${escapeHtml(item._warehouseOrderNumber || item._groupLabel || '-')}</a>`
+                                : escapeHtml(item._warehouseOrderNumber || item._groupLabel || '-')}
+                        </td>
+                        <td><span class="badge-dept badge-${item.department}">${item.department}</span></td>
+                        <td><code class="sku-code">${skuCode}</code></td>
+                        <td>${item.Ilość || item.Sztuki || item.quantity || 0}</td>
+                        <td>${cutDate}</td>
+                        <td><span class="history-badge">Wycięte</span></td>
+                    </tr>
+                `;
+                    })
+                    .join('');
+            }
+
+            function showLaserToast(success, message) {
+                if (window.AppToasts?.save) {
+                    window.AppToasts.save(success, message);
+                    return;
+                }
+                alert(message || (success ? 'Zapisano!' : 'Błąd'));
+            }
+
+            function closeModal(id) {
+                document.getElementById(id).style.display = 'none';
+            }
+        </script>
+    </body>
+</html>

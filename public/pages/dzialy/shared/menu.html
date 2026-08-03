@@ -1,0 +1,2640 @@
+<!DOCTYPE html>
+<html lang="pl">
+
+<head>
+  <link rel="stylesheet" href="/styles/global-background.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>System Zarządzania Produkcją - Progi</title>
+  <script src="/components/shared/config.js"></script>
+  <script src="/components/shared/department-context.js"></script>
+  <script src="/components/shared/orders-socket.js"></script>
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#6366f1">
+  <script>
+    const CURRENT_DEPARTMENT = window.AppDepartments.applyCurrentGlobals({ fallback: 'progi' });
+    const DEPARTMENT_SLUG = window.DEPARTMENT_SLUG;
+    const DEPARTMENT_LABEL = window.DEPARTMENT_LABEL;
+    const DEPARTMENT_SHORTCUT = window.DEPARTMENT_SHORTCUT;
+    const DEPARTMENT_BASE_PATH = window.DEPARTMENT_BASE_PATH;
+    const IS_PRIMARY_ORDERS_DEPARTMENT = window.IS_PRIMARY_ORDERS_DEPARTMENT;
+
+    (function canonicalizeDepartmentParam() {
+      window.AppDepartments.canonicalizeDepartmentParam(CURRENT_DEPARTMENT);
+    })();
+  </script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <link rel="stylesheet" href="/styles/shared-mobile.css">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap');
+
+    :root {
+      /* Refined Premium Palette */
+      --primary: #6366f1;
+      --primary-hover: #4f46e5;
+      --accent: #8b5cf6;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+
+      --glass-bg: rgba(255, 255, 255, 0.75);
+      --glass-border: rgba(255, 255, 255, 0.4);
+      --glass-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15);
+
+      --slate-50: #f8fafc;
+      --slate-100: #f1f5f9;
+      --slate-200: #e2e8f0;
+      --slate-300: #cbd5e1;
+      --slate-400: #94a3b8;
+      --slate-500: #64748b;
+      --slate-600: #475569;
+      --slate-700: #334155;
+      --slate-800: #1e293b;
+      --slate-900: #0f172a;
+
+      --radius-xl: 1.25rem;
+      --radius-lg: 1rem;
+      --radius-md: 0.75rem;
+      --radius-sm: 0.5rem;
+    }
+
+
+
+    * {
+      box-sizing: border-box;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: fixed linear-gradient(135deg, #f5f7ff 0%, #eef2ff 50%, #f1f5f9 100%);
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      color: var(--slate-800);
+      line-height: 1.5;
+    }
+
+    /* Ambient Background Elements */
+    body::before {
+      content: '';
+      position: fixed;
+      top: -10%;
+      right: -10%;
+      width: 40%;
+      height: 40%;
+      background: radial-gradient(circle, rgba(99, 102, 241, 0.08) 0%, transparent 70%);
+      z-index: -1;
+      pointer-events: none;
+    }
+
+    .container {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 0 1.5rem 3rem;
+      width: 100%;
+    }
+
+    /* Premium Header */
+    .header {
+      background: var(--glass-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 2px solid var(--glass-border);
+      padding: 1rem 2rem;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      margin-bottom: 2rem;
+      box-shadow: 0 4px 20px -5px rgba(0, 0, 0, 0.05);
+    }
+
+    .header-content {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      max-width: 1440px;
+      margin: 0 auto;
+    }
+
+    .nav-group {
+      display: flex;
+      gap: 0.75rem;
+      align-items: center;
+    }
+
+    .nav-link {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.625rem 1rem;
+      border-radius: var(--radius-md);
+      font-weight: 600;
+      font-size: 0.85rem;
+      color: var(--slate-600);
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      border: 1px solid transparent;
+      background: none;
+      text-decoration: none;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .nav-link:hover {
+      background: var(--slate-100);
+      color: var(--primary);
+    }
+
+    .nav-link.active {
+      background: rgba(99, 102, 241, 0.1);
+      color: var(--primary);
+      border-color: rgba(99, 102, 241, 0.2);
+    }
+
+    .nav-badge {
+      position: relative;
+      display: inline-flex;
+    }
+
+    .nav-link .badge-count {
+      position: absolute;
+      top: -8px;
+      right: -8px;
+      background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%) !important;
+      color: white;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 0.2rem 0.5rem;
+      border-radius: 9999px;
+      min-width: 20px;
+      height: 20px;
+      text-align: center;
+      display: flex !important;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 8px rgba(220, 38, 38, 0.5), 0 0 0 2px rgba(255, 255, 255, 0.9) !important;
+      animation: pulse-badge 2s infinite;
+      border: 2px solid white;
+      z-index: 10;
+    }
+
+    .nav-link .badge-count.has-changes {
+      background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%) !important;
+      box-shadow: 0 3px 8px rgba(220, 38, 38, 0.5), 0 0 0 2px rgba(255, 255, 255, 0.9) !important;
+    }
+
+    .nav-link .badge-count[style*="display: none"] {
+      display: none !important;
+    }
+
+    @keyframes pulse-badge {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.15); }
+      100% { transform: scale(1); }
+    }
+
+    .page-title {
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.6rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, var(--slate-900) 0%, var(--slate-700) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    /* Dashboard Logic */
+    .dashboard-card {
+      background: var(--glass-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 2px solid var(--glass-border);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--glass-shadow);
+      padding: 2rem;
+    }
+
+    .filter-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+
+    .filter-card {
+      background-color: white;
+      padding: 1.25rem;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--slate-200);
+      cursor: pointer;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      box-shadow: var(--shadow-sm);
+      position: relative;
+      overflow: hidden;
+      background-size: 70%;
+      background-position: center;
+      background-repeat: no-repeat;
+    }
+
+    .filter-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: rgba(255, 255, 255, 0.85);
+      z-index: 1;
+    }
+
+    .filter-card > * {
+      position: relative;
+      z-index: 2;
+    }
+
+    .filter-card:hover::before {
+      background: rgba(255, 255, 255, 0.7);
+    }
+
+    .filter-card.active::before {
+      background: rgba(99, 102, 241, 0.9);
+    }
+
+    .filter-card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-lg);
+      border-color: var(--primary);
+    }
+
+    .filter-card.active {
+      background: var(--primary);
+      color: white !important;
+      border-color: var(--primary);
+      box-shadow: 0 20px 25px -5px rgba(99, 102, 241, 0.4);
+    }
+
+    .filter-card.active * {
+      color: white !important;
+    }
+
+    /* Actions Bar */
+    .actions-bar {
+      display: flex;
+      gap: 1rem;
+      margin-bottom: 2rem;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.75rem 1.25rem;
+      border-radius: var(--radius-md);
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      border: none;
+      white-space: nowrap;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: white;
+      box-shadow: 0 4px 14px 0 rgba(99, 102, 241, 0.3);
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+      transform: translateY(-1px);
+    }
+
+    .search-box {
+      flex: 1;
+      position: relative;
+      min-width: 250px;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 0.75rem 1rem 0.75rem 2.75rem;
+      border-radius: var(--radius-md);
+      border: 2px solid var(--slate-200);
+      background: white;
+      font-size: 0.9rem;
+      transition: all 0.2s;
+    }
+
+    .search-input:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    .status-details-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.65rem;
+      padding: 0.55rem 0.75rem;
+      border: 1px solid var(--slate-200);
+      border-radius: var(--radius-md);
+      background: white;
+      color: var(--slate-600);
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      user-select: none;
+      white-space: nowrap;
+    }
+
+    .status-details-toggle input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .status-details-switch {
+      position: relative;
+      width: 38px;
+      height: 22px;
+      border-radius: 999px;
+      background: var(--slate-300);
+      transition: background 0.2s ease;
+      flex: 0 0 auto;
+    }
+
+    .status-details-switch::after {
+      content: '';
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 16px;
+      height: 16px;
+      border-radius: 999px;
+      background: white;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.24);
+      transition: transform 0.2s ease;
+    }
+
+    .status-details-toggle input:checked + .status-details-switch {
+      background: var(--slate-700);
+    }
+
+    .status-details-toggle input:checked + .status-details-switch::after {
+      transform: translateX(16px);
+    }
+
+    /* Table System */
+    .table-container {
+      background: white;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--slate-200);
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    th {
+      background: var(--slate-50);
+      padding: 1rem;
+      text-align: left;
+      font-weight: 700;
+      color: var(--slate-500);
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      border-bottom: 2px solid var(--slate-100);
+      cursor: pointer;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    td {
+      padding: 1rem;
+      border-bottom: 1px solid var(--slate-100);
+      vertical-align: middle;
+    }
+
+    tr:hover {
+      background: rgba(99, 102, 241, 0.02);
+    }
+
+    /* Custom Elements */
+    .progress-bar {
+      height: 8px;
+      background: var(--slate-100);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .order-main-row td {
+      border-bottom: 0;
+      padding-bottom: 0.7rem;
+    }
+
+    .order-main-row:not(:first-child) td {
+      border-top: 8px solid rgba(248, 250, 252, 0.95);
+    }
+
+    .order-compact-progress {
+      max-width: 135px;
+    }
+
+    .order-compact-progress .progress-bar {
+      height: 6px;
+    }
+
+    .order-compact-progress-text {
+      margin-top: 0.25rem;
+      color: var(--slate-500);
+      font-size: 0.68rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--primary);
+      transition: width 0.5s ease;
+    }
+
+    .status-distribution {
+      display: flex;
+      height: 20px;
+      margin-top: 0.5rem;
+      background: var(--slate-100);
+      border-radius: 999px;
+      overflow: hidden;
+      box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.04);
+    }
+
+    .status-distribution-segment {
+      min-width: 5px;
+      height: 100%;
+      transition: width 0.35s ease;
+    }
+
+    .status-distribution-segment + .status-distribution-segment {
+      box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.75);
+    }
+
+    .status-distribution-legend {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+      gap: 0.4rem 0.85rem;
+      margin-top: 0.6rem;
+      color: var(--slate-500);
+      font-size: 0.72rem;
+      font-weight: 700;
+      line-height: 1.25;
+    }
+
+    .status-distribution-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    .status-distribution-dot {
+      width: 0.5rem;
+      height: 0.5rem;
+      border-radius: 999px;
+      flex: 0 0 auto;
+    }
+
+    .status-distribution-empty {
+      color: var(--slate-400);
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+
+    .order-status-row td {
+      padding: 0 1rem 1rem;
+      border-bottom: 1px solid rgba(226, 232, 240, 0.95);
+      background: white;
+    }
+
+    .order-status-panel {
+      padding: 0.75rem 0.95rem 0.85rem;
+      border-radius: var(--radius-md);
+      background: rgba(248, 250, 252, 0.92);
+      box-shadow: inset 0 0 0 1px rgba(226, 232, 240, 0.9);
+    }
+
+    .order-status-panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      color: var(--slate-500);
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+
+    .order-status-panel-total {
+      color: var(--slate-400);
+      white-space: nowrap;
+      text-transform: none;
+    }
+
+    .badge {
+      display: inline-flex;
+      padding: 0.25rem 0.75rem;
+      border-radius: 2rem;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
+    .deadline-soon {
+      background: rgba(245, 158, 11, 0.1);
+      color: var(--warning);
+    }
+
+    .deadline-past {
+      background: rgba(239, 68, 68, 0.1);
+      color: var(--danger);
+    }
+
+    .uwagi-input {
+      font-size: 0.85rem;
+      padding: 6px 8px;
+      width: 100%;
+      border: 1px solid var(--slate-200);
+      border-radius: var(--radius-sm);
+      background: transparent;
+      transition: all 0.2s;
+    }
+
+    .uwagi-input:focus {
+      background: white;
+      border-color: var(--primary);
+      outline: none;
+    }
+
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.4);
+      backdrop-filter: blur(8px);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+
+    .modal-content {
+      background: white;
+      border-radius: var(--radius-xl);
+      padding: 2.5rem;
+      width: 100%;
+      max-width: 500px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+    }
+
+    .danger-menu-action {
+      color: var(--danger) !important;
+      font-weight: 700;
+    }
+
+    .danger-menu-action:hover {
+      background: rgba(239, 68, 68, 0.08) !important;
+    }
+
+    .save-notification {
+      position: fixed;
+      bottom: 2rem;
+      left: 50%;
+      padding: 1rem 1.5rem;
+      background: white;
+      border-radius: var(--radius-lg);
+      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+      transform: translate(-50%, 150%);
+      transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+      z-index: 9999;
+      border-left: 4px solid var(--success);
+      pointer-events: none;
+    }
+
+    .save-notification.show {
+      transform: translate(-50%, 0);
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .product-result {
+      background: white;
+      border: 1px solid var(--slate-200);
+      border-radius: var(--radius-lg);
+      padding: 1.5rem;
+      margin-bottom: 1rem;
+      transition: all 0.2s;
+    }
+
+    .product-result:hover {
+      border-color: var(--primary);
+      box-shadow: var(--shadow-md);
+    }
+
+    .product-name {
+      font-family: 'Outfit';
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--slate-900);
+      margin-bottom: 0.25rem;
+    }
+
+    .product-sku {
+      font-size: 0.85rem;
+      color: var(--slate-500);
+      font-weight: 500;
+      margin-bottom: 1rem;
+    }
+
+    .order-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .order-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.75rem 1rem;
+      background: var(--slate-50);
+      border-radius: var(--radius-md);
+    }
+
+    .order-name {
+      font-weight: 600;
+      color: var(--slate-700);
+      text-decoration: none;
+    }
+
+    .order-name:hover {
+      color: var(--primary);
+    }
+
+    .order-quantity {
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .total-summary {
+      margin-top: 1rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--slate-100);
+      text-align: right;
+      font-weight: 700;
+      color: var(--slate-900);
+    }
+
+    /* Responsywność */
+    @media (max-width: 1200px) {
+      .container {
+        margin: 0 0.5rem;
+      }
+
+      #ordersList {
+        min-width: 1000px;
+      }
+    }
+
+    @media (max-width: 1024px) {
+      .header {
+        padding: 1rem 1.5rem;
+      }
+
+      .page-title {
+        font-size: 1.4rem;
+      }
+
+      #ordersList {
+        min-width: 900px;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .header-content {
+        flex-direction: column;
+        gap: 1rem;
+        align-items: flex-start;
+      }
+
+      .nav-group {
+        width: 100%;
+        overflow-x: auto;
+        padding-bottom: 0.5rem;
+      }
+
+      .dashboard-card {
+        padding: 1.5rem;
+      }
+
+      .filter-grid {
+        grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+      }
+
+      #ordersList {
+        min-width: 800px;
+      }
+
+      .modal-content {
+        padding: 1.5rem;
+        max-height: 90vh;
+        overflow-y: auto;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .container {
+        padding: 0 1rem 2rem;
+      }
+
+      .filter-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      #ordersList {
+        min-width: 600px;
+      }
+
+      .search-box {
+        min-width: 100%;
+      }
+
+      .btn {
+        width: 100%;
+        justify-content: center;
+      }
+    }
+
+    @media (max-width: 768px) {
+      body {
+        padding: 0.25rem;
+      }
+
+      .header {
+        padding: 1rem;
+      }
+
+      .header>div {
+        flex-wrap: wrap;
+        gap: 0.25rem;
+      }
+
+      .tab {
+        flex: 1;
+        min-width: calc(50% - 0.125rem);
+        text-align: center;
+        font-size: 0.8rem;
+        padding: 0.6rem 1rem;
+      }
+
+      h1 {
+        font-size: 1.75rem;
+        margin-bottom: 1rem;
+      }
+
+      .main-content {
+        padding: 1rem;
+      }
+
+      .header-container {
+        flex-direction: column;
+        gap: 1rem;
+        align-items: stretch;
+      }
+
+      .tabs {
+        justify-content: center;
+        flex-wrap: wrap;
+      }
+
+      #ordersList {
+        min-width: 800px;
+        font-size: 0.85rem;
+      }
+
+      th,
+      td {
+        padding: 0.75rem 0.5rem;
+        font-size: 0.85rem;
+      }
+
+      .uwagi-input {
+        font-size: 0.85rem;
+        padding: 6px 8px;
+        min-width: 120px;
+        min-height: 44px;
+      }
+
+      .modal-content {
+        margin: 0.5rem;
+        padding: 1rem;
+        max-height: 95vh;
+      }
+
+      button {
+        padding: 0.6rem 1rem;
+        font-size: 0.85rem;
+        min-height: 44px;
+      }
+
+      .delete-button {
+        padding: 0.4rem 0.6rem;
+        font-size: 0.8rem;
+        min-height: 44px;
+      }
+
+      input {
+        min-height: 44px;
+      }
+
+      #notificationBell {
+        top: 60px;
+        left: 10px;
+        transform: scale(0.8);
+      }
+
+      #notificationPanel {
+        top: 100px;
+        left: 10px;
+        width: calc(100vw - 20px);
+        max-width: 300px;
+      }
+
+      .search-container {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .search-input {
+        min-width: auto;
+        width: 100%;
+      }
+
+      .search-button,
+      .clear-button {
+        width: 100%;
+        justify-content: center;
+      }
+    }
+
+    @media (max-width: 480px) {
+      body {
+        padding: 0.125rem;
+      }
+
+      .header {
+        padding: 0.75rem;
+      }
+
+      .tab {
+        flex: 1;
+        min-width: calc(33.33% - 0.125rem);
+        font-size: 0.75rem;
+        padding: 0.5rem 0.75rem;
+      }
+
+      h1 {
+        font-size: 1.5rem;
+      }
+
+      .main-content {
+        padding: 0.75rem;
+      }
+
+      .modal-content {
+        margin: 0.25rem;
+        padding: 1rem;
+        width: calc(100vw - 0.5rem);
+        max-height: 95vh;
+        overflow-y: auto;
+      }
+
+      .modal-content .buttons {
+        flex-direction: column;
+        gap: 0.5rem;
+      }
+
+      .tabs {
+        flex-direction: column;
+        gap: 0.25rem;
+      }
+
+      .tab {
+        padding: 0.75rem;
+        text-align: center;
+        font-size: 0.8rem;
+      }
+
+      #ordersList {
+        min-width: 700px;
+        font-size: 0.8rem;
+      }
+
+      th,
+      td {
+        padding: 0.5rem 0.3rem;
+        font-size: 0.8rem;
+      }
+
+      .uwagi-input {
+        font-size: 16px;
+        padding: 8px 10px;
+        min-width: 100px;
+        min-height: 44px;
+      }
+
+      input,
+      button {
+        font-size: 16px;
+        min-height: 44px;
+      }
+
+      .modal button {
+        min-height: 48px;
+        padding: 12px 16px;
+      }
+
+      .add-button {
+        margin: 1rem 0;
+        width: 100%;
+        justify-content: center;
+      }
+
+      .archive-button {
+        width: 100%;
+        margin-top: 0.5rem;
+      }
+
+      .delete-button {
+        padding: 0.5rem 0.75rem;
+        font-size: 16px;
+        min-height: 44px;
+      }
+
+      .progress-bar {
+        height: 8px;
+      }
+
+      .progress-text {
+        font-size: 0.8rem;
+      }
+
+      #mainWidget {
+        bottom: 10px;
+        left: 10px;
+        transform: scale(0.9);
+      }
+
+      #subWidgets {
+        bottom: 70px;
+        left: 10px;
+      }
+
+      .search-container {
+        gap: 0.25rem;
+      }
+
+      .search-input {
+        font-size: 16px;
+      }
+
+      .search-results {
+        padding: 1rem;
+        margin: 0.5rem 0;
+      }
+
+      .product-result {
+        padding: 0.75rem;
+      }
+
+      .order-item {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.25rem;
+      }
+
+      .order-quantity {
+        align-self: flex-end;
+      }
+
+    }
+
+    @media (max-width: 768px) {
+      body {
+        min-height: 100dvh;
+        padding: 0;
+      }
+
+      .container {
+        margin: 0;
+        padding: 0 0.75rem 1.5rem;
+        max-width: 100%;
+      }
+
+      .dashboard-card {
+        margin-top: 0.75rem !important;
+        padding: 1rem;
+        border-radius: var(--radius-lg);
+      }
+
+      .filter-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.75rem;
+        margin-bottom: 1rem !important;
+      }
+
+      .filter-card {
+        min-height: 88px;
+        padding: 0.85rem;
+        border-radius: var(--radius-md);
+      }
+
+      .actions-bar {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 0.75rem;
+        margin: 0.75rem 0 1rem !important;
+      }
+
+      .search-box {
+        min-width: 0;
+        width: 100%;
+      }
+
+      .search-input {
+        min-height: 46px;
+        font-size: 16px;
+      }
+
+      .table-container {
+        margin: 0 -1rem -1rem;
+        width: calc(100% + 2rem);
+        border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+        -webkit-overflow-scrolling: touch;
+      }
+
+      #ordersList {
+        min-width: 760px;
+      }
+
+      .save-notification {
+        width: calc(100% - 2rem);
+        max-width: 420px;
+        text-align: center;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .container {
+        padding: 0 0.5rem 1rem;
+      }
+
+      .dashboard-card {
+        padding: 0.75rem;
+      }
+
+      .filter-grid {
+        gap: 0.55rem;
+      }
+
+      .filter-card {
+        min-height: 78px;
+        padding: 0.7rem;
+      }
+
+      .table-container {
+        margin: 0 -0.75rem -0.75rem;
+        width: calc(100% + 1.5rem);
+      }
+
+      #ordersList {
+        min-width: 700px;
+      }
+
+      .modal {
+        align-items: flex-end;
+      }
+
+      .modal-content,
+      #searchModal .modal-content {
+        width: 100%;
+        max-width: 100% !important;
+        margin: 0;
+        border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+        max-height: 92vh;
+        overflow-y: auto;
+      }
+    }
+  </style>
+  <script src="/components/shared/socket-client.js"></script>
+  <script src="/components/shared/toast-notifications.js"></script>
+        <script src="/components/shared/department-header.js"></script>
+    </head>
+
+<body>
+        <header class="header" data-department-header data-active-page="dashboard" data-dashboard-id="nav-hurt" data-title-icon="layers"></header>
+
+  <div class="container">
+    <div class="dashboard-card" style="margin-top: 2rem">
+      <div id="companyFilters" class="filter-grid" style="margin-bottom: 2rem;"></div>
+
+      <div class="actions-bar" style="margin-top: 1rem;">
+        <div class="search-box">
+          <i data-lucide="search"
+            style="position: absolute; left: 0.75rem; top: 50%; transform: translateY(-50%); color: #94a3b8; width: 16px;"></i>
+          <input type="text" id="productSearch" class="search-input" placeholder="Szukaj produktu lub SKU...">
+        </div>
+        <button class="btn" style="background: #f1f5f9" onclick="searchProduct()">Szukaj</button>
+        <label class="status-details-toggle" title="Pokaż lub ukryj wiersze z udziałem statusów">
+          <input type="checkbox" id="statusDetailsToggle" onchange="toggleStatusDetails(this.checked)">
+          <span class="status-details-switch"></span>
+          <span>Detale statusów</span>
+        </label>
+      </div>
+
+      <div class="table-container">
+        <table id="ordersList">
+          <thead>
+            <tr>
+              <th onclick="sortTable(5)" style="width: 120px">Status</th>
+              <th onclick="sortTable(0)">Szczegóły Zamówienia</th>
+              <th onclick="sortTable(1)">Postęp Produkcji</th>
+              <th onclick="sortTable(4)" style="text-align: center">Sztuk</th>
+              <th onclick="sortTable(2)">Termin</th>
+              <th onclick="sortTable(3)">Pozostało</th>
+              <th>Uwagi</th>
+              <th style="width: 50px"></th>
+            </tr>
+          </thead>
+          <tbody id="ordersTable"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div id="saveNotification" class="save-notification">
+    <span id="saveNotificationText">Zapisano!</span>
+  </div>
+
+  <!-- Duplicate Info Modal -->
+  <div id="duplicateModal" class="modal">
+    <div class="modal-content">
+      <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.5rem">
+        <div style="background: rgba(239, 68, 68, 0.1); color: var(--danger); padding: 0.75rem; border-radius: 12px">
+          <i data-lucide="alert-triangle" style="width: 24px; height: 24px"></i>
+        </div>
+        <h2 style="font-family: 'Outfit'; margin: 0; font-size: 1.5rem; font-weight: 700; color: var(--slate-900)">
+          Powtarzające się produkty</h2>
+      </div>
+      <div id="duplicateContent" style="margin-bottom: 1.5rem; max-height: 400px; overflow-y: auto;"></div>
+      <div style="display: flex; gap: 1rem">
+        <button class="btn" onclick="closeDuplicateModal()"
+          style="flex: 1; background: var(--slate-100); color: var(--slate-700)">Zamknij</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Search Results Modal -->
+  <div id="searchModal" class="modal">
+    <div class="modal-content" style="max-width: 800px;">
+      <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.5rem">
+        <div style="background: rgba(99, 102, 241, 0.1); color: var(--primary); padding: 0.75rem; border-radius: 12px">
+          <i data-lucide="search" style="width: 24px; height: 24px"></i>
+        </div>
+        <h2 style="font-family: 'Outfit'; margin: 0; font-size: 1.5rem; font-weight: 700; color: var(--slate-900)">
+          Wyniki wyszukiwania</h2>
+      </div>
+      <div id="searchResults" style="margin-bottom: 1.5rem; max-height: 60vh; overflow-y: auto;"></div>
+      <div style="display: flex; gap: 1rem">
+        <button class="btn" onclick="closeSearchModal()"
+          style="flex: 1; background: var(--slate-100); color: var(--slate-700)">Zamknij</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SERVER_URL = window.CONFIG.API_URL;
+    window.orderPageClientId = window.orderPageClientId ||
+      `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    let orders = [];
+    let sortColumn = 0;
+    let sortDirection = 1;
+    let currentCompanyFilter = '';
+    let ordersTableRenderVersion = 0;
+    let ordersLoadVersion = 0;
+    let companies = [];
+    let companyImages = {};
+    let departmentItemStatuses = [];
+    const STATUS_DETAILS_STORAGE_KEY = `ordersStatusDetails:${DEPARTMENT_SLUG}`;
+    let showStatusDetails = localStorage.getItem(STATUS_DETAILS_STORAGE_KEY) !== 'false';
+    const today = new Date().toISOString().split('T')[0];
+    const ORDERS_LIST_URL = `${SERVER_URL}/orders_list?department=${encodeURIComponent(DEPARTMENT_SLUG)}&status=production`;
+    const ARCHIVE_APPEND_URL = `${SERVER_URL}/archive_orders/append?department=${encodeURIComponent(DEPARTMENT_SLUG)}`;
+
+    function buildDepartmentScopedUrl(url, department = DEPARTMENT_SLUG) {
+      const separator = String(url).includes('?') ? '&' : '?';
+      return `${url}${separator}department=${encodeURIComponent(department || DEPARTMENT_SLUG)}`;
+    }
+
+    function withDepartment(order) {
+      return { ...order, department: DEPARTMENT_SLUG };
+    }
+
+    function initStatusDetailsToggle() {
+      const toggle = document.getElementById('statusDetailsToggle');
+      if (toggle) toggle.checked = showStatusDetails;
+    }
+
+    function toggleStatusDetails(enabled) {
+      showStatusDetails = Boolean(enabled);
+      localStorage.setItem(STATUS_DETAILS_STORAGE_KEY, showStatusDetails ? 'true' : 'false');
+      populateTable();
+    }
+
+    function getOrderDetailUrl(orderId) {
+      return `/dzialy/${DEPARTMENT_SLUG}/order.html?dept=${DEPARTMENT_SHORTCUT}&tab=${encodeURIComponent(orderId)}`;
+    }
+
+    function normalizeDistributionColor(color) {
+      const value = String(color || '').trim();
+      if (/^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(value)) return value;
+      if (/^rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}(?:\s*,\s*(?:0|1|0?\.\d+))?\s*\)$/i.test(value)) return value;
+      return '#94a3b8';
+    }
+
+    function getOrderStatusDistribution(order, progress) {
+      if (Array.isArray(order?.statusBreakdown) && order.statusBreakdown.length) {
+        return order.statusBreakdown
+          .map((status) => {
+            const quantity = Number(status.quantity) || 0;
+            const percent = Number(status.percent) || 0;
+            return {
+              label: status.label || 'Bez statusu',
+              color: normalizeDistributionColor(status.color),
+              quantity,
+              percent
+            };
+          })
+          .filter((status) => status.quantity > 0 && status.percent > 0);
+      }
+
+      const totalCompleted = Number(progress?.totalCompleted) || 0;
+      const totalOrders = Number(progress?.totalOrders) || 0;
+      if (totalOrders <= 0) return [];
+
+      const completedPercent = Math.round((totalCompleted / totalOrders) * 100);
+      const remainingQuantity = Math.max(totalOrders - totalCompleted, 0);
+      return [
+        { label: 'Gotowe', color: '#10b981', quantity: totalCompleted, percent: completedPercent },
+        { label: 'Bez statusu', color: '#94a3b8', quantity: remainingQuantity, percent: Math.max(100 - completedPercent, 0) }
+      ].filter((status) => status.quantity > 0 && status.percent > 0);
+    }
+
+    function condenseStatusDistribution(distribution, maxVisible = 6) {
+      const sorted = [...distribution].sort((left, right) =>
+        right.percent - left.percent || right.quantity - left.quantity || left.label.localeCompare(right.label, 'pl')
+      );
+      if (sorted.length <= maxVisible) return sorted;
+
+      const visible = sorted.slice(0, maxVisible);
+      const hidden = sorted.slice(maxVisible);
+      const otherQuantity = hidden.reduce((sum, status) => sum + status.quantity, 0);
+      const otherPercent = Math.round(hidden.reduce((sum, status) => sum + status.percent, 0) * 10) / 10;
+
+      return [
+        ...visible,
+        {
+          label: 'Inne',
+          color: '#0f766e',
+          quantity: otherQuantity,
+          percent: otherPercent
+        }
+      ].filter((status) => status.quantity > 0 && status.percent > 0);
+    }
+
+    function renderStatusDistribution(order, progress) {
+      const distribution = condenseStatusDistribution(getOrderStatusDistribution(order, progress));
+      if (!distribution.length) {
+        return '<div class="status-distribution-empty">Brak pozycji do podsumowania</div>';
+      }
+
+      const segments = distribution.map((status) => `
+        <div class="status-distribution-segment"
+             title="${escapeHtml(`${status.label}: ${status.percent}% (${status.quantity} szt.)`)}"
+             style="width: ${status.percent}%; background: ${status.color}"></div>
+      `).join('');
+
+      const legend = distribution.map((status) => `
+        <span class="status-distribution-label" title="${escapeHtml(`${status.label}: ${status.quantity} szt.`)}">
+          <span class="status-distribution-dot" style="background: ${status.color}"></span>
+          <span>${escapeHtml(status.label)} ${status.percent}%</span>
+        </span>
+      `).join('');
+
+      return `
+        <div class="status-distribution" aria-label="Rozkład statusów zamówienia">${segments}</div>
+        <div class="status-distribution-legend">${legend}</div>
+      `;
+    }
+
+    function renderOrderStatusDistributionRow(order, progress) {
+      return `
+        <tr class="order-status-row">
+          <td colspan="8">
+            <div class="order-status-panel">
+              <div class="order-status-panel-header">
+                <span>Udział statusów</span>
+                <span class="order-status-panel-total">${progress.totalOrders} szt.</span>
+              </div>
+              ${renderStatusDistribution(order, progress)}
+            </div>
+          </td>
+        </tr>
+      `;
+    }
+
+    function applyDepartmentUi() {
+      document.title = `System Zarządzania Produkcją - ${DEPARTMENT_LABEL}`;
+      const departmentTitle = document.getElementById('departmentTitle');
+      if (departmentTitle) departmentTitle.textContent = DEPARTMENT_LABEL;
+
+      const backLink = document.getElementById('nav-back');
+      if (backLink) backLink.href = '/dzialy/index.html';
+
+      const dashboardLink = document.getElementById('nav-hurt');
+      if (dashboardLink) dashboardLink.href = `${DEPARTMENT_BASE_PATH}/menu.html?dept=${DEPARTMENT_SHORTCUT}`;
+
+      const brakiLink = document.getElementById('nav-braki');
+      if (brakiLink) brakiLink.href = `${DEPARTMENT_BASE_PATH}/braki.html?dept=${DEPARTMENT_SHORTCUT}`;
+
+      document.querySelectorAll('.nav-progi-only').forEach((element) => {
+        element.style.display = IS_PRIMARY_ORDERS_DEPARTMENT ? '' : 'none';
+      });
+
+      document.querySelectorAll('#user-dept').forEach((input) => {
+        input.value = DEPARTMENT_LABEL;
+      });
+    }
+
+    // Function to calculate remaining work days
+    function getRemainingWorkDays(dateTo) {
+      if (!dateTo) return { text: '-', value: Infinity };
+      const endDate = new Date(dateTo);
+      if (isNaN(endDate.getTime())) return { text: '-', value: Infinity };
+
+      let current = new Date(today);
+      let workDays = 0;
+      const diffTime = endDate.getTime() - current.getTime();
+      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+      if (diffDays < 0) {
+        return { text: 'Przeterminowane', value: diffDays };
+      }
+
+      while (current <= endDate) {
+        const day = current.getDay();
+        if (day !== 0 && day !== 6) workDays++;
+        current.setDate(current.getDate() + 1);
+      }
+
+      let text = workDays === 1 ? '1 dzień roboczy' : `${workDays} dni roboczych`;
+      if (workDays === 0) text = 'Dziś';
+
+      return { text, value: workDays };
+    }
+
+    // WebSocket setup
+    const ws = window.createOrdersSocket();
+    ws.onopen = () => console.log('WebSocket connected');
+    ws.onmessage = (event) => {
+      const data = JSON.parse(event.data);
+      if (data.tab === 'orders_list') {
+        loadOrders();
+      } else if (data.type === 'progress_update') {
+        if (data.department && data.department !== DEPARTMENT_SLUG) return;
+        // Aktualizuj postęp dla konkretnego zamówienia
+        console.log('Received progress update for:', data.tab);
+        loadOrders(); // Pobierz świeże totalCompleted/totalOrders z backendu
+        showCompletedQuantityUpdateToast(data);
+      } else if (data.type === 'statusUpdate') {
+        if (data.department && data.department !== DEPARTMENT_SLUG) return;
+        loadOrders();
+        showCompletedQuantityUpdateToast(data);
+      } else if (data.type === 'department_order_ready') {
+        if (data.department && data.department !== DEPARTMENT_SLUG) return;
+        loadOrders();
+      } else if (data.type === 'department_order_archived' || data.type === 'department_order_restored') {
+        if (data.department && data.department !== DEPARTMENT_SLUG) return;
+        loadOrders();
+      } else if (data.type === 'department_order_deleted') {
+        if (data.department && data.department !== DEPARTMENT_SLUG) return;
+        loadOrders();
+      } else if (data.type === 'date_updated') {
+        const updatedOrder = orders.find(order => String(order.id) === String(data.tab));
+        if (updatedOrder) {
+          updatedOrder.dateFrom = data.dateFrom || '';
+          updatedOrder.dateTo = data.dateTo || '';
+          updatedOrder.remainingValue = getRemainingWorkDays(updatedOrder.dateTo).value;
+          populateTable();
+        }
+      } else if (data.type === 'order_notes_updated') {
+        if (data.department && data.department !== DEPARTMENT_SLUG) return;
+        if (data.sourceClientId && data.sourceClientId === window.orderPageClientId) return;
+        showOrderNotesUpdatedToast(applyOrderNotesUpdate(data.orderId, data.uwagi));
+      } else if (data.type === 'dataUpdate') {
+        // Aktualizacja z innej strony (np. braki) - odśwież liczniki powiadomień
+        console.log('[WebSocket] Received dataUpdate:', data);
+      }
+    };
+    ws.onerror = (error) => console.error('WebSocket error:', error);
+    ws.onclose = () => console.log('WebSocket disconnected');
+
+    async function loadOrders() {
+      try {
+        const loadVersion = ++ordersLoadVersion;
+        const response = await fetch(ORDERS_LIST_URL);
+        const loadedOrders = response.ok ? await response.json() : [];
+        if (loadVersion !== ordersLoadVersion) return;
+
+        orders = loadedOrders.filter(order => (order.department || DEPARTMENT_SLUG) === DEPARTMENT_SLUG);
+        console.log('Loaded orders:', orders);
+        updateFilterButtons();
+        await populateTable();
+        // Po załadowaniu zamówień, odśwież liczniki nieprzeczytanych wiadomości
+        refreshUnreadCounts();
+      } catch (e) {
+        console.error('Error in loadOrders:', e);
+        alert('Błąd podczas ładowania listy zamówień.');
+      }
+    }
+
+    // Funkcja odświeżająca liczniki nieprzeczytanych wiadomości
+    function refreshUnreadCounts() {
+      if (orderChatSocket && orderChatSocket.connected && orders && orders.length > 0) {
+        console.log('[OrderChat] Odświeżanie liczników po załadowaniu zamówień');
+        const orderIds = orders.map(o => o.id);
+        orderChatSocket.emit('order_chat:unread_counts', { orderIds });
+      }
+    }
+
+    function getReadyStatusForDepartment(department = DEPARTMENT_SLUG) {
+      if (String(department || '').toLowerCase() !== DEPARTMENT_SLUG) return 'DONE';
+      return departmentItemStatuses.find(status => status.isTerminal || status.is_terminal)?.code || 'DONE';
+    }
+
+    function normalizeStatusCode(value) {
+      return String(value || '').trim().toUpperCase();
+    }
+
+    async function loadDepartmentItemStatuses() {
+      try {
+        const response = await fetch(`/api/departments/${DEPARTMENT_SLUG}/statuses?type=order-items`);
+        if (!response.ok) throw new Error(`Server returned ${response.status}`);
+        const statuses = await response.json();
+        departmentItemStatuses = Array.isArray(statuses) ? statuses : [];
+      } catch (error) {
+        console.error('Error loading department item statuses:', error);
+        departmentItemStatuses = [];
+      }
+    }
+
+    function isItemCompletedForDepartment(item, department = DEPARTMENT_SLUG) {
+      const statusCode = normalizeStatusCode(item?.StatusCode || item?.statusCode || item?.status);
+      if (statusCode) return statusCode === getReadyStatusForDepartment(department);
+
+      const statusLabel = String(item?.Status || item?.statusLabel || '').trim().toLowerCase();
+      return statusLabel === 'gotowe';
+    }
+
+    function getCachedProgress(orderData) {
+      const totalOrders = Number(orderData?.totalOrders) || 0;
+      const totalCompleted = Number(orderData?.totalCompleted) || 0;
+      const cachedValue = Number(orderData?.progressValue);
+      const value = Number.isFinite(cachedValue)
+        ? cachedValue
+        : (totalOrders > 0 ? Math.round((totalCompleted / totalOrders) * 100) : 0);
+
+      return {
+        text: `${value}% ukończono`,
+        value,
+        totalOrders,
+        totalCompleted
+      };
+    }
+
+    async function getProgress(orderId, orderData = null) {
+      if (orderData) {
+        return getCachedProgress(orderData);
+      }
+
+      try {
+        const ordersRes = await fetch(
+          buildDepartmentScopedUrl(`${SERVER_URL}/orders?tab=${encodeURIComponent(orderId)}`)
+        );
+        const ordersData = ordersRes.ok ? await ordersRes.json() : [];
+        const totalCompleted = ordersData.reduce((sum, o) =>
+          isItemCompletedForDepartment(o) ? sum + (o.Ilość || 0) : sum, 0);
+        const totalOrders = ordersData.reduce((sum, o) => sum + (o.Ilość || 0), 0);
+        const percent = totalOrders > 0 ? ((totalCompleted / totalOrders) * 100).toFixed(0) : 0;
+        return { text: `${percent}% ukończono`, value: parseFloat(percent), totalOrders, totalCompleted };
+      } catch (e) {
+        console.error('Error in getProgress:', e);
+        return { text: 'Błąd', value: 0, totalOrders: 0, totalCompleted: 0 };
+      }
+    }
+
+    function getCachedDeadline(orderData) {
+      const dateTo = orderData?.dateTo === '-' ? '' : orderData?.dateTo || '';
+      const remaining = getRemainingWorkDays(dateTo);
+
+      return {
+        dateTo: dateTo || '-',
+        remainingText: remaining.text,
+        remainingValue: remaining.value
+      };
+    }
+
+    async function getDeadline(orderId, orderData = null) {
+      if (orderData) {
+        return getCachedDeadline(orderData);
+      }
+
+      try {
+        const datesRes = await fetch(
+          buildDepartmentScopedUrl(`${SERVER_URL}/dates?tab=${encodeURIComponent(orderId)}`)
+        );
+        if (!datesRes.ok) throw new Error(`Failed to fetch deadline: ${datesRes.status}`);
+
+        const datesData = await datesRes.json();
+        const dateTo = datesData.dateTo || '';
+        const remaining = getRemainingWorkDays(dateTo);
+        return {
+          dateTo: dateTo || '-',
+          remainingText: remaining.text,
+          remainingValue: remaining.value
+        };
+      } catch (e) {
+        console.error('Error in getDeadline:', e);
+        return orderData
+          ? getCachedDeadline(orderData)
+          : { dateTo: '-', remainingText: '-', remainingValue: Infinity };
+      }
+    }
+
+    async function checkDuplicateProducts() {
+      try {
+        const duplicateOrders = new Set();
+        const skuToOrders = {};
+        const skuToProducts = {};
+
+        // Zbierz wszystkie produkty z wszystkich zamówień
+        for (const order of orders) {
+          try {
+            const ordersRes = await fetch(
+              buildDepartmentScopedUrl(`${SERVER_URL}/orders?tab=${encodeURIComponent(order.id)}`)
+            );
+            const ordersData = ordersRes.ok ? await ordersRes.json() : [];
+
+            for (const product of ordersData) {
+              const sku = product['SKU'];
+              if (sku && sku.trim()) {
+                if (!skuToOrders[sku]) {
+                  skuToOrders[sku] = [];
+                  skuToProducts[sku] = [];
+                }
+                skuToOrders[sku].push(order.id);
+                skuToProducts[sku].push({
+                  model: product.Model || '',
+                  order: order.name || order.id
+                });
+              }
+            }
+          } catch (e) {
+            console.error(`Error loading products for order ${order.id}:`, e);
+          }
+        }
+
+        // Znajdź duplikaty i zapisz informacje
+        window.duplicateInfo = {};
+        for (const sku in skuToOrders) {
+          if (skuToOrders[sku].length > 1) {
+            const orderNames = [...new Set(skuToProducts[sku].map(p => p.order))];
+            skuToOrders[sku].forEach(orderId => {
+              duplicateOrders.add(orderId);
+              window.duplicateInfo[orderId] = window.duplicateInfo[orderId] || [];
+              window.duplicateInfo[orderId].push({
+                sku: sku,
+                model: skuToProducts[sku][0].model,
+                orders: orderNames
+              });
+            });
+          }
+        }
+
+        return duplicateOrders;
+      } catch (e) {
+        console.error('Error in checkDuplicateProducts:', e);
+        return new Set();
+      }
+    }
+
+    async function populateTable() {
+      try {
+        const renderVersion = ++ordersTableRenderVersion;
+        const tbody = document.getElementById('ordersTable');
+
+        const duplicateOrders = new Set(Object.keys(window.duplicateInfo || {}));
+
+        let filteredOrders = orders;
+        if (currentCompanyFilter) {
+          filteredOrders = filteredOrders.filter(order => order.company === currentCompanyFilter);
+        }
+
+        const preparedOrders = await Promise.all(filteredOrders.map(async order => ({
+          order,
+          progress: await getProgress(order.id, order),
+          deadline: await getDeadline(order.id, order)
+        })));
+
+        if (renderVersion !== ordersTableRenderVersion) return;
+
+        preparedOrders.forEach(({ order, progress, deadline }) => {
+          order.progressValue = progress.value;
+          order.totalOrders = progress.totalOrders;
+          order.dateTo = deadline.dateTo;
+          order.remainingValue = deadline.remainingValue;
+        });
+
+        const sortedOrders = preparedOrders.sort((left, right) => {
+          const a = left.order;
+          const b = right.order;
+          if (sortColumn === 0) return sortDirection * a.name.localeCompare(b.name);
+          if (sortColumn === 1) return sortDirection * (a.progressValue - b.progressValue);
+          if (sortColumn === 2) {
+            const dateA = a.dateTo || '9999-12-31';
+            const dateB = b.dateTo || '9999-12-31';
+            return sortDirection * dateA.localeCompare(dateB);
+          }
+          if (sortColumn === 3) return sortDirection * (a.remainingValue - b.remainingValue);
+          if (sortColumn === 4) return sortDirection * (a.totalOrders - b.totalOrders);
+          if (sortColumn === 5) {
+            const p1 = (a.kolejnosc && !isNaN(parseInt(a.kolejnosc))) ? parseInt(a.kolejnosc) : Infinity;
+            const p2 = (b.kolejnosc && !isNaN(parseInt(b.kolejnosc))) ? parseInt(b.kolejnosc) : Infinity;
+            return sortDirection * (p1 - p2);
+          }
+          const statusA = getDepartmentOrderStatusLabel(a).localeCompare(getDepartmentOrderStatusLabel(b), 'pl');
+          return statusA !== 0 ? statusA : a.remainingValue - b.remainingValue;
+        });
+
+        const rowsFragment = document.createDocumentFragment();
+        for (const { order, progress, deadline } of sortedOrders) {
+          const isPastDue = deadline.remainingText === 'Przeterminowane';
+          const isDueSoon = deadline.remainingValue <= 2 && deadline.remainingValue >= 0;
+          const hasDuplicates = duplicateOrders.has(order.id);
+
+          const tr = document.createElement('tr');
+          if (showStatusDetails) tr.className = 'order-main-row';
+
+          const orderReady = isDepartmentOrderReady(order);
+
+          tr.innerHTML = `
+            <td>
+              ${renderDepartmentOrderStatusBadge(order)}
+            </td>
+            <td>
+               <div style="display: flex; flex-direction: column">
+                 <a href="${getOrderDetailUrl(order.id)}" style="font-weight: 700; color: var(--slate-900); text-decoration: none; font-size: 0.95rem">${order.name}</a>
+                 <span style="font-size: 0.75rem; color: var(--slate-500); font-weight: 500">${order.company || 'Brak firmy'}</span>
+               </div>
+            </td>
+            <td>
+              <div class="order-compact-progress">
+                <div class="progress-bar">
+                  <div class="progress-fill" style="width: ${progress.value}%"></div>
+                </div>
+                <div class="order-compact-progress-text">${progress.text}</div>
+              </div>
+            </td>
+            <td style="text-align: center">
+              <span class="badge" style="background: rgba(99, 102, 241, 0.1); color: var(--primary)">
+                ${progress.totalCompleted} / ${progress.totalOrders}
+              </span>
+            </td>
+            <td style="font-weight: 500">${deadline.dateTo}</td>
+            <td>
+              <span class="badge ${isPastDue ? 'deadline-past' : isDueSoon ? 'deadline-soon' : ''}" 
+                    style="background: ${isPastDue ? 'rgba(239, 68, 68, 0.1)' : isDueSoon ? 'rgba(245, 158, 11, 0.1)' : 'rgba(16, 185, 129, 0.1)'}; 
+                           color: ${isPastDue ? 'var(--danger)' : isDueSoon ? 'var(--warning)' : 'var(--success)'}">
+                ${deadline.remainingText}
+              </span>
+            </td>
+            <td><input type="text" class="uwagi-input" data-order-id="${escapeHtml(order.id)}" value="${escapeHtml(order.uwagi || '')}" placeholder="..." onchange="updateUwagi('${order.id}', this.value)" ${orderReady ? 'disabled' : ''}></td>
+            <td>
+              <div class="order-actions" style="display: flex; gap: 0.5rem; align-items: center;">
+                <button class="btn order-chat-btn" style="background: linear-gradient(135deg, #6366f1, #8b5cf6); color: white; padding: 0.25rem 0.75rem; position: relative;" onclick="openOrderChat('${order.id}', '${order.name}')" title="Czat zamówienia">
+                  <i data-lucide="message-circle" style="width:16px; height:16px;"></i>
+                  <span class="chat-badge-${order.id}" style="
+                    display: none;
+                    position: absolute;
+                    top: -8px;
+                    right: -8px;
+                    background: #ef4444;
+                    color: white;
+                    font-size: 10px;
+                    font-weight: 700;
+                    min-width: 18px;
+                    height: 18px;
+                    border-radius: 9px;
+                    align-items: center;
+                    justify-content: center;
+                    padding: 0 5px;
+                    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+                    border: 2px solid white;
+                  ">0</span>
+                  <span class="chat-total-badge-${order.id}" style="
+                    display: none;
+                    position: absolute;
+                    top: -8px;
+                    left: -8px;
+                    background: #64748b;
+                    color: white;
+                    font-size: 10px;
+                    font-weight: 700;
+                    min-width: 18px;
+                    height: 18px;
+                    border-radius: 9px;
+                    align-items: center;
+                    justify-content: center;
+                    padding: 0 5px;
+                    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+                    border: 2px solid white;
+                  ">0</span>
+                </button>
+                <button class="btn" style="background: var(--slate-100); padding: 0.25rem 0.5rem" onclick="toggleActionsMenu('${order.id}')">
+                  <i data-lucide="more-horizontal" style="width:16px"></i>
+                </button>
+                <div id="actions-${order.id}" class="actions-menu" style="display:none; position: absolute; right: 0; background: white; border: 1px solid var(--slate-200); border-radius: var(--radius-md); box-shadow: var(--glass-shadow); z-index: 100">
+                  <button class="nav-link" style="width:100%; text-align:left; padding: 0.75rem" onclick="showDuplicateModal('${order.id}')">Duplikaty</button>
+                </div>
+              </div>
+            </td>
+          `;
+          rowsFragment.appendChild(tr);
+          if (showStatusDetails) {
+            const statusRow = document.createElement('template');
+            statusRow.innerHTML = renderOrderStatusDistributionRow(order, progress).trim();
+            rowsFragment.appendChild(statusRow.content.firstElementChild);
+          }
+        }
+
+        if (renderVersion !== ordersTableRenderVersion) return;
+        tbody.replaceChildren(rowsFragment);
+        lucide.createIcons();
+        updateAllOrderChatBadges();
+      } catch (e) {
+        console.error('Error in populateTable:', e);
+      }
+    }
+
+    function isDepartmentOrderReady(order) {
+      return order?.orderStatus === 'SENT_TO_WAREHOUSE'
+        || order?.orderStatusCode === 'SENT_TO_WAREHOUSE'
+        || order?.isReadyForWarehouse === true;
+    }
+
+    function getDepartmentOrderStatusLabel(order) {
+      return isDepartmentOrderReady(order) ? 'Gotowe' : 'Niegotowe';
+    }
+
+    function renderDepartmentOrderStatusBadge(order) {
+      const ready = isDepartmentOrderReady(order);
+      const background = ready ? 'rgba(16, 185, 129, 0.12)' : 'rgba(245, 158, 11, 0.12)';
+      const color = ready ? 'var(--success)' : 'var(--warning)';
+      return `<span class="badge" style="background:${background}; color:${color}">${ready ? 'Gotowe' : 'Niegotowe'}</span>`;
+    }
+
+    function sortTable(column) {
+      if (sortColumn === column) {
+        sortDirection *= -1;
+      } else {
+        sortColumn = column;
+        sortDirection = 1;
+      }
+      populateTable();
+    }
+
+    function filterByCompany(company) {
+      currentCompanyFilter = currentCompanyFilter === company ? '' : company;
+      updateFilterButtons();
+      populateTable();
+    }
+
+    function updateFilterButtons() {
+      const container = document.getElementById('companyFilters');
+      const totalCount = orders.length;
+      const companyCounts = {};
+
+      companies.forEach(company => {
+        companyCounts[company] = orders.filter(order => order.company === company).length;
+      });
+
+      const sortedCompanies = companies
+        .filter(company => companyCounts[company] > 0)
+        .sort((a, b) => companyCounts[b] - companyCounts[a]);
+
+      container.innerHTML = `
+        <div class="filter-card ${!currentCompanyFilter ? 'active' : ''}" onclick="filterByCompany('')" style="background-image: none;">
+          <div style="font-size: 0.8rem; font-weight: 700; text-transform: uppercase; color: ${!currentCompanyFilter ? 'rgba(255,255,255,0.8)' : 'var(--slate-400)'}">Status</div>
+          <div style="font-family: 'Outfit'; font-size: 1.25rem; font-weight: 800">Wszystkie</div>
+          <div style="margin-top: auto; display: flex; align-items: center; gap: 0.5rem">
+            <span class="badge" style="background: ${!currentCompanyFilter ? 'rgba(255,255,255,0.2)' : 'var(--slate-100)'}; color: ${!currentCompanyFilter ? 'white' : 'var(--slate-600)'}">${totalCount} zamówień</span>
+          </div>
+        </div>
+        ${sortedCompanies.map(company => {
+        const count = companyCounts[company];
+        const bgImage = companyImages[company] ? `url('${companyImages[company]}')` : 'none';
+        return `
+          <div class="filter-card ${currentCompanyFilter === company ? 'active' : ''}" onclick="filterByCompany('${company}')" style="background-image: ${bgImage}; background-repeat: no-repeat;">
+            <div style="font-size: 0.7rem; font-weight: 700; text-transform: uppercase; color: ${currentCompanyFilter === company ? 'rgba(255,255,255,0.8)' : 'var(--slate-400)'}">${company}</div>
+            <div style="font-family: 'Outfit'; font-size: 1.1rem; font-weight: 700; line-height: 1.2">${company}</div>
+            <div style="margin-top: auto; display: flex; align-items: center; gap: 0.5rem">
+              <span class="badge" style="background: ${currentCompanyFilter === company ? 'rgba(255,255,255,0.2)' : 'rgba(99, 102, 241, 0.1)'}; color: ${currentCompanyFilter === company ? 'white' : 'var(--primary)'}">${count} el.</span>
+            </div>
+          </div>`;
+      }).join('')}
+      `;
+    }
+
+    async function searchProduct() {
+      const searchTerm = document.getElementById('productSearch').value.trim();
+      if (!searchTerm) {
+        alert('Wprowadź nazwę produktu lub sku');
+        return;
+      }
+
+      const resultsDiv = document.getElementById('searchResults');
+      resultsDiv.innerHTML = '<div style="text-align: center; padding: 2rem;">Wyszukiwanie...</div>';
+      document.getElementById('searchModal').style.display = 'flex';
+
+      try {
+        const foundProducts = new Map();
+
+        for (const order of orders) {
+          try {
+            const ordersRes = await fetch(
+              buildDepartmentScopedUrl(`${SERVER_URL}/orders?tab=${encodeURIComponent(order.id)}`)
+            );
+            const ordersData = ordersRes.ok ? await ordersRes.json() : [];
+
+            for (const product of ordersData) {
+              const productName = (product.Model || '').toLowerCase();
+              const productSKU = (product['SKU'] || '').toLowerCase();
+              const searchLower = searchTerm.toLowerCase();
+
+              if (productName.includes(searchLower) || productSKU.includes(searchLower)) {
+                const key = `${product.Model || 'Brak nazwy'}_${product['SKU'] || 'Brak SKU'}`;
+
+                if (!foundProducts.has(key)) {
+                  foundProducts.set(key, {
+                    name: product.Model || 'Brak nazwy',
+                    sku: product['SKU'] || 'Brak SKU',
+                    orders: [],
+                    totalQuantity: 0
+                  });
+                }
+
+                const productData = foundProducts.get(key);
+                const quantity = parseInt(product.Ilość) || 0;
+                productData.orders.push({
+                  name: order.name,
+                  id: order.id,
+                  quantity: quantity
+                });
+                productData.totalQuantity += quantity;
+              }
+            }
+          } catch (e) {
+            console.error(`Error loading products for order ${order.id}:`, e);
+          }
+        }
+
+        displaySearchResults(foundProducts, searchTerm);
+
+      } catch (e) {
+        console.error('Error in searchProduct:', e);
+        resultsDiv.innerHTML = '<div style="text-align: center; padding: 2rem; color: var(--danger)">Błąd podczas wyszukiwania</div>';
+      }
+    }
+
+    function displaySearchResults(foundProducts, searchTerm) {
+      const resultsDiv = document.getElementById('searchResults');
+
+      if (foundProducts.size === 0) {
+        resultsDiv.innerHTML = `
+          <div style="text-align: center; padding: 2rem; color: var(--slate-500)">
+            <i data-lucide="info" style="width: 48px; height: 48px; margin-bottom: 1rem; opacity: 0.5"></i>
+            <p>Nie znaleziono produktów pasujących do: <strong>"${escapeHtml(searchTerm)}"</strong></p>
+          </div>
+        `;
+        lucide.createIcons();
+        return;
+      }
+
+      let html = '';
+      foundProducts.forEach((productData, key) => {
+        html += `
+          <div class="product-result">
+            <div class="product-name">${escapeHtml(productData.name)}</div>
+            <div class="product-sku">SKU: ${escapeHtml(productData.sku)}</div>
+            <div class="order-list">
+        `;
+
+        productData.orders.forEach(order => {
+          html += `
+            <div class="order-item">
+              <a href="${getOrderDetailUrl(order.id)}" class="order-name">${escapeHtml(order.name)}</a>
+              <span class="order-quantity">${order.quantity} szt.</span>
+            </div>
+          `;
+        });
+
+        html += `
+            </div>
+            <div class="total-summary">
+              Łącznie potrzeba: ${productData.totalQuantity} szt.
+            </div>
+          </div>
+        `;
+      });
+
+      resultsDiv.innerHTML = html;
+    }
+
+    function closeSearchModal() {
+      document.getElementById('searchModal').style.display = 'none';
+    }
+
+    async function archiveOrder(id) {
+      try {
+        console.log('Attempting to archive order with ID:', id);
+        console.log('Current orders list:', orders);
+
+        if (await confirm(`Czy na pewno chcesz zarchiwizować zamówienie ${id}?`)) {
+          // Find the order to archive
+          const orderToArchive = orders.find(order => order.id === id);
+          console.log('Found order to archive:', orderToArchive);
+
+          if (!orderToArchive) {
+            console.error('Order not found in orders array:', id);
+            alert(`Zamówienie "${id}" nie zostało znalezione w aktywnych zamówieniach.`);
+            return;
+          }
+
+          orderToArchive.archivedAt = today;
+
+          const archiveSaveResponse = await fetch(ARCHIVE_APPEND_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(withDepartment(orderToArchive))
+          });
+
+          if (!archiveSaveResponse.ok) {
+            throw new Error(`Failed to save to archive: ${archiveSaveResponse.status}`);
+          }
+
+          // Remove from active orders
+          orders = orders.filter(order => order.id !== id);
+          console.log('Updated active orders:', orders);
+
+          const ordersSaveResponse = await fetch(ORDERS_LIST_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(orders.map(withDepartment))
+          });
+
+          if (!ordersSaveResponse.ok) {
+            throw new Error(`Failed to update orders list: ${ordersSaveResponse.status}`);
+          }
+
+          console.log('Successfully archived order:', id);
+          showSaveNotification(true, 'Zamówienie zarchiwizowane!');
+          await populateTable();
+        }
+      } catch (e) {
+        console.error('Error in archiveOrder:', e);
+        showSaveNotification(false, `Błąd podczas archiwizacji: ${e.message}`);
+      }
+    }
+
+    async function updateOrderPriority(orderId, newPriority) {
+      try {
+        const newP = newPriority ? parseInt(newPriority) : null;
+
+        if (newP !== null) {
+          // Przesuń inne zamówienia jeśli mają taką samą lub większą kolejność
+          orders.forEach(o => {
+            if (o.id !== orderId && o.kolejnosc !== null && o.kolejnosc >= newP) {
+              o.kolejnosc++;
+            }
+          });
+        }
+
+        const index = orders.findIndex(o => o.id === orderId);
+        if (index !== -1) {
+          orders[index].kolejnosc = newP;
+          await fetch(ORDERS_LIST_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(orders.map(withDepartment))
+          });
+          console.log(`Updated priority for order ${orderId}: ${newPriority}`);
+          populateTable();
+        }
+      } catch (e) {
+        console.error('Error in updateOrderPriority:', e);
+      }
+    }
+
+    async function initializeMenuData() {
+      try {
+        initStatusDetailsToggle();
+        await loadDepartmentItemStatuses();
+        await loadOrders();
+      } catch (e) {
+        console.error('Error during initialization:', e);
+      }
+    }
+
+    initializeMenuData();
+
+    // Funkcja do wyświetlania powiadomień o zapisywaniu
+    function showSaveNotification(success = true, message = null) {
+      if (window.AppToasts?.save) {
+        window.AppToasts.save(success, message);
+        return;
+      }
+      alert(message || (success ? 'Zapisano!' : 'Błąd zapisywania'));
+    }
+
+    function escapeHtml(unsafe) {
+      return String(unsafe || '')
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function applyOrderNotesUpdate(orderId, uwagi) {
+      const normalizedOrderId = String(orderId);
+      const updatedOrder = orders.find(order => String(order.id) === normalizedOrderId);
+      if (updatedOrder) {
+        updatedOrder.uwagi = uwagi || '';
+      }
+
+      const input = [...document.querySelectorAll('.uwagi-input')]
+        .find(element => element.dataset.orderId === normalizedOrderId);
+      if (input) {
+        input.value = uwagi || '';
+      }
+
+      return updatedOrder || { id: normalizedOrderId };
+    }
+
+    function showOrderNotesUpdatedToast(order) {
+      const orderName = order?.name ? `: ${order.name}` : '';
+      const message = `Zmieniono uwagę zamówienia${orderName}`;
+      if (window.AppToasts?.info) {
+        window.AppToasts.info(message, 'Aktualizacja uwagi');
+        return;
+      }
+      showSaveNotification(true, message);
+    }
+
+    function getOrderNameForUpdate(data) {
+      const orderId = data?.tab || data?.orderId || data?.id;
+      const updatedOrder = orders.find(order => String(order.id) === String(orderId));
+      return updatedOrder?.name || data?.orderName || data?.name || '';
+    }
+
+    function shouldShowProgressToast(data) {
+      if (typeof data?.progressChanged === 'boolean') return data.progressChanged;
+      if (data?.type === 'progress_update') return true;
+      const department = data?.department || DEPARTMENT_SLUG;
+      const statusCode = normalizeStatusCode(data?.statusCode || data?.StatusCode || data?.value);
+      if (statusCode) return statusCode === getReadyStatusForDepartment(department);
+      return String(data?.value || '').trim().toLowerCase() === 'gotowe';
+    }
+
+    function showCompletedQuantityUpdateToast(data) {
+      if (!shouldShowProgressToast(data)) return;
+      const orderName = getOrderNameForUpdate(data);
+      const message = orderName
+        ? `Zaktualizowano wykonane sztuki: ${orderName}`
+        : 'Zaktualizowano wykonane sztuki';
+      showSaveNotification(true, message);
+    }
+
+
+
+    async function updateUwagi(orderId, uwagi) {
+      try {
+        const orderIndex = orders.findIndex(order => order.id === orderId);
+        if (orderIndex >= 0) {
+          const previousUwagi = orders[orderIndex].uwagi || '';
+          orders[orderIndex].uwagi = uwagi;
+          const response = await fetch(ORDERS_LIST_URL, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-Client-Id': window.orderPageClientId || '',
+            },
+            body: JSON.stringify(orders.map(withDepartment))
+          });
+
+          if (!response.ok) {
+            orders[orderIndex].uwagi = previousUwagi;
+            const input = [...document.querySelectorAll('.uwagi-input')]
+              .find(element => element.dataset.orderId === String(orderId));
+            if (input) input.value = previousUwagi;
+            if (response.status === 403) {
+              if (!window.__appToastsFetchWrapped && window.AppToasts?.forbidden) {
+                window.AppToasts.forbidden(response.url);
+              } else if (!window.__appToastsFetchWrapped) {
+                showSaveNotification(false, 'Brak uprawnień');
+              }
+            } else {
+              showSaveNotification(false, 'Błąd podczas aktualizacji uwag');
+            }
+            return;
+          }
+
+          showSaveNotification(true, 'Uwaga została zapisana');
+          console.log(`Updated uwagi for order ${orderId}: ${uwagi}`);
+        }
+      } catch (e) {
+        console.error('Error in updateUwagi:', e);
+        alert('Błąd podczas aktualizacji uwag.');
+      }
+    }
+
+    // Removed obsolete toggleMainWidget function
+    // function toggleMainWidget() {
+    //   const subWidgets = document.getElementById('subWidgets');
+    //   subWidgets.style.display = subWidgets.style.display === 'none' ? 'block' : 'none';
+    // }
+
+    // Removed obsolete Main Widget listener
+    // document.addEventListener('click', function (e) {
+    //   if (!e.target.closest('#mainWidget') && !e.target.closest('#subWidgets')) {
+    //     document.getElementById('subWidgets').style.display = 'none';
+    //   }
+    // });
+
+    // Make functions global
+    window.searchProduct = searchProduct;
+    window.closeSearchModal = closeSearchModal;
+
+    function toggleActionsMenu(orderId) {
+      const menu = document.getElementById(`actions-${orderId}`);
+      const allMenus = document.querySelectorAll('.actions-menu');
+
+      // Zamknij wszystkie inne menu
+      allMenus.forEach(m => {
+        if (m.id !== `actions-${orderId}`) {
+          m.style.display = 'none';
+        }
+      });
+
+      // Przełącz obecne menu
+      menu.style.display = menu.style.display === 'block' ? 'none' : 'block';
+    }
+
+    // Zamknij menu po kliknięciu poza nim
+    document.addEventListener('click', function (e) {
+      if (!e.target.closest('.order-actions')) {
+        document.querySelectorAll('.actions-menu').forEach(menu => {
+          menu.style.display = 'none';
+        });
+      }
+    });
+
+    window.toggleActionsMenu = toggleActionsMenu;
+
+    async function ensureDuplicateInfoLoaded() {
+      const currentSignature = (orders || []).map(order => order.id).sort().join('|');
+      if (window.duplicateInfoLoaded && window.duplicateInfoSignature === currentSignature) return;
+      if (window.duplicateInfoPromise) {
+        await window.duplicateInfoPromise;
+        return;
+      }
+
+      window.duplicateInfoPromise = checkDuplicateProducts()
+        .then(() => {
+          window.duplicateInfoLoaded = true;
+          window.duplicateInfoSignature = currentSignature;
+        })
+        .finally(() => {
+          window.duplicateInfoPromise = null;
+        });
+
+      await window.duplicateInfoPromise;
+    }
+
+    async function showDuplicateModal(orderId) {
+      const modal = document.getElementById('duplicateModal');
+      const content = document.getElementById('duplicateContent');
+      const orderName = orders.find(o => o.id === orderId)?.name || orderId;
+
+      modal.style.display = 'flex';
+      content.innerHTML = '<div style="text-align:center; padding: 2rem; color: var(--slate-500)">Sprawdzanie duplikatów...</div>';
+
+      try {
+        await ensureDuplicateInfoLoaded();
+      } catch (error) {
+        console.error('Error while loading duplicate info:', error);
+        content.innerHTML = '<p>Nie udało się sprawdzić duplikatów.</p>';
+        return;
+      }
+
+      if (!window.duplicateInfo || !window.duplicateInfo[orderId]) {
+        content.innerHTML = '<p>Brak informacji o duplikatach dla tego zamówienia.</p>';
+        return;
+      }
+
+      const duplicates = window.duplicateInfo[orderId];
+
+      let html = `
+        <div style="margin-bottom: 1.5rem; padding: 1rem; background: var(--slate-50); border-radius: var(--radius-md); border-left: 4px solid var(--warning);">
+          <h3 style="margin: 0 0 0.5rem 0; color: var(--slate-800);">Zamówienie: ${orderName}</h3>
+          <p style="margin: 0; color: var(--slate-600); font-size: 0.9rem;">Znaleziono ${duplicates.length} produktów występujących w innych zamówieniach</p>
+        </div>
+        <div class="table-container" style="max-height: 400px; overflow-y: auto;">
+          <table style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
+            <thead>
+              <tr style="background: var(--slate-100);">
+                <th style="padding: 0.75rem; text-align: left; border-bottom: 2px solid var(--slate-200); font-weight: 600;">SKU</th>
+                <th style="padding: 0.75rem; text-align: left; border-bottom: 2px solid var(--slate-200); font-weight: 600;">Model</th>
+                <th style="padding: 0.75rem; text-align: left; border-bottom: 2px solid var(--slate-200); font-weight: 600;">Występuje również w</th>
+              </tr>
+            </thead>
+            <tbody>
+      `;
+
+      duplicates.forEach((duplicate, index) => {
+        const otherOrders = duplicate.orders.filter(order => order !== orderName);
+        html += `
+          <tr style="${index % 2 === 0 ? 'background: var(--slate-50);' : 'background: white;'}">
+            <td style="padding: 0.75rem; border-bottom: 1px solid var(--slate-200); font-family: monospace; font-weight: 600; color: var(--primary);">${duplicate.sku}</td>
+            <td style="padding: 0.75rem; border-bottom: 1px solid var(--slate-200);">${duplicate.model}</td>
+            <td style="padding: 0.75rem; border-bottom: 1px solid var(--slate-200);">
+              <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+                ${otherOrders.map(order => `
+                  <span style="background: var(--danger); color: white; padding: 0.25rem 0.5rem; border-radius: 4px; font-size: 0.8rem; font-weight: 500;">${order}</span>
+                `).join('')}
+              </div>
+            </td>
+          </tr>
+        `;
+      });
+
+      html += `
+            </tbody>
+          </table>
+        </div>
+        <div style="margin-top: 1.5rem; padding: 1rem; background: rgba(245, 158, 11, 0.1); border-radius: var(--radius-md); border: 1px solid var(--warning);">
+          <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;">
+            <i data-lucide="alert-circle" style="width: 20px; height: 20px; color: var(--warning)"></i>
+            <strong style="color: var(--slate-800);">Uwaga!</strong>
+          </div>
+          <p style="margin: 0; color: var(--slate-700); font-size: 0.9rem;">Te produkty występują w wielu zamówieniach. Sprawdź czy nie ma błędów w przypisaniu.</p>
+        </div>
+      `;
+
+      content.innerHTML = html;
+      modal.style.display = 'flex';
+      lucide.createIcons();
+    }
+
+    function closeDuplicateModal() {
+      document.getElementById('duplicateModal').style.display = 'none';
+    }
+
+    async function searchProduct() {
+      const searchTerm = document.getElementById('productSearch').value.trim();
+      if (!searchTerm) {
+        alert('Wprowadź nazwę produktu lub sku');
+        return;
+      }
+
+      const resultsDiv = document.getElementById('searchResults');
+      resultsDiv.innerHTML = '<div style="text-align: center; padding: 2rem;">Wyszukiwanie...</div>';
+      document.getElementById('searchModal').style.display = 'flex';
+
+      try {
+        const foundProducts = new Map();
+
+        for (const order of orders) {
+          try {
+            const ordersRes = await fetch(
+              buildDepartmentScopedUrl(`${SERVER_URL}/orders?tab=${encodeURIComponent(order.id)}`)
+            );
+            const ordersData = ordersRes.ok ? await ordersRes.json() : [];
+
+            for (const product of ordersData) {
+              const productName = (product.Model || '').toLowerCase();
+              const productSKU = (product['SKU'] || '').toLowerCase();
+              const searchLower = searchTerm.toLowerCase();
+
+              if (productName.includes(searchLower) || productSKU.includes(searchLower)) {
+                const key = `${product.Model || 'Brak nazwy'}_${product['SKU'] || 'Brak SKU'}`;
+
+                if (!foundProducts.has(key)) {
+                  foundProducts.set(key, {
+                    name: product.Model || 'Brak nazwy',
+                    sku: product['SKU'] || 'Brak SKU',
+                    orders: [],
+                    totalQuantity: 0
+                  });
+                }
+
+                const productData = foundProducts.get(key);
+                const quantity = parseInt(product.Ilość) || 0;
+                productData.orders.push({
+                  name: order.name,
+                  id: order.id,
+                  quantity: quantity
+                });
+                productData.totalQuantity += quantity;
+              }
+            }
+          } catch (e) {
+            console.error(`Error loading products for order ${order.id}:`, e);
+          }
+        }
+
+        displaySearchResults(foundProducts, searchTerm);
+
+      } catch (e) {
+        console.error('Error in searchProduct:', e);
+        resultsDiv.innerHTML = '<div class="no-results">Błąd podczas wyszukiwania</div>';
+      }
+    }
+
+    function displaySearchResults(foundProducts, searchTerm) {
+      const resultsDiv = document.getElementById('searchResults');
+
+      if (foundProducts.size === 0) {
+        resultsDiv.innerHTML = `
+          <h3>Wyniki wyszukiwania dla: "${escapeHtml(searchTerm)}"</h3>
+          <div class="no-results">Nie znaleziono produktów pasujących do wyszukiwania</div>
+        `;
+        return;
+      }
+
+      let html = `<h3>Wyniki wyszukiwania dla: "${escapeHtml(searchTerm)}" (${foundProducts.size} ${foundProducts.size === 1 ? 'produkt' : foundProducts.size < 5 ? 'produkty' : 'produktów'})</h3>`;
+
+      foundProducts.forEach((productData, key) => {
+        html += `
+          <div class="product-result">
+            <div class="product-name">${escapeHtml(productData.name)}</div>
+            <div class="product-sku">SKU: ${escapeHtml(productData.sku)}</div>
+            <div class="order-list">
+        `;
+
+        productData.orders.forEach(order => {
+          html += `
+            <div class="order-item">
+              <a href="order.html?dept=${DEPARTMENT_SHORTCUT}&tab=${encodeURIComponent(order.id)}" class="order-name">${escapeHtml(order.name)}</a>
+              <span class="order-quantity">${order.quantity} szt.</span>
+            </div>
+          `;
+        });
+
+        html += `
+            </div>
+            <div class="total-summary">
+              Łącznie potrzeba: ${productData.totalQuantity} szt.
+            </div>
+          </div>
+        `;
+      });
+
+      resultsDiv.innerHTML = html;
+    }
+
+    function closeSearchModal() {
+      document.getElementById('searchModal').style.display = 'none';
+    }
+
+    // --- DYNAMIC CONTRACTOR MANAGEMENT ---
+    async function loadContractors() {
+      try {
+        const response = await fetch(`/api/${DEPARTMENT_SLUG}/contractors`);
+        if (!response.ok) throw new Error('Failed to fetch contractors');
+        const contractors = await response.json();
+        companies = contractors.map(company => company.name).filter(Boolean);
+        companyImages = Object.fromEntries(
+          contractors
+            .filter(company => company.name && company.photo)
+            .map(company => [company.name, `/assets/order-contractors/${company.photo}`])
+        );
+        updateFilterButtons();
+      } catch (error) {
+        console.error('Error loading contractors:', error);
+      }
+    }
+
+    // === FUNKCJE CZATU ZAMÓWIEŃ ===
+    let orderChatSocket = null;
+    let orderUnreadCounts = {};
+    let orderTotalMessageCounts = {};
+    let currentOrderChatUser = null;
+
+    async function fetchOrderChatUser() {
+      currentOrderChatUser = await waitForAuthUser();
+    }
+
+    function waitForAuthUser() {
+      if (window.currentUser) return Promise.resolve(window.currentUser);
+      if (window.auth) return Promise.resolve(window.auth.user || null);
+
+      return new Promise((resolve) => {
+        window.addEventListener('auth-ready', (event) => resolve(event.detail?.user || null), {
+          once: true,
+        });
+      });
+    }
+
+    function openOrderChat(orderId, orderName) {
+      const url = `/dzialy/magazyn/order-chat.html?orderId=${encodeURIComponent(orderId)}&orderName=${encodeURIComponent(orderName)}&department=${encodeURIComponent(DEPARTMENT_SLUG)}`;
+      window.open(url, `chat_${orderId}`, 'width=900,height=700,scrollbars=yes,resizable=yes');
+
+      // Zresetuj licznik dla tego zamówienia
+      if (orderUnreadCounts[orderId]) {
+        orderUnreadCounts[orderId] = 0;
+        updateChatBadge(orderId);
+      }
+    }
+
+    function updateChatBadge(orderId) {
+      const badges = document.querySelectorAll(`.chat-badge-${CSS.escape(orderId)}`);
+      const count = orderUnreadCounts[orderId] || 0;
+
+      badges.forEach(badge => {
+        if (count > 0) {
+          badge.textContent = count > 99 ? '99+' : count;
+          badge.style.display = 'inline-flex';
+        } else {
+          badge.style.display = 'none';
+        }
+      });
+    }
+
+    function updateChatTotalBadge(orderId) {
+      const badges = document.querySelectorAll(`.chat-total-badge-${CSS.escape(orderId)}`);
+      const count = orderTotalMessageCounts[orderId] || 0;
+
+      badges.forEach(badge => {
+        if (count > 0) {
+          badge.textContent = count > 99 ? '99+' : count;
+          badge.style.display = 'inline-flex';
+        } else {
+          badge.style.display = 'none';
+        }
+      });
+    }
+
+    function updateAllOrderChatBadges() {
+      const orderIds = new Set([
+        ...Object.keys(orderUnreadCounts),
+        ...Object.keys(orderTotalMessageCounts),
+        ...(orders || []).map(order => order.id)
+      ]);
+
+      orderIds.forEach(orderId => {
+        updateChatBadge(orderId);
+        updateChatTotalBadge(orderId);
+      });
+    }
+
+    function initOrderChatSocket() {
+      if (!window.appSocketClient?.getSocket) {
+        console.warn('[OrderChat] Socket.io nie jest załadowany');
+        return;
+      }
+
+      window.appSocketClient.getSocket().then((sharedSocket) => {
+        orderChatSocket = sharedSocket;
+
+      const initChatConnection = () => {
+        console.log('[OrderChat] Połączono z socket.io');
+        // Dołącz do roomów wszystkich zamówień aby otrzymywać powiadomienia w czasie rzeczywistym
+        if (orders && orders.length > 0) {
+          orders.forEach(order => {
+            orderChatSocket.emit('order_chat:join', { orderId: order.id, department: DEPARTMENT_SLUG });
+          });
+          const orderIds = orders.map(o => o.id);
+          orderChatSocket.emit('order_chat:unread_counts', { orderIds });
+        }
+      };
+
+      orderChatSocket.on('connect', initChatConnection);
+
+      // Jeśli socket już jest połączony, od razu zainicjalizuj
+      if (orderChatSocket.connected) {
+        console.log('[OrderChat] Socket już połączony, inicjalizuję od razu');
+        initChatConnection();
+      }
+
+      orderChatSocket.on('order_chat:unread_counts', (data) => {
+        orderUnreadCounts = data.counts || {};
+        orderTotalMessageCounts = data.totalCounts || {};
+        updateAllOrderChatBadges();
+      });
+
+      orderChatSocket.on('order_chat:message:new', (data) => {
+        console.log('[OrderChat] Nowa wiadomość:', data);
+        if (data.orderId) {
+          orderTotalMessageCounts[data.orderId] = (orderTotalMessageCounts[data.orderId] || 0) + 1;
+          if (data.message?.userId !== currentOrderChatUser?.username) {
+            orderUnreadCounts[data.orderId] = (orderUnreadCounts[data.orderId] || 0) + 1;
+          }
+          updateChatBadge(data.orderId);
+          updateChatTotalBadge(data.orderId);
+        }
+      });
+      });
+    }
+
+    // Inicjalizuj socket po załadowaniu strony
+    document.addEventListener('DOMContentLoaded', function () {
+      // Małe opóźnienie aby socket.io był gotowy
+      fetchOrderChatUser().finally(() => {
+        setTimeout(initOrderChatSocket, 1000);
+      });
+    });
+    // === KONIEC FUNKCJI CZATU ===
+
+    // Dodaj obsługę Enter w polu wyszukiwania i ładowanie firm
+    document.addEventListener('DOMContentLoaded', function () {
+      applyDepartmentUi();
+      loadContractors(); // Load dynamic contractors on startup
+
+      const searchInput = document.getElementById('productSearch');
+      if (searchInput) {
+        searchInput.addEventListener('keypress', function (e) {
+          if (e.key === 'Enter') {
+            searchProduct();
+          }
+        });
+      }
+
+      // Mark HURT notifications as read when entering menu.html (hurt)
+      setTimeout(() => {
+        fetch(`/api/departments/${DEPARTMENT_SLUG}/read`, { 
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ type: 'hurt' })
+        })
+          .catch(err => console.error(`Error marking ${DEPARTMENT_SLUG} hurt notifications as read:`, err));
+      }, 500);
+    });
+
+  </script>
+  <!-- Tickets System -->
+  <script src="/components/shared/tickets.js"></script>
+  <!-- Czat międzydziałowy -->
+  <input type="hidden" id="user-nick" value="Użytkownik">
+  <input type="hidden" id="user-dept" value="Progi">
+  <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+  <script src="/components/shared/auth-widget.js"></script>
+  <script src="/components/shared/department-chat.js"></script>
+
+</html>

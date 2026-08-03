@@ -1,0 +1,2153 @@
+<!doctype html>
+<html lang="pl">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Tablica Ogłoszeń</title>
+        <script src="/components/shared/config.js"></script>
+        <script src="/components/shared/department-context.js"></script>
+        <script src="https://unpkg.com/lucide@latest"></script>
+        <script src="/components/shared/department-header.js"></script>
+        <link rel="icon" type="image/png" href="/favicon.png" />
+        <link
+            href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap"
+            rel="stylesheet"
+        />
+        <link rel="stylesheet" href="/styles/global-background.css" />
+        <style>
+            :root {
+                --primary: #6366f1;
+                --primary-hover: #4f46e5;
+                --accent: #8b5cf6;
+                --success: #10b981;
+                --warning: #f59e0b;
+                --danger: #ef4444;
+
+                --glass-bg: rgba(255, 255, 255, 0.75);
+                --glass-border: rgba(255, 255, 255, 0.4);
+                --glass-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15);
+
+                --slate-50: #f8fafc;
+                --slate-100: #f1f5f9;
+                --slate-200: #e2e8f0;
+                --slate-300: #cbd5e1;
+                --slate-400: #94a3b8;
+                --slate-500: #64748b;
+                --slate-600: #475569;
+                --slate-700: #334155;
+                --slate-800: #1e293b;
+                --slate-900: #0f172a;
+
+                --radius-xl: 1.25rem;
+                --radius-lg: 1rem;
+                --radius-md: 0.75rem;
+                --radius-sm: 0.5rem;
+
+                --text-main: var(--slate-800);
+                --text-muted: var(--slate-500);
+            }
+
+            * {
+                box-sizing: border-box;
+                margin: 0;
+                padding: 0;
+            }
+
+            body {
+                font-family:
+                    'Inter',
+                    system-ui,
+                    -apple-system,
+                    sans-serif;
+                min-height: 100vh;
+                margin: 0;
+                color: var(--text-main);
+                line-height: 1.5;
+            }
+
+            .container {
+                max-width: 1440px;
+                margin: 0 auto;
+                padding: 0 1.5rem 3rem;
+                width: 100%;
+            }
+
+            .header {
+                background: var(--glass-bg);
+                backdrop-filter: blur(16px);
+                -webkit-backdrop-filter: blur(16px);
+                border-bottom: 2px solid var(--glass-border);
+                padding: 1rem 2rem;
+                position: sticky;
+                top: 0;
+                z-index: 100;
+                margin-bottom: 2rem;
+                box-shadow: 0 4px 20px -5px rgba(0, 0, 0, 0.05);
+            }
+
+            .header-content {
+                display: flex;
+                justify-content: flex-start;
+                align-items: center;
+                gap: 1rem;
+                max-width: 1440px;
+                margin: 0 auto;
+            }
+
+            .header-left {
+                display: flex;
+                align-items: center;
+                gap: 1rem;
+            }
+
+            .nav-link {
+                display: inline-flex;
+                align-items: center;
+                gap: 0.5rem;
+                padding: 0.625rem 1rem;
+                border-radius: var(--radius-md);
+                font-weight: 600;
+                font-size: 0.85rem;
+                color: var(--slate-600);
+                background: none;
+                border: 1px solid transparent;
+                text-decoration: none;
+                transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+                cursor: pointer;
+            }
+
+            .nav-link:hover {
+                background: var(--slate-100);
+                color: var(--primary);
+            }
+
+            .page-title {
+                font-family: 'Outfit', sans-serif;
+                font-size: 1.6rem;
+                font-weight: 800;
+                background: linear-gradient(135deg, var(--slate-900) 0%, var(--slate-700) 100%);
+                -webkit-background-clip: text;
+                background-clip: text;
+                -webkit-text-fill-color: transparent;
+                margin: 0;
+                display: flex;
+                align-items: center;
+                gap: 0.6rem;
+            }
+
+            .announcements-list {
+                display: flex;
+                flex-direction: column;
+                gap: 1.5rem;
+            }
+
+            .announcements-empty {
+                min-height: 280px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                padding: 2rem;
+                background: var(--glass-bg);
+                border: 1px solid var(--glass-border);
+                border-radius: var(--radius-xl);
+                box-shadow: var(--glass-shadow);
+                backdrop-filter: blur(12px);
+                -webkit-backdrop-filter: blur(12px);
+                text-align: center;
+            }
+
+            .announcements-empty-inner {
+                max-width: 420px;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                gap: 0.75rem;
+            }
+
+            .announcements-empty-icon {
+                width: 56px;
+                height: 56px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                border-radius: 50%;
+                background: rgba(99, 102, 241, 0.1);
+                color: var(--primary);
+            }
+
+            .announcements-empty-icon svg {
+                width: 28px;
+                height: 28px;
+            }
+
+            .announcements-empty-title {
+                font-family: 'Outfit', sans-serif;
+                font-size: 1.25rem;
+                font-weight: 700;
+                color: var(--slate-900);
+            }
+
+            .announcements-empty-text {
+                font-size: 0.95rem;
+                color: var(--text-muted);
+            }
+
+            .announcements-loading {
+                min-height: 220px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                padding: 2rem;
+                background: var(--glass-bg);
+                border: 1px solid var(--glass-border);
+                border-radius: var(--radius-xl);
+                box-shadow: var(--glass-shadow);
+                backdrop-filter: blur(12px);
+                -webkit-backdrop-filter: blur(12px);
+                text-align: center;
+            }
+
+            .announcements-loading-inner {
+                display: inline-flex;
+                align-items: center;
+                gap: 0.75rem;
+                color: var(--slate-700);
+                font-weight: 700;
+            }
+
+            .announcements-loading-spinner {
+                width: 22px;
+                height: 22px;
+                border: 3px solid rgba(99, 102, 241, 0.18);
+                border-top-color: var(--primary);
+                border-radius: 50%;
+                animation: announcements-loading-spin 0.8s linear infinite;
+            }
+
+            @keyframes announcements-loading-spin {
+                to {
+                    transform: rotate(360deg);
+                }
+            }
+
+            .announcement-create {
+                background: var(--glass-bg);
+                border-radius: var(--radius-lg);
+                padding: 1.5rem;
+                box-shadow: var(--glass-shadow);
+                border: 1px solid var(--glass-border);
+                margin-bottom: 1.5rem;
+                backdrop-filter: blur(12px);
+                -webkit-backdrop-filter: blur(12px);
+            }
+
+            .announcement-create-actions {
+                display: flex;
+                justify-content: flex-start;
+                margin-bottom: 1rem;
+            }
+
+            .form-group {
+                display: flex;
+                flex-direction: column;
+                gap: 0.4rem;
+                margin-bottom: 1rem;
+            }
+
+            .form-group label {
+                font-weight: 600;
+                color: var(--slate-900);
+                font-size: 0.85rem;
+            }
+
+            .form-group input,
+            .form-group textarea {
+                border: 1px solid var(--slate-300);
+                border-radius: var(--radius-sm);
+                padding: 0.7rem 0.9rem;
+                font-family: inherit;
+                font-size: 0.9rem;
+                background: #fff;
+            }
+
+            .form-group textarea {
+                resize: vertical;
+                min-height: 120px;
+            }
+
+            .is-hidden {
+                display: none !important;
+            }
+
+            .form-collapsible {
+                overflow: hidden;
+                max-height: 0;
+                opacity: 0;
+                transform: translateY(-6px);
+                transition:
+                    max-height 0.35s ease,
+                    opacity 0.25s ease,
+                    transform 0.25s ease;
+                pointer-events: none;
+                margin-top: 0;
+            }
+
+            .form-collapsible.is-open {
+                max-height: 800px;
+                opacity: 1;
+                transform: translateY(0);
+                pointer-events: auto;
+                margin-top: 0.75rem;
+            }
+
+            .form-hint {
+                font-size: 0.75rem;
+                color: var(--text-muted);
+            }
+
+            .form-message {
+                margin-top: 0.75rem;
+                font-size: 0.85rem;
+                font-weight: 600;
+            }
+
+            .form-message.success {
+                color: #16a34a;
+            }
+
+            .form-message.error {
+                color: #dc2626;
+            }
+
+            .btn-primary {
+                background: var(--primary);
+                color: white;
+                border: none;
+                padding: 0.7rem 1.4rem;
+                border-radius: var(--radius-md);
+                font-weight: 600;
+                cursor: pointer;
+                transition:
+                    background 0.2s,
+                    box-shadow 0.2s,
+                    transform 0.2s;
+                box-shadow: 0 8px 20px rgba(99, 102, 241, 0.25);
+            }
+
+            .btn-primary:hover {
+                background: var(--primary-hover);
+                transform: translateY(-1px);
+            }
+
+            .btn-primary:disabled,
+            .btn-primary.disabled {
+                background: #cbd5e1;
+                color: #64748b;
+                cursor: not-allowed;
+                box-shadow: none;
+            }
+
+            .btn-tooltip {
+                position: relative;
+                display: inline-flex;
+            }
+
+            .btn-tooltip .tooltip-text {
+                position: absolute;
+                bottom: calc(100% + 8px);
+                left: 50%;
+                transform: translateX(-50%);
+                background: #0f172a;
+                color: #fff;
+                padding: 0.35rem 0.6rem;
+                border-radius: 6px;
+                font-size: 0.75rem;
+                white-space: nowrap;
+                opacity: 0;
+                pointer-events: none;
+                transition: opacity 0.2s ease;
+                z-index: 10;
+            }
+
+            .btn-tooltip .tooltip-text::after {
+                content: '';
+                position: absolute;
+                top: 100%;
+                left: 50%;
+                transform: translateX(-50%);
+                border-width: 6px;
+                border-style: solid;
+                border-color: #0f172a transparent transparent transparent;
+            }
+
+            .btn-tooltip:hover .tooltip-text,
+            .btn-tooltip:focus-within .tooltip-text {
+                opacity: 1;
+            }
+
+            .announcement-card {
+                background: var(--glass-bg);
+                border-radius: var(--radius-xl);
+                padding: 2rem;
+                box-shadow: var(--glass-shadow);
+                border: 1px solid var(--glass-border);
+                backdrop-filter: blur(12px);
+                -webkit-backdrop-filter: blur(12px);
+                transition:
+                    transform 0.2s,
+                    box-shadow 0.2s;
+                position: relative;
+                overflow: hidden;
+            }
+
+            .announcement-card:hover {
+                transform: translateY(-4px);
+                box-shadow: 0 14px 30px rgba(15, 23, 42, 0.15);
+            }
+
+            .announcement-card.unread {
+                border-left: 5px solid var(--primary);
+            }
+
+            .announcement-header {
+                display: flex;
+                justify-content: space-between;
+                align-items: flex-start;
+                margin-bottom: 1rem;
+                border-bottom: 1px solid rgba(148, 163, 184, 0.3);
+                padding-bottom: 0.75rem;
+            }
+
+            .announcement-title {
+                font-size: 1.25rem;
+                font-weight: 700;
+                color: #0f172a;
+                font-family: 'Outfit', sans-serif;
+            }
+
+            .announcement-meta {
+                font-size: 0.875rem;
+                color: var(--text-muted);
+                text-align: right;
+            }
+
+            .announcement-content {
+                line-height: 1.7;
+                color: #334155;
+                word-wrap: break-word;
+            }
+
+            .announcement-content h1,
+            .announcement-content h2,
+            .announcement-content h3 {
+                margin: 1rem 0 0.5rem 0;
+                color: #0f172a;
+            }
+
+            .announcement-content p {
+                margin-bottom: 1rem;
+            }
+
+            .announcement-actions {
+                margin-top: 1.5rem;
+                display: flex;
+                justify-content: flex-end;
+            }
+
+            .announcement-footer {
+                margin-top: 1.25rem;
+                padding-top: 1rem;
+                border-top: 1px solid #f1f5f9;
+                display: flex;
+                flex-direction: column;
+                gap: 1rem;
+            }
+
+            .reactions-bar {
+                display: flex;
+                align-items: center;
+                gap: 1rem;
+                flex-wrap: wrap;
+            }
+
+            .reaction-picker {
+                position: relative;
+            }
+
+            .reaction-main {
+                background: var(--slate-50);
+                border: 1px solid var(--slate-200);
+                color: var(--slate-700);
+                padding: 0.35rem 0.75rem;
+                border-radius: 999px;
+                font-weight: 600;
+                cursor: pointer;
+                display: inline-flex;
+                align-items: center;
+                gap: 0.45rem;
+                transition: all 0.2s;
+            }
+
+            .reaction-main:hover,
+            .reaction-picker.open .reaction-main {
+                border-color: var(--primary);
+                color: var(--primary);
+            }
+
+            .reaction-main-emoji {
+                font-size: 1.05rem;
+            }
+
+            .reaction-main-text:empty {
+                display: none;
+            }
+
+            .reaction-options {
+                position: absolute;
+                left: 0;
+                bottom: calc(100% + 6px);
+                display: flex;
+                gap: 0.35rem;
+                padding: 0.35rem 0.5rem;
+                background: white;
+                border: 1px solid var(--slate-200);
+                border-radius: 999px;
+                box-shadow: 0 8px 20px rgba(15, 23, 42, 0.15);
+                opacity: 0;
+                transform: translateY(6px) scale(0.98);
+                pointer-events: none;
+                transition: all 0.18s ease;
+                z-index: 5;
+            }
+
+            .reaction-picker:hover .reaction-options,
+            .reaction-picker:focus-within .reaction-options,
+            .reaction-picker.open .reaction-options {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+                pointer-events: auto;
+            }
+
+            .reaction-emoji {
+                width: 36px;
+                height: 36px;
+                border-radius: 50%;
+                border: 1px solid transparent;
+                background: var(--slate-50);
+                cursor: pointer;
+                font-size: 20px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                transition:
+                    transform 0.15s ease,
+                    box-shadow 0.15s ease;
+            }
+
+            .reaction-emoji:hover {
+                transform: translateY(-2px) scale(1.1);
+                box-shadow: 0 6px 12px rgba(15, 23, 42, 0.18);
+            }
+
+            .reaction-emoji.active {
+                border-color: var(--primary);
+                box-shadow: 0 6px 14px rgba(37, 99, 235, 0.35);
+            }
+
+            .reaction-counts {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 0.75rem;
+                font-size: 0.85rem;
+                color: var(--slate-600);
+            }
+
+            .reaction-count {
+                display: inline-flex;
+                align-items: center;
+                gap: 0.35rem;
+                font-weight: 600;
+            }
+
+            .reaction-count .count {
+                background: var(--slate-200);
+                color: var(--slate-700);
+                padding: 0 0.45rem;
+                border-radius: 999px;
+                font-size: 0.75rem;
+                font-weight: 700;
+            }
+
+            .comment-section {
+                display: flex;
+                flex-direction: column;
+                gap: 0.85rem;
+                background: rgba(248, 250, 252, 0.7);
+                border: 1px solid var(--slate-200);
+                border-radius: var(--radius-md);
+                padding: 0.85rem;
+            }
+
+            .comment-header {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 0.75rem;
+                font-weight: 600;
+                color: #0f172a;
+            }
+
+            .comment-header-actions {
+                display: flex;
+                align-items: center;
+                gap: 0.5rem;
+            }
+
+            .comment-count {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                min-width: 1.85rem;
+                height: 1.85rem;
+                background: white;
+                color: var(--slate-700);
+                border: 1px solid var(--slate-200);
+                padding: 0 0.55rem;
+                border-radius: 999px;
+                font-size: 0.75rem;
+                font-weight: 700;
+            }
+
+            .comment-toggle,
+            .comment-submit,
+            .btn-read {
+                border: 1px solid transparent;
+                border-radius: 999px;
+                cursor: pointer;
+                font-family: inherit;
+                font-weight: 700;
+                transition:
+                    background 0.18s ease,
+                    border-color 0.18s ease,
+                    box-shadow 0.18s ease,
+                    color 0.18s ease,
+                    transform 0.18s ease;
+                white-space: nowrap;
+            }
+
+            .comment-toggle {
+                background: white;
+                border-color: var(--slate-200);
+                color: var(--primary);
+                padding: 0.45rem 0.9rem;
+                box-shadow: 0 6px 14px rgba(15, 23, 42, 0.06);
+            }
+
+            .comment-toggle:hover,
+            .comment-toggle.active {
+                background: var(--primary);
+                border-color: var(--primary);
+                color: white;
+                transform: translateY(-1px);
+                box-shadow: 0 10px 18px rgba(99, 102, 241, 0.22);
+            }
+
+            .comment-list {
+                display: flex;
+                flex-direction: column;
+                gap: 0.65rem;
+            }
+
+            .comment-item {
+                background: white;
+                border: 1px solid var(--slate-200);
+                border-radius: var(--radius-md);
+                padding: 0.75rem 0.9rem;
+                box-shadow: 0 6px 16px rgba(15, 23, 42, 0.04);
+            }
+
+            .comment-actions {
+                display: flex;
+                justify-content: flex-end;
+                margin-top: 0.55rem;
+            }
+
+            .comment-reply-btn {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                width: 2rem;
+                height: 2rem;
+                color: var(--slate-500);
+                background: var(--slate-50);
+                border: 1px solid var(--slate-200);
+                border-radius: 999px;
+                cursor: pointer;
+                transition:
+                    background 0.18s ease,
+                    border-color 0.18s ease,
+                    color 0.18s ease,
+                    transform 0.18s ease;
+            }
+
+            .comment-reply-btn svg {
+                width: 1rem;
+                height: 1rem;
+            }
+
+            .comment-reply-btn:hover,
+            .comment-reply-btn.active {
+                background: #eef2ff;
+                border-color: rgba(99, 102, 241, 0.35);
+                color: var(--primary);
+                transform: translateY(-1px);
+            }
+
+            .comment-replies {
+                display: flex;
+                flex-direction: column;
+                gap: 0.6rem;
+                margin: 0.6rem 0 0 1.25rem;
+                padding-left: 0.75rem;
+                border-left: 2px solid var(--slate-200);
+            }
+
+            .comment-meta {
+                font-size: 0.75rem;
+                color: var(--text-muted);
+                display: flex;
+                justify-content: space-between;
+                gap: 0.5rem;
+            }
+
+            .comment-text {
+                margin-top: 0.35rem;
+                color: #0f172a;
+                white-space: pre-wrap;
+            }
+
+            .comment-empty {
+                color: var(--text-muted);
+                font-size: 0.85rem;
+                background: white;
+                border: 1px dashed var(--slate-300);
+                border-radius: var(--radius-md);
+                padding: 0.75rem 0.9rem;
+            }
+
+            .comment-form {
+                display: flex;
+                gap: 0.5rem;
+                align-items: center;
+                background: white;
+                border: 1px solid var(--slate-200);
+                border-radius: var(--radius-md);
+                padding: 0.45rem;
+            }
+
+            .comment-form.is-hidden {
+                display: none;
+            }
+
+            .comment-form.reply-form {
+                margin-top: 0.5rem;
+                margin-left: 1.25rem;
+            }
+
+            .comment-input {
+                flex: 1;
+                min-width: 0;
+                padding: 0.65rem 0.8rem;
+                border: 1px solid transparent;
+                border-radius: var(--radius-sm);
+                background: var(--slate-50);
+                color: var(--slate-800);
+                font: inherit;
+                outline: none;
+                transition:
+                    background 0.18s ease,
+                    border-color 0.18s ease,
+                    box-shadow 0.18s ease;
+            }
+
+            .comment-input:focus {
+                background: white;
+                border-color: rgba(99, 102, 241, 0.5);
+                box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
+            }
+
+            .comment-submit {
+                width: auto;
+                background: var(--primary);
+                color: white;
+                padding: 0.65rem 1rem;
+                box-shadow: 0 8px 18px rgba(99, 102, 241, 0.22);
+            }
+
+            .comment-submit:hover {
+                background: var(--primary-hover);
+                transform: translateY(-1px);
+            }
+
+            .comment-submit:disabled,
+            .btn-read:disabled {
+                cursor: wait;
+                opacity: 0.7;
+                transform: none;
+            }
+
+            .btn-read {
+                background: #ecfdf5;
+                border-color: rgba(16, 185, 129, 0.28);
+                color: #047857;
+                padding: 0.55rem 0.9rem;
+            }
+
+            .btn-read:hover {
+                background: var(--success);
+                border-color: var(--success);
+                color: white;
+                transform: translateY(-1px);
+                box-shadow: 0 10px 18px rgba(16, 185, 129, 0.2);
+            }
+
+            .target-picker {
+                display: flex;
+                flex-direction: column;
+                gap: 0.75rem;
+            }
+
+            .target-header {
+                display: flex;
+                align-items: center;
+                gap: 0.75rem;
+            }
+
+            .target-all-btn {
+                background: var(--slate-100);
+                color: var(--slate-700);
+                border: 1px solid var(--slate-300);
+                padding: 0.5rem 1rem;
+                border-radius: var(--radius-sm);
+                font-weight: 600;
+                font-size: 0.85rem;
+                cursor: pointer;
+                transition: all 0.2s;
+                white-space: nowrap;
+            }
+
+            .target-all-btn:hover {
+                background: var(--slate-200);
+            }
+
+            .target-all-btn.active {
+                background: var(--success);
+                border-color: var(--success);
+                color: white;
+            }
+
+            .target-search {
+                padding: 0.5rem 0.75rem;
+                border: 1px solid var(--slate-300);
+                border-radius: var(--radius-sm);
+                font-size: 0.85rem;
+                flex: 1;
+            }
+
+            .target-search:focus {
+                outline: none;
+                border-color: var(--primary);
+                box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+            }
+
+            .selected-targets {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 0.4rem;
+                min-height: 0;
+                padding: 0.25rem 0;
+            }
+
+            .selected-target-chip {
+                display: inline-flex;
+                align-items: center;
+                gap: 0.35rem;
+                padding: 0.25rem 0.5rem 0.25rem 0.35rem;
+                background: var(--primary);
+                color: white;
+                border-radius: 999px;
+                font-size: 0.8rem;
+                font-weight: 500;
+            }
+
+            .selected-target-chip img {
+                width: 18px;
+                height: 18px;
+                border-radius: 50%;
+                object-fit: cover;
+            }
+
+            .selected-target-chip .chip-avatar-placeholder {
+                width: 18px;
+                height: 18px;
+                border-radius: 50%;
+                background: rgba(255, 255, 255, 0.3);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 0.65rem;
+                font-weight: 700;
+            }
+
+            .selected-target-chip .remove-target {
+                cursor: pointer;
+                opacity: 0.8;
+                margin-left: 0.15rem;
+                font-size: 1rem;
+                line-height: 1;
+            }
+
+            .selected-target-chip .remove-target:hover {
+                opacity: 1;
+            }
+
+            .target-users-grid {
+                display: grid;
+                grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+                gap: 0.5rem;
+                max-height: 180px;
+                overflow-y: auto;
+                padding: 0.5rem;
+                background: var(--slate-50);
+                border-radius: var(--radius-sm);
+                border: 1px solid var(--slate-200);
+            }
+
+            .target-user {
+                display: flex;
+                align-items: center;
+                gap: 0.5rem;
+                padding: 0.4rem 0.6rem;
+                background: white;
+                border: 1px solid var(--slate-200);
+                border-radius: var(--radius-sm);
+                cursor: pointer;
+                transition: all 0.15s ease;
+                font-size: 0.8rem;
+                color: var(--slate-700);
+            }
+
+            .target-user:hover {
+                border-color: var(--primary);
+                background: #f5f3ff;
+                transform: translateY(-1px);
+                box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+            }
+
+            .target-user.selected {
+                background: var(--primary);
+                border-color: var(--primary);
+                color: white;
+                box-shadow: 0 2px 8px rgba(99, 102, 241, 0.3);
+            }
+
+            .target-user-avatar {
+                width: 22px;
+                height: 22px;
+                border-radius: 50%;
+                object-fit: cover;
+                flex-shrink: 0;
+            }
+
+            .target-user-avatar-placeholder {
+                width: 22px;
+                height: 22px;
+                border-radius: 50%;
+                background: linear-gradient(135deg, var(--slate-300) 0%, var(--slate-400) 100%);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 0.65rem;
+                font-weight: 700;
+                color: white;
+                flex-shrink: 0;
+            }
+
+            .target-user-name {
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+
+            .target-empty {
+                color: var(--slate-400);
+                font-size: 0.85rem;
+                grid-column: 1 / -1;
+                text-align: center;
+                padding: 1rem;
+            }
+
+            @media (max-width: 640px) {
+                body {
+                    min-height: 100dvh;
+                }
+
+                .container {
+                    width: 100%;
+                    padding: 0 0.75rem 1.25rem;
+                }
+
+                .header-content {
+                    flex-direction: column;
+                    align-items: flex-start;
+                }
+
+                .header-left {
+                    flex-direction: column;
+                    align-items: flex-start;
+                }
+
+                .comment-form {
+                    flex-direction: column;
+                    align-items: stretch;
+                }
+
+                .comment-submit {
+                    width: 100%;
+                }
+
+                .comment-header {
+                    align-items: flex-start;
+                    flex-direction: column;
+                }
+
+                .comment-replies,
+                .comment-form.reply-form {
+                    margin-left: 0.5rem;
+                }
+
+                .announcement-create,
+                .announcement-card {
+                    padding: 1rem;
+                    border-radius: 12px;
+                }
+
+                .announcement-create-actions,
+                .announcement-actions,
+                .announcement-footer,
+                .form-actions {
+                    align-items: stretch;
+                    flex-direction: column;
+                    gap: 0.75rem;
+                }
+
+                .announcement-create-actions button,
+                .announcement-actions button,
+                .form-actions button,
+                .btn-primary {
+                    width: 100%;
+                    justify-content: center;
+                }
+
+                .announcement-title {
+                    font-size: 1.15rem;
+                    line-height: 1.3;
+                }
+
+                .announcement-meta {
+                    align-items: flex-start;
+                    flex-direction: column;
+                    gap: 0.4rem;
+                }
+
+                .target-picker {
+                    display: flex;
+                    flex-direction: column;
+                    gap: 0.75rem;
+                }
+
+                .target-header {
+                    display: flex;
+                    align-items: center;
+                    gap: 0.75rem;
+                }
+
+                .target-all-btn {
+                    background: var(--slate-100);
+                    color: var(--slate-700);
+                    border: 1px solid var(--slate-300);
+                    padding: 0.5rem 1rem;
+                    border-radius: var(--radius-sm);
+                    font-weight: 600;
+                    font-size: 0.85rem;
+                    cursor: pointer;
+                    transition: all 0.2s;
+                    white-space: nowrap;
+                }
+
+                .target-all-btn:hover {
+                    background: var(--slate-200);
+                }
+
+                .target-all-btn.active {
+                    background: var(--success);
+                    border-color: var(--success);
+                    color: white;
+                }
+
+                .target-search {
+                    width: 100%;
+                    padding: 0.5rem 0.75rem;
+                    border: 1px solid var(--slate-300);
+                    border-radius: var(--radius-sm);
+                    font-size: 0.85rem;
+                    flex: 1;
+                }
+
+                .target-search:focus {
+                    outline: none;
+                    border-color: var(--primary);
+                    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+                }
+
+                .selected-targets {
+                    display: flex;
+                    flex-wrap: wrap;
+                    gap: 0.4rem;
+                    min-height: 0;
+                    padding: 0.25rem 0;
+                }
+
+                .selected-target-chip {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 0.35rem;
+                    padding: 0.25rem 0.5rem 0.25rem 0.35rem;
+                    background: var(--primary);
+                    color: white;
+                    border-radius: 999px;
+                    font-size: 0.8rem;
+                    font-weight: 500;
+                }
+
+                .selected-target-chip img {
+                    width: 18px;
+                    height: 18px;
+                    border-radius: 50%;
+                    object-fit: cover;
+                }
+
+                .selected-target-chip .chip-avatar-placeholder {
+                    width: 18px;
+                    height: 18px;
+                    border-radius: 50%;
+                    background: rgba(255, 255, 255, 0.3);
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    font-size: 0.65rem;
+                    font-weight: 700;
+                }
+
+                .selected-target-chip .remove-target {
+                    cursor: pointer;
+                    opacity: 0.8;
+                    margin-left: 0.15rem;
+                    font-size: 1rem;
+                    line-height: 1;
+                }
+
+                .selected-target-chip .remove-target:hover {
+                    opacity: 1;
+                }
+
+                .target-users-grid {
+                    display: grid;
+                    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+                    gap: 0.5rem;
+                    max-height: 180px;
+                    overflow-y: auto;
+                    padding: 0.5rem;
+                    background: var(--slate-50);
+                    border-radius: var(--radius-sm);
+                    border: 1px solid var(--slate-200);
+                }
+
+                .target-user {
+                    display: flex;
+                    align-items: center;
+                    gap: 0.5rem;
+                    padding: 0.4rem 0.6rem;
+                    background: white;
+                    border: 1px solid var(--slate-200);
+                    border-radius: var(--radius-sm);
+                    cursor: pointer;
+                    transition: all 0.15s ease;
+                    font-size: 0.8rem;
+                    color: var(--slate-700);
+                }
+
+                .target-user:hover {
+                    border-color: var(--primary);
+                    background: #f5f3ff;
+                    transform: translateY(-1px);
+                    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+                }
+
+                .target-user.selected {
+                    background: var(--primary);
+                    border-color: var(--primary);
+                    color: white;
+                    box-shadow: 0 2px 8px rgba(99, 102, 241, 0.3);
+                }
+
+                .target-user-avatar {
+                    width: 22px;
+                    height: 22px;
+                    border-radius: 50%;
+                    object-fit: cover;
+                    flex-shrink: 0;
+                }
+
+                .target-user-avatar-placeholder {
+                    width: 22px;
+                    height: 22px;
+                    border-radius: 50%;
+                    background: linear-gradient(135deg, var(--slate-300) 0%, var(--slate-400) 100%);
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    font-size: 0.65rem;
+                    font-weight: 700;
+                    color: white;
+                    flex-shrink: 0;
+                }
+
+                .target-user-name {
+                    overflow: hidden;
+                    text-overflow: ellipsis;
+                    white-space: nowrap;
+                }
+            }
+        </style>
+    </head>
+
+    <body>
+        <header class="header" data-department-header data-nav-variant="global" data-active-page="announcements" data-title="Ogłoszenia" data-title-icon="megaphone"></header>
+        <div class="container">
+            <div id="announcement-create" class="announcement-create" style="display: none">
+                <div class="announcement-create-actions">
+                    <span class="btn-tooltip">
+                        <button type="button" id="announcementCreateToggle" class="btn-primary">
+                            Dodaj nowe ogłoszenie
+                        </button>
+                        <span class="tooltip-text" id="announcementCreateTooltip"
+                            >Nie masz uprawnień do dodania ogłoszenia.</span
+                        >
+                    </span>
+                </div>
+                <form id="announcementCreateForm" class="form-collapsible">
+                    <div class="form-group">
+                        <label for="newAnnouncementTitle">Tytuł</label>
+                        <input
+                            type="text"
+                            id="newAnnouncementTitle"
+                            maxlength="120"
+                            required
+                            placeholder="Wpisz tytuł ogłoszenia..."
+                        />
+                    </div>
+                    <div class="form-group">
+                        <label for="newAnnouncementContent">Treść</label>
+                        <textarea
+                            id="newAnnouncementContent"
+                            required
+                            placeholder="Treść ogłoszenia..."
+                        ></textarea>
+                        <span class="form-hint"
+                            >Treść zostanie dodana jako zwykły tekst (nowa linia = nowy
+                            akapit).</span
+                        >
+                    </div>
+                    <div class="form-group">
+                        <label>Wyświetl dla:</label>
+                        <div
+                            class="target-picker"
+                            style="
+                                background: var(--slate-50);
+                                padding: 1rem;
+                                border-radius: var(--radius-md);
+                                border: 1px solid var(--slate-200);
+                            "
+                        >
+                            <div class="target-header">
+                                <button type="button" id="targetAllBtn" class="target-all-btn">
+                                    Wszyscy
+                                </button>
+                                <input
+                                    type="text"
+                                    id="targetSearch"
+                                    class="target-search"
+                                    placeholder="Szukaj..."
+                                />
+                            </div>
+                            <div id="selectedTargets" class="selected-targets"></div>
+                            <div id="targetUsers" class="target-users-grid"></div>
+                        </div>
+                        <span class="form-hint">Wybierz "Wszyscy" lub zaznaczone osoby.</span>
+                    </div>
+                    <button type="submit" class="btn-primary">Opublikuj</button>
+                    <div id="announcementCreateMessage" class="form-message"></div>
+                </form>
+            </div>
+
+            <div id="announcements-container" class="announcements-list">
+                <div class="announcements-loading">
+                    <div class="announcements-loading-inner">
+                        <span class="announcements-loading-spinner" aria-hidden="true"></span>
+                        <span>Ładowanie ogłoszeń...</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+        <script src="/components/shared/auth-widget.js"></script>
+        <script>
+            let currentUserId = null;
+            let announcementSocket = null;
+
+            async function init() {
+                try {
+                    // Auth check
+                    const authRes = await fetch('/api/auth/me');
+                    const authData = await authRes.json();
+                    if (!authData.user) {
+                        window.location.href = '/logowanie/index.html';
+                        return;
+                    }
+                    currentUserId = authData.user.id || null;
+
+                    setupAnnouncementCreator(authData.user);
+                    initAnnouncementSocket();
+                    await loadAnnouncements();
+                } catch (err) {
+                    console.error(err);
+                    document.getElementById('announcements-container').innerHTML =
+                        '<div class="no-data">Błąd uwierzytelniania.</div>';
+                }
+            }
+
+            function canCreateAnnouncements(user) {
+                if (!user) return false;
+                if (
+                    (user.access?.modules || []).some(
+                        (access) => access.moduleSlug === 'announcements' && access.accessLevel === 'manage',
+                    )
+                ) return true;
+                const departments = (user.department || '')
+                    .split(',')
+                    .map((d) => d.trim().toLowerCase())
+                    .filter(Boolean);
+                return departments.includes('zarzadca');
+            }
+
+            function setupAnnouncementCreator(user) {
+                const creator = document.getElementById('announcement-create');
+                const form = document.getElementById('announcementCreateForm');
+                const toggleBtn = document.getElementById('announcementCreateToggle');
+                const tooltip = document.getElementById('announcementCreateTooltip');
+
+                if (!creator || !form || !toggleBtn) return;
+
+                creator.style.display = 'block';
+                form.classList.remove('is-open');
+
+                const allowed = canCreateAnnouncements(user);
+                toggleBtn.disabled = !allowed;
+                toggleBtn.classList.toggle('disabled', !allowed);
+                if (tooltip) {
+                    tooltip.style.display = allowed ? 'none' : 'block';
+                }
+
+                if (allowed) {
+                    if (!toggleBtn.dataset.bound) {
+                        toggleBtn.addEventListener('click', toggleAnnouncementForm);
+                        toggleBtn.dataset.bound = 'true';
+                    }
+                    if (!form.dataset.bound) {
+                        form.addEventListener('submit', handleAnnouncementCreate);
+                        form.dataset.bound = 'true';
+                    }
+                    loadAnnouncementTargets();
+
+                    const allBtn = document.getElementById('targetAllBtn');
+                    if (allBtn && !allBtn.dataset.bound) {
+                        allBtn.addEventListener('click', () => {
+                            const isActive = allBtn.classList.contains('active');
+                            if (isActive) {
+                                allBtn.classList.remove('active');
+                                allBtn.textContent = 'Wszyscy';
+                            } else {
+                                selectedTargets = [];
+                                allBtn.classList.add('active');
+                                allBtn.textContent = 'Wszyscy ✓';
+                            }
+                            renderSelectedTargets();
+                            renderTargetUsers(document.getElementById('targetSearch')?.value || '');
+                        });
+                        allBtn.dataset.bound = 'true';
+                    }
+                }
+            }
+
+            let allTargetsUsers = [];
+            let selectedTargets = [];
+
+            async function loadAnnouncementTargets() {
+                const searchInput = document.getElementById('targetSearch');
+                const usersContainer = document.getElementById('targetUsers');
+
+                if (!usersContainer) return;
+
+                if (searchInput && !searchInput.dataset.bound) {
+                    searchInput.addEventListener('input', () => {
+                        renderTargetUsers(searchInput.value);
+                    });
+                    searchInput.dataset.bound = 'true';
+                }
+
+                try {
+                    const res = await fetch('/api/announcements/targets');
+                    allTargetsUsers = await res.json();
+                    renderTargetUsers();
+                } catch (err) {
+                    console.error('Error loading targets:', err);
+                }
+            }
+
+            function renderTargetUsers(searchTerm = '') {
+                const usersContainer = document.getElementById('targetUsers');
+                if (!usersContainer) return;
+
+                const filtered = allTargetsUsers.filter((u) =>
+                    u.username.toLowerCase().includes(searchTerm.toLowerCase()),
+                );
+
+                if (filtered.length === 0) {
+                    usersContainer.innerHTML =
+                        '<div style="color: var(--slate-400); font-size: 0.85rem; grid-column: 1 / -1; text-align: center; padding: 1rem;">Brak wyników</div>';
+                    return;
+                }
+
+                usersContainer.innerHTML = filtered
+                    .map((user) => {
+                        const isSelected = selectedTargets.includes(user.username);
+                        const initial = user.username.charAt(0).toUpperCase();
+
+                        return `
+                    <div class="target-user ${isSelected ? 'selected' : ''}" 
+                         data-username="${escapeHtml(user.username)}"
+                         onclick="toggleTarget('${escapeHtml(user.username)}')">
+                        ${
+                            user.avatar
+                                ? `<img src="${user.avatar}" class="target-user-avatar" alt="${user.username}">`
+                                : `<div class="target-user-avatar-placeholder">${initial}</div>`
+                        }
+                        <span class="target-user-name">${escapeHtml(user.username)}</span>
+                    </div>
+                `;
+                    })
+                    .join('');
+            }
+
+            function toggleTarget(username) {
+                const allBtn = document.getElementById('targetAllBtn');
+
+                if (allBtn) {
+                    allBtn.classList.remove('active');
+                    allBtn.textContent = 'Wszyscy';
+                }
+
+                const idx = selectedTargets.indexOf(username);
+                if (idx > -1) {
+                    selectedTargets.splice(idx, 1);
+                } else {
+                    selectedTargets.push(username);
+                }
+
+                renderSelectedTargets();
+                renderTargetUsers(document.getElementById('targetSearch')?.value || '');
+            }
+
+            function renderSelectedTargets() {
+                const container = document.getElementById('selectedTargets');
+                if (!container) return;
+
+                if (selectedTargets.length === 0) {
+                    container.innerHTML = '';
+                    return;
+                }
+
+                container.innerHTML = selectedTargets
+                    .map((username) => {
+                        const user = allTargetsUsers.find((u) => u.username === username);
+                        const initial = username.charAt(0).toUpperCase();
+
+                        return `
+                    <div class="selected-target-chip">
+                        ${
+                            user && user.avatar
+                                ? `<img src="${user.avatar}" alt="${username}">`
+                                : `<div class="chip-avatar-placeholder">${initial}</div>`
+                        }
+                        <span>${escapeHtml(username)}</span>
+                        <span class="remove-target" onclick="toggleTarget('${escapeHtml(username)}')">&times;</span>
+                    </div>
+                `;
+                    })
+                    .join('');
+            }
+
+            function toggleAnnouncementForm() {
+                const form = document.getElementById('announcementCreateForm');
+                const toggleBtn = document.getElementById('announcementCreateToggle');
+                const message = document.getElementById('announcementCreateMessage');
+                if (!form || !toggleBtn) return;
+
+                const isOpen = form.classList.contains('is-open');
+                if (!isOpen) {
+                    form.classList.add('is-open');
+                    toggleBtn.textContent = 'Anuluj dodawanie';
+                } else {
+                    form.classList.remove('is-open');
+                    toggleBtn.textContent = 'Dodaj nowe ogłoszenie';
+                }
+
+                if (message) {
+                    message.textContent = '';
+                    message.className = 'form-message';
+                }
+            }
+
+            async function handleAnnouncementCreate(event) {
+                event.preventDefault();
+                const titleInput = document.getElementById('newAnnouncementTitle');
+                const contentInput = document.getElementById('newAnnouncementContent');
+                const message = document.getElementById('announcementCreateMessage');
+                const submitBtn = event.target.querySelector('button[type="submit"]');
+
+                const title = titleInput ? titleInput.value.trim() : '';
+                const rawContent = contentInput ? contentInput.value.trim() : '';
+                const allBtn = document.getElementById('targetAllBtn');
+                const isAllSelected = allBtn && allBtn.classList.contains('active');
+                const targets = isAllSelected ? [] : selectedTargets;
+
+                if (!title || !rawContent) return;
+
+                if (submitBtn) {
+                    submitBtn.disabled = true;
+                    submitBtn.textContent = 'Publikowanie...';
+                }
+                if (message) {
+                    message.textContent = '';
+                    message.className = 'form-message';
+                }
+
+                const safeContent = escapeHtml(rawContent).replace(/\n/g, '<br>');
+
+                try {
+                    const res = await fetch('/api/announcements', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ title, content: safeContent, targets }),
+                    });
+
+                    if (!res.ok) {
+                        if (res.status === 403) {
+                            throw new Error('Nie masz uprawnień do wykonania tego zadania.');
+                        }
+                        throw new Error('Błąd podczas zapisywania ogłoszenia.');
+                    }
+
+                    if (titleInput) titleInput.value = '';
+                    if (contentInput) contentInput.value = '';
+
+                    selectedTargets = [];
+                    const btn = document.getElementById('targetAllBtn');
+                    if (btn) {
+                        btn.classList.remove('active');
+                        btn.textContent = 'Wszyscy';
+                    }
+                    renderSelectedTargets();
+                    renderTargetUsers();
+
+                    if (message) {
+                        message.textContent = 'Ogłoszenie zostało opublikowane.';
+                        message.classList.add('success');
+                    }
+
+                    const form = document.getElementById('announcementCreateForm');
+                    const toggleBtn = document.getElementById('announcementCreateToggle');
+                    if (form) form.classList.remove('is-open');
+                    if (toggleBtn) toggleBtn.textContent = 'Dodaj nowe ogłoszenie';
+
+                    await loadAnnouncements();
+                } catch (err) {
+                    if (message) {
+                        message.textContent = err.message || 'Błąd podczas zapisywania ogłoszenia.';
+                        message.classList.add('error');
+                    }
+                } finally {
+                    if (submitBtn) {
+                        submitBtn.disabled = false;
+                        submitBtn.textContent = 'Opublikuj';
+                    }
+                }
+            }
+
+            function escapeHtml(value) {
+                return String(value || '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            }
+
+            function formatDate(value) {
+                const date = new Date(value);
+                if (Number.isNaN(date.getTime())) return '-';
+                return date.toLocaleString('pl-PL', {
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                });
+            }
+
+            const reactionConfig = {
+                like: { emoji: '\uD83D\uDC4D', label: 'Like' },
+                heart: { emoji: '\u2764\uFE0F', label: 'Serduszko' },
+                sad: { emoji: '\uD83D\uDE22', label: 'Przykro mi' },
+            };
+
+            function getReactionEmoji(key) {
+                return reactionConfig[key] ? reactionConfig[key].emoji : '\uD83D\uDC4D';
+            }
+
+            function getReactionLabel(key) {
+                return reactionConfig[key] ? reactionConfig[key].label : 'Reakcja';
+            }
+
+            function renderReactionOption(announcementId, reactionKey, active) {
+                const activeClass = active ? 'active' : '';
+                return `
+                <button class="reaction-emoji ${activeClass}" data-reaction="${reactionKey}"
+                    title="${getReactionLabel(reactionKey)}"
+                    onclick="toggleReaction(${announcementId}, '${reactionKey}', this)">
+                    ${getReactionEmoji(reactionKey)}
+                </button>
+            `;
+            }
+
+            function renderReactions(ann) {
+                const reactions = ann.reactions || {};
+                const userReaction = ann.user_reaction || '';
+                const mainEmoji = getReactionEmoji(userReaction);
+                const mainLabel = userReaction ? '' : 'Reakcja';
+                return `
+                <div class="reaction-picker" data-announcement-id="${ann.id}">
+                    <button type="button" class="reaction-main" onclick="toggleReactionPicker(event)">
+                        <span class="reaction-main-emoji">${mainEmoji}</span>
+                        <span class="reaction-main-text">${mainLabel}</span>
+                    </button>
+                    <div class="reaction-options">
+                        ${renderReactionOption(ann.id, 'like', userReaction === 'like')}
+                        ${renderReactionOption(ann.id, 'heart', userReaction === 'heart')}
+                        ${renderReactionOption(ann.id, 'sad', userReaction === 'sad')}
+                    </div>
+                </div>
+                <div class="reaction-counts" id="reaction-counts-${ann.id}">
+                    <span class="reaction-count" data-reaction="like">${getReactionEmoji('like')} <span class="count">${reactions.like || 0}</span></span>
+                    <span class="reaction-count" data-reaction="heart">${getReactionEmoji('heart')} <span class="count">${reactions.heart || 0}</span></span>
+                    <span class="reaction-count" data-reaction="sad">${getReactionEmoji('sad')} <span class="count">${reactions.sad || 0}</span></span>
+                </div>
+            `;
+            }
+
+            function buildCommentMap(comments) {
+                const map = {};
+                comments.forEach((c) => {
+                    const parentValue = c.parent_comment_id;
+                    const parentId =
+                        parentValue !== null && parentValue !== undefined && parentValue !== ''
+                            ? parseInt(parentValue, 10)
+                            : null;
+                    const parentKey =
+                        parentId && !Number.isNaN(parentId) ? String(parentId) : 'root';
+                    if (!map[parentKey]) map[parentKey] = [];
+                    map[parentKey].push(c);
+                });
+                return map;
+            }
+
+            function renderCommentThread(comment, commentMap, announcementId, depth) {
+                const user = escapeHtml(comment.username || 'Użytkownik');
+                const text = escapeHtml(comment.comment || '');
+                const date = formatDate(comment.created_at);
+                const replies = commentMap[String(comment.id)] || [];
+                const replyHtml = replies
+                    .map((child) =>
+                        renderCommentThread(child, commentMap, announcementId, depth + 1),
+                    )
+                    .join('');
+                return `
+                <div class="comment-thread" data-comment-id="${comment.id}">
+                    <div class="comment-item" data-comment-id="${comment.id}">
+                        <div class="comment-meta">
+                            <span>${user}</span>
+                            <span>${date}</span>
+                        </div>
+                        <div class="comment-text">${text}</div>
+                        <div class="comment-actions">
+                            <button type="button" class="comment-reply-btn" title="Odpowiedz" aria-label="Odpowiedz"
+                                onclick="toggleReplyForm(${announcementId}, ${comment.id}, this)">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                    stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M9 14l-4-4 4-4"></path>
+                                    <path d="M5 10h9a5 5 0 0 1 5 5v1"></path>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                    <form class="comment-form reply-form is-hidden" id="reply-form-${comment.id}" onsubmit="submitComment(event, ${announcementId}, ${comment.id})">
+                        <input type="text" class="comment-input" maxlength="1000" placeholder="Odpowiedz..." />
+                        <button type="submit" class="comment-submit">Dodaj</button>
+                    </form>
+                    <div class="comment-replies" id="comment-replies-${comment.id}">
+                        ${replyHtml}
+                    </div>
+                </div>
+            `;
+            }
+
+            function createCommentThreadElement(comment, announcementId) {
+                const wrapper = document.createElement('div');
+                wrapper.className = 'comment-thread';
+                if (comment && comment.id) wrapper.dataset.commentId = comment.id;
+                wrapper.innerHTML = `
+                <div class="comment-item" data-comment-id="${comment && comment.id ? comment.id : ''}">
+                    <div class="comment-meta">
+                        <span>${escapeHtml(comment.username || 'Użytkownik')}</span>
+                        <span>${formatDate(comment.created_at)}</span>
+                    </div>
+                    <div class="comment-text">${escapeHtml(comment.comment || '')}</div>
+                    <div class="comment-actions">
+                        <button type="button" class="comment-reply-btn" title="Odpowiedz" aria-label="Odpowiedz"
+                            onclick="toggleReplyForm(${announcementId}, ${comment && comment.id ? comment.id : 0}, this)">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M9 14l-4-4 4-4"></path>
+                                <path d="M5 10h9a5 5 0 0 1 5 5v1"></path>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+                <form class="comment-form reply-form is-hidden" id="reply-form-${comment && comment.id ? comment.id : ''}" onsubmit="submitComment(event, ${announcementId}, ${comment && comment.id ? comment.id : 0})">
+                    <input type="text" class="comment-input" maxlength="1000" placeholder="Odpowiedz..." />
+                    <button type="submit" class="comment-submit">Dodaj</button>
+                </form>
+                <div class="comment-replies" id="comment-replies-${comment && comment.id ? comment.id : ''}"></div>
+            `;
+                return wrapper;
+            }
+
+            function renderComments(comments, announcementId) {
+                if (!comments || comments.length === 0) {
+                    return '<div class="comment-empty">Brak komentarzy.</div>';
+                }
+                const map = buildCommentMap(comments);
+                const roots = map.root || [];
+                return roots.map((c) => renderCommentThread(c, map, announcementId, 0)).join('');
+            }
+
+            function initAnnouncementSocket() {
+                if (announcementSocket || typeof io === 'undefined') return;
+                announcementSocket = io({ path: '/socket.io/' });
+                announcementSocket.on('connect', () => {
+                    announcementSocket.emit('page_presence', {
+                        action: 'enter',
+                        page: 'announcements-page',
+                        tab: 'all',
+                    });
+                });
+                announcementSocket.on('announcement_comment_added', handleAnnouncementCommentAdded);
+                announcementSocket.on(
+                    'announcement_reaction_updated',
+                    handleAnnouncementReactionUpdated,
+                );
+            }
+
+            function handleAnnouncementCommentAdded(payload) {
+                if (!payload || !payload.announcementId || !payload.comment) return;
+                const parentId = payload.comment.parent_comment_id;
+                const list = parentId
+                    ? document.getElementById(`comment-replies-${parentId}`)
+                    : document.getElementById(`comments-${payload.announcementId}`);
+                if (!list) return;
+
+                const commentId = payload.comment.id;
+                if (commentId && list.querySelector(`[data-comment-id="${commentId}"]`)) return;
+
+                const empty = list.querySelector('.comment-empty');
+                if (empty) empty.remove();
+
+                const item = createCommentThreadElement(payload.comment, payload.announcementId);
+                list.appendChild(item);
+
+                const countEl = document.getElementById(`comment-count-${payload.announcementId}`);
+                if (countEl) {
+                    const current = parseInt(countEl.textContent, 10);
+                    countEl.textContent = Number.isNaN(current) ? 1 : current + 1;
+                }
+            }
+
+            function handleAnnouncementReactionUpdated(payload) {
+                if (!payload || !payload.announcementId || !payload.reactions) return;
+                const card = document.querySelector(
+                    `.announcement-card[data-announcement-id="${payload.announcementId}"]`,
+                );
+                if (!card) return;
+
+                const isCurrentUser =
+                    currentUserId &&
+                    payload.user_id &&
+                    String(payload.user_id) === String(currentUserId);
+                const selection = isCurrentUser ? payload.user_reaction : undefined;
+                updateReactionUI(card, payload.reactions, selection);
+            }
+
+            async function loadAnnouncements() {
+                const container = document.getElementById('announcements-container');
+
+                try {
+                    const res = await fetch('/api/announcements');
+                    const announcements = await res.json();
+
+                    if (announcements.length === 0) {
+                        container.innerHTML = `
+                            <div class="announcements-empty">
+                                <div class="announcements-empty-inner">
+                                    <div class="announcements-empty-icon">
+                                        <i data-lucide="megaphone"></i>
+                                    </div>
+                                    <div class="announcements-empty-title">Brak ogłoszeń</div>
+                                    <div class="announcements-empty-text">Na tablicy nie ma jeszcze żadnych komunikatów.</div>
+                                </div>
+                            </div>
+                        `;
+                        if (typeof lucide !== 'undefined') lucide.createIcons();
+                        return;
+                    }
+
+                    container.innerHTML = '';
+                    announcements.forEach((ann) => {
+                        const card = document.createElement('div');
+                        card.className = `announcement-card ${ann.is_read ? '' : 'unread'}`;
+                        card.dataset.announcementId = ann.id;
+
+                        const date = formatDate(ann.created_at);
+
+                        card.innerHTML = `
+                        <div class="announcement-header">
+                            <h2 class="announcement-title">
+                                ${ann.title}
+                                ${ann.is_read ? '' : '<span class="unread-indicator">Nowe</span>'}
+                            </h2>
+                            <div class="announcement-meta">
+                                <strong>${ann.creator_name || 'System'}</strong><br>
+                                ${date}
+                            </div>
+                        </div>
+                        <div class="announcement-content">
+                            ${ann.content}
+                        </div>
+                        ${
+                            ann.is_read
+                                ? ''
+                                : `
+                            <div class="announcement-actions">
+                                <button class="btn-read" onclick="markAsRead(${ann.id}, this)">Oznacz jako przeczytane</button>
+                            </div>
+                        `
+                        }
+                    `;
+                        const comments = ann.comments || [];
+                        const commentCount = comments.length;
+                        const footer = document.createElement('div');
+                        footer.className = 'announcement-footer';
+                        footer.innerHTML = `
+                        <div class="reactions-bar">
+                            ${renderReactions(ann)}
+                        </div>
+                        <div class="comment-section">
+                            <div class="comment-header">
+                                <span>Komentarze</span>
+                                <div class="comment-header-actions">
+                                    <span class="comment-count" id="comment-count-${ann.id}">${commentCount}</span>
+                                    <button type="button" class="comment-toggle" data-announcement-id="${ann.id}" onclick="toggleCommentForm(${ann.id}, this)">Skomentuj</button>
+                                </div>
+                            </div>
+                            <div class="comment-list" id="comments-${ann.id}">
+                                ${renderComments(comments, ann.id)}
+                            </div>
+                            <form class="comment-form is-hidden" id="comment-form-${ann.id}" onsubmit="submitComment(event, ${ann.id})">
+                                <input type="text" class="comment-input" maxlength="1000" placeholder="Dodaj komentarz..." />
+                                <button type="submit" class="comment-submit">Dodaj</button>
+                            </form>
+                        </div>
+                    `;
+                        card.appendChild(footer);
+                        container.appendChild(card);
+                    });
+                } catch (err) {
+                    console.error(err);
+                    container.innerHTML =
+                        '<div class="no-data">Błąd podczas ładowania ogłoszeń.</div>';
+                }
+            }
+
+            function closeReactionPickers(except) {
+                document.querySelectorAll('.reaction-picker.open').forEach((picker) => {
+                    if (picker !== except) picker.classList.remove('open');
+                });
+            }
+
+            function toggleReactionPicker(event) {
+                event.preventDefault();
+                const picker = event.currentTarget.closest('.reaction-picker');
+                if (!picker) return;
+                const isOpen = picker.classList.contains('open');
+                closeReactionPickers();
+                if (!isOpen) picker.classList.add('open');
+            }
+
+            document.addEventListener('click', (event) => {
+                if (!event.target.closest('.reaction-picker')) {
+                    closeReactionPickers();
+                }
+            });
+
+            document.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape') closeReactionPickers();
+            });
+
+            function updateReactionUI(card, reactions, userReaction) {
+                if (!card) return;
+                const totals = { like: 0, heart: 0, sad: 0, ...(reactions || {}) };
+
+                card.querySelectorAll('.reaction-count').forEach((el) => {
+                    const key = el.dataset.reaction;
+                    const countEl = el.querySelector('.count');
+                    if (countEl && totals[key] !== undefined) {
+                        countEl.textContent = totals[key];
+                    }
+                });
+
+                const shouldUpdateSelection = userReaction !== undefined;
+                if (shouldUpdateSelection) {
+                    card.querySelectorAll('.reaction-emoji').forEach((btn) => {
+                        const key = btn.dataset.reaction;
+                        btn.classList.toggle('active', userReaction === key);
+                    });
+
+                    const mainEmoji = card.querySelector('.reaction-main-emoji');
+                    const mainText = card.querySelector('.reaction-main-text');
+                    if (mainEmoji) mainEmoji.textContent = getReactionEmoji(userReaction || '');
+                    if (mainText) mainText.textContent = userReaction ? '' : 'Reakcja';
+                }
+            }
+
+            function toggleCommentForm(announcementId, btn) {
+                const form = document.getElementById(`comment-form-${announcementId}`);
+                if (!form) return;
+                const isHidden = form.classList.contains('is-hidden');
+                if (isHidden) {
+                    form.classList.remove('is-hidden');
+                    if (btn) {
+                        btn.classList.add('active');
+                        btn.textContent = 'Anuluj';
+                    }
+                    const input = form.querySelector('.comment-input');
+                    if (input) input.focus();
+                } else {
+                    form.classList.add('is-hidden');
+                    if (btn) {
+                        btn.classList.remove('active');
+                        btn.textContent = 'Skomentuj';
+                    }
+                }
+            }
+
+            function toggleReplyForm(announcementId, commentId, btn) {
+                const form = document.getElementById(`reply-form-${commentId}`);
+                if (!form) return;
+                const isHidden = form.classList.contains('is-hidden');
+                if (isHidden) {
+                    form.classList.remove('is-hidden');
+                    if (btn) {
+                        btn.classList.add('active');
+                        btn.setAttribute('title', 'Anuluj');
+                        btn.setAttribute('aria-label', 'Anuluj');
+                    }
+                    const input = form.querySelector('.comment-input');
+                    if (input) input.focus();
+                } else {
+                    form.classList.add('is-hidden');
+                    if (btn) {
+                        btn.classList.remove('active');
+                        btn.setAttribute('title', 'Odpowiedz');
+                        btn.setAttribute('aria-label', 'Odpowiedz');
+                    }
+                }
+            }
+
+            async function toggleReaction(announcementId, reaction, btn) {
+                const card = btn.closest('.announcement-card');
+                const buttons = card ? card.querySelectorAll('.reaction-emoji') : [btn];
+                const picker = btn.closest('.reaction-picker');
+                buttons.forEach((b) => (b.disabled = true));
+
+                try {
+                    const res = await fetch(`/api/announcements/${announcementId}/reactions`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ reaction }),
+                    });
+
+                    if (!res.ok) throw new Error('Błąd podczas zapisu reakcji');
+
+                    const data = await res.json();
+                    updateReactionUI(card, data.reactions, data.user_reaction);
+                    if (picker) picker.classList.remove('open');
+                } catch (err) {
+                    console.error(err);
+                } finally {
+                    buttons.forEach((b) => (b.disabled = false));
+                }
+            }
+
+            async function submitComment(event, announcementId, parentCommentId = null) {
+                event.preventDefault();
+                const form = event.target;
+                const input = form.querySelector('.comment-input');
+                const btn = form.querySelector('.comment-submit');
+                const comment = input ? input.value.trim() : '';
+
+                if (!comment) return;
+
+                if (btn) {
+                    btn.disabled = true;
+                    btn.textContent = 'Dodawanie...';
+                }
+
+                try {
+                    const res = await fetch(`/api/announcements/${announcementId}/comments`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ comment, parentCommentId }),
+                    });
+
+                    if (!res.ok) throw new Error('Błąd podczas dodawania komentarza');
+
+                    const data = await res.json();
+                    const list = parentCommentId
+                        ? document.getElementById(`comment-replies-${parentCommentId}`)
+                        : document.getElementById(`comments-${announcementId}`);
+
+                    if (list) {
+                        const existing =
+                            data.comment && data.comment.id
+                                ? list.querySelector(`[data-comment-id="${data.comment.id}"]`)
+                                : null;
+                        if (existing) {
+                            if (input) input.value = '';
+                            return;
+                        }
+
+                        const empty = list.querySelector('.comment-empty');
+                        if (empty) empty.remove();
+
+                        const item = createCommentThreadElement(data.comment || {}, announcementId);
+                        list.appendChild(item);
+
+                        const countEl = document.getElementById(`comment-count-${announcementId}`);
+                        if (countEl) {
+                            const current = parseInt(countEl.textContent, 10);
+                            countEl.textContent = Number.isNaN(current) ? 1 : current + 1;
+                        }
+                    }
+
+                    if (input) input.value = '';
+                    if (parentCommentId) {
+                        const replyBtn =
+                            form.previousElementSibling &&
+                            form.previousElementSibling.classList.contains('comment-item')
+                                ? form.previousElementSibling.querySelector('.comment-reply-btn')
+                                : null;
+                        if (replyBtn) {
+                            replyBtn.classList.remove('active');
+                            replyBtn.setAttribute('title', 'Odpowiedz');
+                            replyBtn.setAttribute('aria-label', 'Odpowiedz');
+                        }
+                        form.classList.add('is-hidden');
+                    } else {
+                        const toggleBtn = document.querySelector(
+                            `.comment-toggle[data-announcement-id="${announcementId}"]`,
+                        );
+                        if (toggleBtn) {
+                            toggleBtn.classList.remove('active');
+                            toggleBtn.textContent = 'Skomentuj';
+                        }
+                        const mainForm = document.getElementById(`comment-form-${announcementId}`);
+                        if (mainForm) mainForm.classList.add('is-hidden');
+                    }
+                } catch (err) {
+                    console.error(err);
+                } finally {
+                    if (btn) {
+                        btn.disabled = false;
+                        btn.textContent = 'Dodaj';
+                    }
+                }
+            }
+
+            async function markAsRead(id, btn) {
+                try {
+                    btn.disabled = true;
+                    btn.textContent = 'Przetwarzanie...';
+
+                    const res = await fetch(`/api/announcements/${id}/read`, { method: 'POST' });
+                    if (res.ok) {
+                        const card = btn.closest('.announcement-card');
+                        card.classList.remove('unread');
+                        const indicator = card.querySelector('.unread-indicator');
+                        if (indicator) indicator.remove();
+                        btn.parentElement.remove();
+                    }
+                } catch (err) {
+                    console.error(err);
+                    btn.disabled = false;
+                    btn.textContent = 'Błąd - spróbuj ponownie';
+                }
+            }
+
+            window.toggleTarget = toggleTarget;
+            window.loadAnnouncements = loadAnnouncements;
+
+            document.addEventListener('DOMContentLoaded', init);
+        </script>
+    </body>
+</html>

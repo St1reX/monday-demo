@@ -1,0 +1,40 @@
+<div style="margin:0;padding:24px;background:#f8fafc;font-family:Arial,sans-serif;color:#0f172a;">
+    <div style="max-width:920px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden;">
+        <div style="padding:22px 24px;background:#0f172a;color:#ffffff;">
+            <div style="font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:#cbd5e1;">Alert kolejki druku</div>
+            <h1 style="margin:8px 0 0;font-size:22px;line-height:1.25;">Joby czekają na pobranie dłużej niż 15 minut</h1>
+        </div>
+        <div style="padding:22px 24px;">
+            <p style="margin:0 0 18px;color:#334155;line-height:1.55;">
+                System wykrył {{jobsCount}} {{jobsLabel}} ze statusem <strong>oczekuje na pobranie</strong>.
+                Sprawdź klienta drukarki dla wskazanego działu.
+            </p>
+            <table style="width:100%;border-collapse:collapse;font-size:14px;">
+                <thead>
+                    <tr style="background:#f1f5f9;color:#334155;text-align:left;">
+                        <th style="padding:10px 12px;">ID</th>
+                        <th style="padding:10px 12px;">Dział</th>
+                        <th style="padding:10px 12px;">SKU</th>
+                        <th style="padding:10px 12px;">Nazwa</th>
+                        <th style="padding:10px 12px;text-align:center;">Ilość</th>
+                        <th style="padding:10px 12px;">Czeka</th>
+                        <th style="padding:10px 12px;">Utworzono</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{#each jobs}}
+                        <tr>
+                            <td style="padding:10px 12px;border-bottom:1px solid #e2e8f0;font-weight:700;">#{{id}}</td>
+                            <td style="padding:10px 12px;border-bottom:1px solid #e2e8f0;">{{departmentName}}</td>
+                            <td style="padding:10px 12px;border-bottom:1px solid #e2e8f0;font-weight:700;">{{skuCode}}</td>
+                            <td style="padding:10px 12px;border-bottom:1px solid #e2e8f0;">{{productName}}</td>
+                            <td style="padding:10px 12px;border-bottom:1px solid #e2e8f0;text-align:center;">{{quantity}}</td>
+                            <td style="padding:10px 12px;border-bottom:1px solid #e2e8f0;color:#b45309;font-weight:700;">{{waitingLabel}}</td>
+                            <td style="padding:10px 12px;border-bottom:1px solid #e2e8f0;color:#475569;">{{createdAtLabel}}</td>
+                        </tr>
+                    {{/each}}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

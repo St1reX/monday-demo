@@ -1,0 +1,9 @@
+DROP TABLE IF EXISTS "palletCounter";
+DROP TABLE IF EXISTS "productPersonMap";
+DROP TABLE IF EXISTS "orders_list_blotniki";
+DROP TABLE IF EXISTS "orders_list_opaski";
+DROP TABLE IF EXISTS "archive_orders_blotniki";
+DROP TABLE IF EXISTS "archive_orders_opaski";
+DROP TABLE IF EXISTS "braki_archive_orders_blotniki";
+DROP TABLE IF EXISTS "braki_archive_orders_opaski";
+DROP TABLE IF EXISTS "missing_items";

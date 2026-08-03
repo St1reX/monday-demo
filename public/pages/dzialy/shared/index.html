@@ -1,0 +1,714 @@
+<!doctype html>
+<html lang="pl">
+    <head>
+        <link rel="stylesheet" href="/styles/global-background.css" />
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Wybór Działu</title>
+        <script src="/components/shared/config.js"></script>
+        <link rel="icon" type="image/png" href="/favicon.png" />
+        <link
+            href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+            rel="stylesheet"
+        />
+        <style>
+            * {
+                box-sizing: border-box;
+                margin: 0;
+                padding: 0;
+            }
+
+            body {
+                font-family:
+                    'Inter',
+                    'Segoe UI',
+                    -apple-system,
+                    BlinkMacSystemFont,
+                    sans-serif;
+                min-height: 100vh;
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                padding: 1rem;
+                background: url('/assets/shared/app-background.png') no-repeat 40% center fixed;
+                background-size: cover;
+            }
+
+            .container {
+                max-width: 900px;
+                width: 100%;
+                background: rgba(255, 255, 255, 0.15);
+                backdrop-filter: blur(20px);
+                -webkit-backdrop-filter: blur(20px);
+                border-radius: 1.5rem;
+                border: 1px solid rgba(255, 255, 255, 0.3);
+                box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+                overflow: hidden;
+            }
+
+            .header {
+                background: linear-gradient(
+                    135deg,
+                    rgba(59, 130, 246, 0.8),
+                    rgba(99, 102, 241, 0.8)
+                );
+                backdrop-filter: blur(10px);
+                color: white;
+                padding: 2rem;
+                text-align: center;
+                border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+            }
+
+            h1 {
+                font-size: 2.5rem;
+                font-weight: 700;
+                margin-bottom: 0.5rem;
+                text-shadow: 2px 2px 8px rgba(0, 0, 0, 0.3);
+            }
+
+            .subtitle {
+                font-size: 1.1rem;
+                opacity: 0.95;
+            }
+
+            .content {
+                padding: 2.5rem 2rem;
+            }
+
+            .departments {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+                gap: 1.5rem;
+            }
+
+            #link-progi {
+                order: 1;
+            }
+            #link-blotniki {
+                order: 2;
+            }
+            #link-ss {
+                order: 3;
+            }
+            #link-opaski {
+                order: 4;
+            }
+            #link-laser {
+                order: 5;
+            }
+            #link-magazyn {
+                order: 6;
+            }
+            #link-ogloszenia {
+                order: 7;
+            }
+            #link-projekty {
+                order: 8;
+            }
+            #link-admin {
+                order: 9;
+            }
+
+            .department-card {
+                background: rgba(255, 255, 255, 0.2);
+                backdrop-filter: blur(15px);
+                -webkit-backdrop-filter: blur(15px);
+                border: 1px solid rgba(255, 255, 255, 0.4);
+                border-radius: 1rem;
+                padding: 2rem;
+                text-align: center;
+                cursor: pointer;
+                transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+                text-decoration: none;
+                color: #1f2937;
+                box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+                position: relative;
+                overflow: hidden;
+            }
+
+            .department-card::before {
+                content: '';
+                position: absolute;
+                top: 0;
+                left: -100%;
+                width: 100%;
+                height: 100%;
+                background: linear-gradient(
+                    90deg,
+                    transparent,
+                    rgba(255, 255, 255, 0.3),
+                    transparent
+                );
+                transition: left 0.5s;
+            }
+
+            .department-card:hover::before {
+                left: 100%;
+            }
+
+            .department-card:hover {
+                transform: translateY(-8px) scale(1.02);
+                box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+                background: rgba(255, 255, 255, 0.35);
+                border-color: rgba(59, 130, 246, 0.5);
+            }
+
+            .department-icon {
+                font-size: 3.5rem;
+                margin-bottom: 1rem;
+                filter: drop-shadow(2px 2px 4px rgba(0, 0, 0, 0.2));
+            }
+
+            .department-name {
+                font-size: 1.4rem;
+                font-weight: 700;
+                margin-bottom: 0.5rem;
+                color: #1e3a5f;
+            }
+
+            .department-desc {
+                font-size: 0.9rem;
+                color: #4b5563;
+                opacity: 0.9;
+            }
+
+            .department-card.disabled {
+                opacity: 0.4;
+                pointer-events: none;
+                filter: grayscale(0.8);
+            }
+
+            #no-access-msg {
+                background: rgba(239, 68, 68, 0.2);
+                backdrop-filter: blur(10px);
+                border: 1px solid rgba(239, 68, 68, 0.3);
+                border-radius: 0.75rem;
+                padding: 1rem;
+                color: #991b1b;
+                font-weight: 500;
+            }
+
+            @media (max-width: 768px) {
+                body {
+                    min-height: 100dvh;
+                    align-items: flex-start;
+                    padding: 0.75rem;
+                    background-attachment: scroll;
+                    background-position: center top;
+                }
+
+                .container {
+                    border-radius: 1rem;
+                }
+
+                .header {
+                    padding: 1.25rem 1rem;
+                }
+
+                h1 {
+                    font-size: 1.65rem;
+                }
+
+                .subtitle {
+                    font-size: 0.95rem;
+                }
+
+                .content {
+                    padding: 1rem;
+                }
+
+                .departments {
+                    grid-template-columns: repeat(2, minmax(0, 1fr));
+                    gap: 0.85rem;
+                }
+
+                .department-card {
+                    min-height: 142px;
+                    padding: 1rem 0.75rem;
+                    border-radius: 0.85rem;
+                }
+
+                .department-icon {
+                    font-size: 2.1rem;
+                    margin-bottom: 0.65rem;
+                }
+
+                .department-name {
+                    font-size: 1rem;
+                    margin-bottom: 0.3rem;
+                }
+
+                .department-desc {
+                    font-size: 0.76rem;
+                    line-height: 1.35;
+                }
+            }
+
+            @media (max-width: 380px) {
+                body {
+                    padding: 0.5rem;
+                }
+
+                .header {
+                    padding: 1rem 0.75rem;
+                }
+
+                h1 {
+                    font-size: 1.4rem;
+                }
+
+                .departments {
+                    gap: 0.65rem;
+                }
+
+                .department-card {
+                    min-height: 126px;
+                    padding: 0.8rem 0.55rem;
+                }
+
+                .department-icon {
+                    font-size: 1.75rem;
+                }
+
+                .department-name {
+                    font-size: 0.92rem;
+                }
+
+                .department-desc {
+                    font-size: 0.7rem;
+                }
+            }
+
+            /* Announcement Pulse Badge for Tile */
+            .unread-badge {
+                position: absolute;
+                top: 1rem;
+                background: #ef4444;
+                color: white;
+                padding: 0.25rem 0.75rem;
+                border-radius: 9999px;
+                font-size: 0.875rem;
+                font-weight: 700;
+                box-shadow:
+                    0 4px 6px -1px rgba(0, 0, 0, 0.1),
+                    0 2px 4px -1px rgba(0, 0, 0, 0.06);
+                border: 2px solid rgba(255, 255, 255, 0.5);
+                animation: pulse-red-minimal 2s infinite;
+            }
+
+            .unread-badge-hurt {
+                right: 1rem;
+            }
+
+            .department-card .unread-badge-braki {
+                left: 1rem;
+                background: #f97316;
+            }
+
+            @keyframes pulse-red-minimal {
+                0% {
+                    transform: scale(1);
+                }
+
+                50% {
+                    transform: scale(1.1);
+                }
+
+                100% {
+                    transform: scale(1);
+                }
+            }
+
+            @media (max-width: 768px) {
+                .unread-badge {
+                    top: 0.5rem;
+                    padding: 0.15rem 0.45rem;
+                    font-size: 0.72rem;
+                }
+
+                .unread-badge-hurt {
+                    right: 0.5rem;
+                }
+
+                .department-card .unread-badge-braki {
+                    left: 0.5rem;
+                }
+            }
+        </style>
+    </head>
+
+    <body>
+        <div class="container">
+            <div class="header">
+                <h1>🏭 Wybór Działu</h1>
+                <p class="subtitle" id="welcome-msg">Weryfikacja uprawnień...</p>
+            </div>
+
+            <div class="content">
+                <div class="departments">
+                    <a
+                        href="/dzialy/progi/menu.html?dept=P"
+                        class="department-card"
+                        id="link-progi"
+                    >
+                        <span
+                            id="unread-progi-braki-count"
+                            class="unread-badge unread-badge-braki"
+                            style="display: none"
+                            >0</span
+                        >
+                        <span
+                            id="unread-progi-hurt-count"
+                            class="unread-badge unread-badge-hurt"
+                            style="display: none"
+                            >0</span
+                        >
+                        <div class="department-icon">🚗</div>
+                        <div class="department-name">Progi</div>
+                        <div class="department-desc">Braki i zamówienia działu progów</div>
+                    </a>
+
+                    <a
+                        href="/dzialy/blotniki/menu.html?dept=B"
+                        class="department-card"
+                        id="link-blotniki"
+                    >
+                        <span
+                            id="unread-blotniki-braki-count"
+                            class="unread-badge unread-badge-braki"
+                            style="display: none"
+                            >0</span
+                        >
+                        <span
+                            id="unread-blotniki-hurt-count"
+                            class="unread-badge unread-badge-hurt"
+                            style="display: none"
+                            >0</span
+                        >
+                        <div class="department-icon">🚙</div>
+                        <div class="department-name">Błotniki</div>
+                        <div class="department-desc">Braki i zamówienia działu błotników</div>
+                    </a>
+
+                    <a href="/dzialy/ss/menu.html?dept=S" class="department-card" id="link-ss">
+                        <span
+                            id="unread-ss-braki-count"
+                            class="unread-badge unread-badge-braki"
+                            style="display: none"
+                            >0</span
+                        >
+                        <span
+                            id="unread-ss-hurt-count"
+                            class="unread-badge unread-badge-hurt"
+                            style="display: none"
+                            >0</span
+                        >
+                        <div class="department-icon">SS</div>
+                        <div class="department-name">SS</div>
+                        <div class="department-desc">Braki i zamówienia działu SS</div>
+                    </a>
+
+                    <a
+                        href="/dzialy/opaski/menu.html?dept=O"
+                        class="department-card"
+                        id="link-opaski"
+                    >
+                        <span
+                            id="unread-opaski-braki-count"
+                            class="unread-badge unread-badge-braki"
+                            style="display: none"
+                            >0</span
+                        >
+                        <span
+                            id="unread-opaski-hurt-count"
+                            class="unread-badge unread-badge-hurt"
+                            style="display: none"
+                            >0</span
+                        >
+                        <div class="department-icon">🔩</div>
+                        <div class="department-name">Opaski</div>
+                        <div class="department-desc">Braki i zamówienia działu opasek</div>
+                    </a>
+
+                    <a href="/dzialy/ogloszenia.html" class="department-card" id="link-ogloszenia">
+                        <span id="unread-ann-count" class="unread-badge" style="display: none"
+                            >0</span
+                        >
+                        <div class="department-icon">📢</div>
+                        <div class="department-name">Ogłoszenia</div>
+                        <div class="department-desc">Tablica informacji systemowych</div>
+                    </a>
+
+                    <a
+                        href="/dzialy/magazyn/warehouse-orders.html"
+                        class="department-card"
+                        id="link-magazyn"
+                    >
+                        <span id="unread-magazyn-count" class="unread-badge" style="display: none"
+                            >0</span
+                        >
+                        <div class="department-icon">📦</div>
+                        <div class="department-name">Magazyn</div>
+                        <div class="department-desc">Zarządzanie magazynem</div>
+                    </a>
+
+                    <a href="/dzialy/laser/index.html" class="department-card" id="link-laser">
+                        <span id="unread-laser-count" class="unread-badge" style="display: none"
+                            >0</span
+                        >
+                        <div class="department-icon">⚡</div>
+                        <div class="department-name">Laser</div>
+                        <div class="department-desc">Agregacja zamówień dla laserów</div>
+                    </a>
+
+                    <a
+                        href="/dzialy/projekty/projekty.html"
+                        class="department-card"
+                        id="link-projekty"
+                    >
+                        <div class="department-icon">P</div>
+                        <div class="department-name">Projekty</div>
+                        <div class="department-desc">Lista zadań oraz zgłoszeń użytkownika</div>
+                    </a>
+
+                    <a href="/dzialy/admin/index.html" class="department-card" id="link-admin">
+                        <div class="department-icon">🛠️</div>
+                        <div class="department-name">Zarządzanie</div>
+                        <div class="department-desc">Panel administracyjny</div>
+                    </a>
+                </div>
+
+                <div id="no-access-msg" style="display: none; text-align: center; margin-top: 20px">
+                    Brak przypisanego działu. Skontaktuj się z administratorem.
+                </div>
+            </div>
+        </div>
+
+        <!-- Pola tożsamości dla czatu (Dynamiczne) -->
+        <input type="hidden" id="user-nick" value="" />
+        <input type="hidden" id="user-dept" value="" />
+
+        <!-- Logic -->
+        <script>
+            const PRODUCTION_DEPARTMENTS = {
+                progi: { id: 'link-progi', shortcut: 'P' },
+                blotniki: { id: 'link-blotniki', shortcut: 'B' },
+                ss: { id: 'link-ss', shortcut: 'S' },
+                opaski: { id: 'link-opaski', shortcut: 'O' },
+            };
+
+            const ACCESS_LEVELS = ['read', 'write', 'manage'];
+
+            function hasAccessLevel(actual, required = 'read') {
+                return (
+                    ACCESS_LEVELS.indexOf(String(actual || 'read').toLowerCase()) >=
+                    ACCESS_LEVELS.indexOf(required)
+                );
+            }
+
+            function hasScopedModuleAccess(
+                user,
+                moduleSlug,
+                departmentSlug,
+                requiredLevel = 'read',
+            ) {
+                if (!user) return false;
+                if (user.department === 'all') return true;
+
+                const expectedScope = `department:${departmentSlug}`;
+                return (user.access?.modules || []).some((access) => {
+                    if (access.moduleSlug !== moduleSlug) return false;
+                    if (!hasAccessLevel(access.accessLevel, requiredLevel)) return false;
+                    return (
+                        !access.scopeKey ||
+                        access.scopeKey === 'global' ||
+                        access.scopeKey === expectedScope
+                    );
+                });
+            }
+
+            function setUnreadBadge(badgeId, count) {
+                const badgeEl = document.getElementById(badgeId);
+                if (!badgeEl) return;
+
+                const normalizedCount = Number(count) || 0;
+                if (normalizedCount > 0) {
+                    badgeEl.textContent = normalizedCount;
+                    badgeEl.style.display = 'block';
+                } else {
+                    badgeEl.textContent = '';
+                    badgeEl.style.display = 'none';
+                }
+            }
+
+            async function initDashboard() {
+                try {
+                    const auth = window.auth;
+
+                    if (!auth) {
+                        window.location.href = '/logowanie/index.html';
+                        return;
+                    }
+
+                    const { user, isAll, hasModuleAccess, hasDepartmentAccess } = auth;
+
+                    // Update welcome message
+                    document.getElementById('welcome-msg').textContent =
+                        `Witaj, ${user.username}! Wybierz dział:`;
+
+                    // Populate Chat inputs
+                    document.getElementById('user-nick').value = user.username;
+                    document.getElementById('user-dept').value = user.department || 'Gość';
+
+                    const setAccess = (id, allowed) => {
+                        const el = document.getElementById(id);
+                        if (!el) return;
+                        if (!allowed) {
+                            el.classList.add('disabled');
+                            el.href = 'javascript:void(0)';
+                        } else {
+                            el.classList.remove('disabled');
+                        }
+                    };
+
+                    setAccess('link-ogloszenia', isAll || hasModuleAccess('announcements', 'read'));
+                    setAccess('link-magazyn', isAll || hasModuleAccess('warehouse'));
+
+                    for (const [departmentSlug, config] of Object.entries(PRODUCTION_DEPARTMENTS)) {
+                        const link = document.getElementById(config.id);
+                        const canOpenDepartment = isAll || hasDepartmentAccess(departmentSlug);
+                        const canOpenOrders = hasScopedModuleAccess(
+                            user,
+                            'orders',
+                            departmentSlug,
+                            'read',
+                        );
+                        const canOpenShortages = hasScopedModuleAccess(
+                            user,
+                            'shortages',
+                            departmentSlug,
+                            'read',
+                        );
+
+                        if (link) {
+                            link.dataset.canReadOrders = canOpenOrders ? 'true' : 'false';
+                            link.dataset.canReadShortages = canOpenShortages ? 'true' : 'false';
+                        }
+
+                        if (link && canOpenOrders) {
+                            link.href = `/dzialy/${departmentSlug}/menu.html?dept=${config.shortcut}`;
+                        } else if (link && canOpenShortages) {
+                            link.href = `/dzialy/${departmentSlug}/braki.html?dept=${config.shortcut}`;
+                        }
+
+                        setAccess(
+                            config.id,
+                            canOpenDepartment && (canOpenOrders || canOpenShortages),
+                        );
+                    }
+
+                    setAccess(
+                        'link-laser',
+                        isAll || hasModuleAccess('laser') || hasDepartmentAccess('laser'),
+                    );
+                    setAccess('link-projekty', isAll || hasModuleAccess('projects', 'read'));
+                    setAccess('link-admin', hasModuleAccess('admin-users', 'manage'));
+
+                    if (
+                        !isAll &&
+                        !(user.access?.departments || []).length &&
+                        !(user.access?.modules || []).length
+                    ) {
+                        document.getElementById('no-access-msg').style.display = 'block';
+                    }
+
+                    // Fetch separate department notification counts for hurt and braki.
+                    const canFetchDepartmentNotifications =
+                        isAll ||
+                        hasModuleAccess('orders', 'read') ||
+                        hasModuleAccess('shortages', 'read') ||
+                        (user.access?.departments || []).length > 0;
+
+                    if (canFetchDepartmentNotifications) {
+                        try {
+                            await Promise.all(
+                                Object.keys(PRODUCTION_DEPARTMENTS).map(async (dept) => {
+                                    const link = document.getElementById(
+                                        PRODUCTION_DEPARTMENTS[dept].id,
+                                    );
+                                    if (!link || link.classList.contains('disabled')) return;
+
+                                    const deptRes = await fetch(
+                                        `/api/departments/${dept}/notifications-detail`,
+                                    );
+                                    if (!deptRes.ok) return;
+
+                                    const deptData = await deptRes.json();
+                                    console.log(`[Dashboard] ${dept} notifications:`, deptData);
+                                    setUnreadBadge(`unread-${dept}-hurt-count`, deptData.hurt);
+                                    setUnreadBadge(`unread-${dept}-braki-count`, deptData.braki);
+                                }),
+                            );
+                        } catch (err) {
+                            console.error('Error fetching department notifications:', err);
+                        }
+                    }
+                } catch (e) {
+                    console.error(e);
+                    window.location.href = '/logowanie/index.html';
+                }
+            }
+            window.addEventListener('auth-ready', initDashboard);
+
+            if (window.auth) {
+                initDashboard();
+            }
+        </script>
+
+        <script>
+            window.addEventListener('global_notification', (event) => {
+                const notification = event.detail;
+                if (notification.type === 'new_warehouse_order') {
+                    const badgeEl = document.getElementById('unread-magazyn-count');
+                    if (!badgeEl) return;
+
+                    const currentCount = (parseInt(badgeEl.textContent, 10) || 0) + 1;
+                    setUnreadBadge('unread-magazyn-count', currentCount);
+                    return;
+                }
+
+                const badgeType =
+                    notification.type === 'new_menu_order'
+                        ? 'hurt'
+                        : notification.type === 'shortage_added' ||
+                            notification.type === 'new_braki_product'
+                          ? 'braki'
+                          : null;
+
+                if (!badgeType) return;
+
+                const dept = notification.department;
+                if (!PRODUCTION_DEPARTMENTS[dept]) return;
+
+                const departmentLink = document.getElementById(`link-${dept}`);
+                const accessKey = badgeType === 'hurt' ? 'canReadOrders' : 'canReadShortages';
+                if (departmentLink?.dataset[accessKey] !== 'true') return;
+
+                const badgeId = `unread-${dept}-${badgeType}-count`;
+                const badgeEl = document.getElementById(badgeId);
+                if (!badgeEl) return;
+
+                const currentCount = (parseInt(badgeEl.textContent, 10) || 0) + 1;
+                setUnreadBadge(badgeId, currentCount);
+            });
+        </script>
+
+        <!-- Skrypty czatu -->
+        <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+        <script src="/components/shared/socket-client.js"></script>
+        <script src="/components/shared/toast-notifications.js"></script>
+        <script src="/components/shared/department-chat.js"></script>
+
+        <script src="/components/shared/auth-widget.js"></script>
+    </body>
+</html>

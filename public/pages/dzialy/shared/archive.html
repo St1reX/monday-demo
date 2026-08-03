@@ -1,0 +1,801 @@
+<script type="text/javascript">
+    var gk_isXlsx = false;
+    var gk_xlsxFileLookup = {};
+    var gk_fileData = {};
+    function filledCell(cell) {
+        return cell !== '' && cell != null;
+    }
+    function loadFileData(filename) {
+        if (gk_isXlsx && gk_xlsxFileLookup[filename]) {
+            try {
+                var workbook = XLSX.read(gk_fileData[filename], { type: 'base64' });
+                var firstSheetName = workbook.SheetNames[0];
+                var worksheet = workbook.Sheets[firstSheetName];
+                var jsonData = XLSX.utils.sheet_to_json(worksheet, {
+                    header: 1,
+                    blankrows: false,
+                    defval: '',
+                });
+                var filteredData = jsonData.filter((row) => row.some(filledCell));
+                var headerRowIndex = filteredData.findIndex(
+                    (row, index) =>
+                        row.filter(filledCell).length >=
+                        filteredData[index + 1]?.filter(filledCell).length,
+                );
+                if (headerRowIndex === -1 || headerRowIndex > 25) {
+                    headerRowIndex = 0;
+                }
+                var csv = XLSX.utils.aoa_to_sheet(filteredData.slice(headerRowIndex));
+                csv = XLSX.utils.sheet_to_csv(csv, { header: 1 });
+                return csv;
+            } catch (e) {
+                console.error(e);
+                return '';
+            }
+        }
+        return gk_fileData[filename] || '';
+    }
+</script>
+<!doctype html>
+<html lang="pl">
+    <head>
+        <link rel="stylesheet" href="/styles/global-background.css" />
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Archiwum Zamówień - System Zarządzania</title>
+        <script src="/components/shared/config.js"></script>
+        <script src="/components/shared/department-context.js"></script>
+        <link rel="icon" type="image/png" href="/favicon.png" />
+        <link rel="manifest" href="/manifest.json" />
+        <meta name="theme-color" content="#6366f1" />
+
+        <!-- Lucide Icons -->
+        <script src="https://unpkg.com/lucide@latest"></script>
+        <link rel="stylesheet" href="/styles/shared-mobile.css" />
+        <style>
+            @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap');
+
+            /* Premium Glassmorphism Design System */
+            :root {
+                /* Refined Premium Palette */
+                --primary: #6366f1;
+                --primary-hover: #4f46e5;
+                --accent: #8b5cf6;
+                --success: #10b981;
+                --warning: #f59e0b;
+                --danger: #ef4444;
+
+                --glass-bg: rgba(255, 255, 255, 0.75);
+                --glass-border: rgba(255, 255, 255, 0.4);
+                --glass-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15);
+
+                --slate-50: #f8fafc;
+                --slate-100: #f1f5f9;
+                --slate-200: #e2e8f0;
+                --slate-300: #cbd5e1;
+                --slate-400: #94a3b8;
+                --slate-500: #64748b;
+                --slate-600: #475569;
+                --slate-700: #334155;
+                --slate-800: #1e293b;
+                --slate-900: #0f172a;
+
+                --radius-xl: 1.25rem;
+                --radius-lg: 1rem;
+                --radius-md: 0.75rem;
+                --radius-sm: 0.5rem;
+                --card-shadow: 0 4px 25px rgba(0, 0, 0, 0.04);
+            }
+
+            * {
+                margin: 0;
+                padding: 0;
+                box-sizing: border-box;
+            }
+
+            body {
+                font-family: 'Inter', sans-serif;
+                margin: 0;
+                padding: 0;
+                min-height: 100vh;
+                color: var(--slate-900);
+                line-height: 1.5;
+                position: relative;
+                background-color: transparent;
+            }
+
+            /* Container */
+            .container {
+                max-width: 1440px;
+                margin: 0 auto;
+                padding: 0 2rem 3rem;
+                width: 100%;
+                min-height: calc(100vh - 82px);
+                background: rgba(255, 255, 255, 0.95);
+                backdrop-filter: blur(10px);
+                border-left: 1px solid var(--slate-200);
+                border-right: 1px solid var(--slate-200);
+                box-shadow: 0 0 60px rgba(0, 0, 0, 0.15);
+            }
+
+            /* Premium Header */
+            .header {
+                background: rgba(255, 255, 255, 0.98);
+                backdrop-filter: blur(10px);
+                border-bottom: 2px solid var(--slate-200);
+                padding: 1rem 2rem;
+                position: sticky;
+                top: 0;
+                z-index: 100;
+                box-shadow: 0 4px 20px -5px rgba(0, 0, 0, 0.05);
+            }
+
+            .header-content {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                max-width: 1440px;
+                margin: 0 auto;
+            }
+
+            .nav-group {
+                display: flex;
+                gap: 0.75rem;
+                align-items: center;
+            }
+
+            .nav-link {
+                display: flex;
+                align-items: center;
+                gap: 0.5rem;
+                padding: 0.625rem 1rem;
+                border-radius: var(--radius-md);
+                font-weight: 600;
+                font-size: 0.85rem;
+                color: var(--slate-600);
+                transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+                border: 1px solid transparent;
+                background: none;
+                text-decoration: none;
+                cursor: pointer;
+                position: relative;
+            }
+
+            .nav-link:hover {
+                background: var(--slate-100);
+                color: var(--primary);
+            }
+
+            .nav-link.active {
+                background: rgba(99, 102, 241, 0.1);
+                color: var(--primary);
+                border-color: rgba(99, 102, 241, 0.2);
+            }
+
+            .nav-link .badge-count {
+                position: absolute;
+                top: -5px;
+                right: -5px;
+                background: linear-gradient(135deg, #ef4444, #dc2626);
+                color: white;
+                border: 2px solid white;
+                border-radius: 50%;
+                min-width: 18px;
+                height: 18px;
+                font-size: 11px;
+                font-weight: 700;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+                animation: pulse-badge 2s infinite;
+            }
+
+            @keyframes pulse-badge {
+                0%,
+                100% {
+                    transform: scale(1);
+                }
+                50% {
+                    transform: scale(1.1);
+                }
+            }
+
+            .nav-link.has-changes {
+                animation: glow-change 2s ease-in-out infinite;
+            }
+
+            @keyframes glow-change {
+                0%,
+                100% {
+                    box-shadow: 0 0 0 rgba(99, 102, 241, 0);
+                }
+                50% {
+                    box-shadow: 0 0 10px rgba(99, 102, 241, 0.5);
+                }
+            }
+
+            .page-title {
+                font-family: 'Outfit', sans-serif;
+                font-size: 1.6rem;
+                font-weight: 800;
+                background: linear-gradient(135deg, var(--slate-900) 0%, var(--slate-700) 100%);
+                -webkit-background-clip: text;
+                background-clip: text;
+                -webkit-text-fill-color: transparent;
+                margin: 0;
+                display: flex;
+                align-items: center;
+                gap: 0.75rem;
+            }
+
+            /* Dashboard Card */
+            .dashboard-card {
+                background: transparent;
+                padding: 2rem 0 0;
+            }
+
+            /* Table Styling */
+            .table-container {
+                overflow-x: auto;
+                border-radius: var(--radius-md);
+                border: 1px solid #e2e8f0;
+                background: white;
+            }
+
+            table {
+                width: 100%;
+                border-collapse: collapse;
+                text-align: left;
+            }
+
+            th {
+                background: #f8fafc;
+                padding: 1rem 1.5rem;
+                font-weight: 700;
+                font-size: 0.85rem;
+                text-transform: uppercase;
+                letter-spacing: 0.05em;
+                color: #64748b;
+                border-bottom: 2px solid #f1f5f9;
+                cursor: pointer;
+            }
+
+            td {
+                padding: 1.25rem 1.5rem;
+                border-bottom: 1px solid #f1f5f9;
+                color: #334155;
+                font-size: 0.95rem;
+            }
+
+            tr:last-child td {
+                border-bottom: none;
+            }
+
+            tr:hover td {
+                background: #f8fafc;
+            }
+
+            /* Progress Indicators */
+            .progress-wrapper {
+                width: 100%;
+                display: flex;
+                flex-direction: column;
+                gap: 0.5rem;
+            }
+
+            .progress-bar {
+                width: 100%;
+                height: 8px;
+                background: #e2e8f0;
+                border-radius: 4px;
+                overflow: hidden;
+            }
+
+            .progress-fill {
+                height: 100%;
+                background: var(--success);
+                transition: width 0.4s ease;
+            }
+
+            .progress-text {
+                font-size: 0.75rem;
+                font-weight: 600;
+                color: #64748b;
+            }
+
+            /* Deadline Styles */
+            .deadline-past {
+                color: var(--danger);
+                font-weight: 700;
+            }
+
+            .deadline-soon {
+                color: var(--warning);
+                font-weight: 700;
+            }
+
+            /* Buttons */
+            .btn {
+                padding: 0.5rem 1rem;
+                border-radius: 8px;
+                font-weight: 600;
+                cursor: pointer;
+                transition: all 0.2s;
+                display: inline-flex;
+                align-items: center;
+                gap: 0.5rem;
+                border: none;
+                font-family: inherit;
+                font-size: 0.85rem;
+            }
+
+            .btn-view {
+                background: rgba(99, 102, 241, 0.1);
+                color: var(--primary);
+                text-decoration: none;
+            }
+
+            .btn-view:hover {
+                background: var(--primary);
+                color: white;
+                transform: translateY(-1px);
+            }
+
+            /* Notification Bell Widget */
+            #notificationBell {
+                position: fixed;
+                left: 1.5rem;
+                top: 50%;
+                transform: translateY(-50%);
+                z-index: 1000;
+            }
+
+            .bell-btn {
+                width: 44px;
+                height: 44px;
+                border-radius: 50%;
+                background: var(--glass-bg);
+                border: 1px solid var(--glass-border);
+                backdrop-filter: blur(8px);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                cursor: pointer;
+                box-shadow: var(--card-shadow);
+                transition: all 0.3s;
+                color: var(--secondary);
+            }
+
+            .bell-btn:hover {
+                transform: scale(1.1);
+                color: var(--primary);
+            }
+
+            @media (max-width: 768px) {
+                .header-content {
+                    flex-direction: column;
+                    gap: 1rem;
+                }
+
+                .nav-group {
+                    width: 100%;
+                    overflow-x: auto;
+                    justify-content: flex-start;
+                }
+
+                .container {
+                    padding: 1rem;
+                }
+
+                .dashboard-card {
+                    padding: 1rem;
+                }
+
+                #notificationBell {
+                    left: auto;
+                    right: 1rem;
+                    top: auto;
+                    bottom: 5rem;
+                    transform: none;
+                }
+            }
+
+            .archive-filters {
+                display: flex;
+                gap: 1rem;
+                margin-bottom: 1.5rem;
+                flex-wrap: wrap;
+                padding: 1.25rem;
+                align-items: flex-end;
+                background: white;
+                border: 1px solid var(--slate-200);
+                border-radius: var(--radius-xl);
+                box-shadow: var(--card-shadow);
+            }
+
+            .stats-card {
+                background: white;
+                border: 1px solid var(--slate-200);
+                border-radius: var(--radius-md);
+                padding: 1rem;
+                min-width: 220px;
+                display: flex;
+                flex-direction: column;
+                gap: 0.5rem;
+            }
+
+            .stats-card label {
+                font-weight: 700;
+                font-size: 0.85rem;
+                color: var(--slate-600);
+                display: flex;
+                align-items: center;
+                gap: 0.5rem;
+            }
+
+            .stats-card input[type='date'],
+            .stats-card select {
+                padding: 0.65rem 0.75rem;
+                border: 1px solid var(--slate-300);
+                border-radius: var(--radius-sm);
+                font-family: inherit;
+                font-size: 0.95rem;
+                color: var(--slate-700);
+                background: white;
+            }
+
+            .stats-card input[type='date']:focus,
+            .stats-card select:focus {
+                outline: none;
+                border-color: var(--primary);
+            }
+
+            .status-pill {
+                display: inline-flex;
+                align-items: center;
+                gap: 0.35rem;
+                padding: 0.35rem 0.6rem;
+                border-radius: 999px;
+                font-size: 0.75rem;
+                font-weight: 800;
+                white-space: nowrap;
+            }
+            @media (max-width: 768px) {
+                body {
+                    min-height: 100dvh;
+                    padding: 0;
+                }
+
+                .container {
+                    padding: 0 0.75rem 1rem;
+                }
+
+                .dashboard-card {
+                    padding: 1rem;
+                    border-radius: 12px;
+                }
+
+                .archive-filters {
+                    display: grid;
+                    grid-template-columns: 1fr;
+                    gap: 0.75rem;
+                }
+
+                .archive-filters .stats-card,
+                .archive-filters button {
+                    width: 100%;
+                }
+
+                .table-container {
+                    width: calc(100% + 2rem);
+                    margin: 0 -1rem;
+                    border-radius: 0;
+                    -webkit-overflow-scrolling: touch;
+                }
+
+                table {
+                    min-width: 760px;
+                }
+            }
+        </style>
+            <script src="/components/shared/department-header.js"></script>
+    </head>
+
+    <body>
+        <header class="header" data-department-header data-active-page="archive" data-dashboard-id="nav-dashboard" data-title-icon="layers"></header>
+
+        <main class="container">
+            <div class="dashboard-card">
+                <div class="table-container">
+                    <div class="archive-filters">
+                        <div class="stats-card">
+                            <label for="dateFrom"><i data-lucide="calendar"></i> Zarchiwizowano od:</label>
+                            <input type="date" id="dateFrom" />
+                        </div>
+
+                        <div class="stats-card">
+                            <label for="dateTo"><i data-lucide="calendar"></i> Zarchiwizowano do:</label>
+                            <input type="date" id="dateTo" />
+                        </div>
+                        <div class="stats-card">
+                            <label for="companyFilter"
+                                ><i data-lucide="building-2"></i> Firma:</label
+                            >
+                            <select id="companyFilter">
+                                <option value="">Wszystkie firmy</option>
+                            </select>
+                        </div>
+                    </div>
+                    <table id="archiveList">
+                        <thead>
+                            <tr>
+                                <th onclick="sortTable(0)">
+                                    Nazwa Zamówienia
+                                    <i
+                                        data-lucide="arrow-up-down"
+                                        style="width: 12px; height: 12px"
+                                    ></i>
+                                </th>
+                                <th onclick="sortTable(1)">
+                                    Postęp
+                                    <i
+                                        data-lucide="arrow-up-down"
+                                        style="width: 12px; height: 12px"
+                                    ></i>
+                                </th>
+                                <th onclick="sortTable(2)">
+                                    Termin
+                                    <i
+                                        data-lucide="arrow-up-down"
+                                        style="width: 12px; height: 12px"
+                                    ></i>
+                                </th>
+                                <th onclick="sortTable(3)">
+                                    Archiwizacja
+                                    <i
+                                        data-lucide="arrow-up-down"
+                                        style="width: 12px; height: 12px"
+                                    ></i>
+                                </th>
+                                <th style="text-align: center">Akcje</th>
+                            </tr>
+                        </thead>
+                        <tbody id="archiveTable"></tbody>
+                    </table>
+                </div>
+
+            </div>
+        </main>
+
+        <script>
+            const SERVER_URL = window.CONFIG.API_URL;
+            let archiveOrders = [];
+            let filteredArchiveOrders = [];
+            let sortColumn = 3; // Default to archivedAt
+            let sortDirection = -1;
+
+
+            async function loadArchiveOrders() {
+                try {
+                    const params = new URLSearchParams();
+                    params.set('headers', '1');
+
+                    const dateFrom = document.getElementById('dateFrom')?.value;
+                    const dateTo = document.getElementById('dateTo')?.value;
+
+                    if (dateFrom) params.set('dateFrom', dateFrom);
+                    if (dateTo) params.set('dateTo', dateTo);
+
+                    const response = await fetch(
+                        `${SERVER_URL}/archive_orders?${params.toString()}`,
+                    );
+
+                    archiveOrders = response.ok
+                        ? (await response.json()).filter((o) => o && o.id && o.name)
+                        : [];
+
+                    archiveOrders.forEach(prepareArchiveOrder);
+                    await updateCompanyFilterOptions();
+                    applyArchiveFilters();
+                } catch (e) {
+                    console.error(e);
+                    showSaveNotification(false, 'Błąd ładowania orders');
+                }
+            }
+
+            function getArchiveCompany(order) {
+                if (order.company) return order.company;
+                const name = order.name || order.id || '';
+                return name.split(' - ')[0].trim() || '-';
+            }
+
+            async function loadArchiveCompanies() {
+                try {
+                    const response = await fetch('/api/progi/contractors');
+                    if (!response.ok) return [];
+                    const companies = await response.json();
+                    return companies.map((company) => company.name).filter(Boolean);
+                } catch (error) {
+                    console.error('Error loading archive companies:', error);
+                    return [];
+                }
+            }
+
+            async function updateCompanyFilterOptions() {
+                const companyFilter = document.getElementById('companyFilter');
+                const currentValue = companyFilter.value;
+                const orderCompanies = new Set(
+                    archiveOrders.map(getArchiveCompany).filter(Boolean),
+                );
+                const companies = (await loadArchiveCompanies())
+                    .filter((company) => orderCompanies.has(company))
+                    .sort((a, b) => a.localeCompare(b, 'pl'));
+
+                companyFilter.innerHTML =
+                    '<option value="">Wszystkie firmy</option>' +
+                    companies
+                        .map(
+                            (company) =>
+                                `<option value="${escapeAttr(company)}">${escapeHtml(company)}</option>`,
+                        )
+                        .join('');
+
+                if (companies.includes(currentValue)) {
+                    companyFilter.value = currentValue;
+                }
+            }
+
+            function applyArchiveFilters() {
+                const selectedCompany = document.getElementById('companyFilter')?.value || '';
+                filteredArchiveOrders = selectedCompany
+                    ? archiveOrders.filter((order) => getArchiveCompany(order) === selectedCompany)
+                    : [...archiveOrders];
+
+                populateTable();
+            }
+
+
+            function escapeHtml(text) {
+                const div = document.createElement('div');
+                div.textContent = text ?? '';
+                return div.innerHTML;
+            }
+
+            function escapeAttr(text) {
+                return String(text ?? '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/"/g, '&quot;');
+            }
+
+            function prepareArchiveOrder(order) {
+                const total = Number(order.totalOrders) || 0;
+                const completed = Number(order.totalCompleted) || 0;
+                const storedProgress = Number(order.progressValue);
+                order.progressValue = Number.isFinite(storedProgress)
+                    ? storedProgress
+                    : total > 0
+                      ? Math.round((completed / total) * 100)
+                      : null;
+                order.company = getArchiveCompany(order);
+            }
+
+            function populateTable() {
+                const tbody = document.getElementById('archiveTable');
+                tbody.innerHTML = '';
+                const sorted = [...filteredArchiveOrders].sort((a, b) => {
+                    let valA, valB;
+                    if (sortColumn === 0) {
+                        valA = a.name;
+                        valB = b.name;
+                    } else if (sortColumn === 1) {
+                        valA = a.progressValue;
+                        valB = b.progressValue;
+                    } else if (sortColumn === 2) {
+                        valA = a.dateTo;
+                        valB = b.dateTo;
+                    } else {
+                        valA = a.archivedAt;
+                        valB = b.archivedAt;
+                    }
+                    if (valA === undefined) valA = '';
+                    if (valB === undefined) valB = '';
+                    return sortDirection * String(valA).localeCompare(String(valB));
+                });
+
+                for (const o of sorted) {
+                    const progressValue = o.progressValue ?? 0;
+                    const progressText = o.progressValue === null ? '-' : `${progressValue}%`;
+                    const deadline = o.dateTo || '-';
+
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+          <td>
+            <a href="/dzialy/magazyn/warehouse-order-detail.html?id=${encodeURIComponent(o.id)}&archived=1" style="font-weight:700; color:var(--primary);">${escapeHtml(o.name)}</a>
+            <div style="font-size:0.8rem; color:var(--slate-500); margin-top:0.25rem;">${escapeHtml(o.company)}</div>
+          </td>
+          <td>
+            <div class="progress-wrapper">
+              <div class="progress-bar"><div class="progress-fill" style="width:${progressValue}%"></div></div>
+              <span class="progress-text">${progressText}</span>
+            </div>
+          </td>
+          <td><code>${deadline}</code></td>
+          <td style="color:var(--secondary); font-size:0.85rem;">${o.archivedAt || '-'}</td>
+          <td style="text-align:center;">
+             <a href="/dzialy/magazyn/warehouse-order-detail.html?id=${encodeURIComponent(o.id)}&archived=1" class="btn btn-view" title="Przeglądaj"><i data-lucide="eye"></i></a>
+          </td>
+        `;
+                    tbody.appendChild(tr);
+                }
+                lucide.createIcons();
+            }
+
+            function sortTable(column) {
+                if (sortColumn === column) sortDirection *= -1;
+                else {
+                    sortColumn = column;
+                    sortDirection = 1;
+                }
+                populateTable();
+            }
+
+            function showSaveNotification(success, message = null) {
+                if (window.AppToasts?.save) {
+                    window.AppToasts.save(success, message);
+                    return;
+                }
+                alert(message || (success ? 'Zapisano!' : 'Błąd'));
+            }
+
+            function toggleNotificationPanel() {
+                const p = document.getElementById('notificationPanel');
+                p.style.display = p.style.display === 'none' ? 'flex' : 'none';
+            }
+
+            function initArchiveDateFilters() {
+                const dateFromInput = document.getElementById('dateFrom');
+                const dateToInput = document.getElementById('dateTo');
+
+                function handleDateChange() {
+                    const dateFrom = dateFromInput.value;
+                    const dateTo = dateToInput.value;
+
+                    if (dateFrom && dateTo && dateFrom > dateTo) {
+                        showSaveNotification(false, 'Data od nie może być późniejsza niż data do');
+                        return;
+                    }
+
+                    loadArchiveOrders();
+                }
+
+                dateFromInput.addEventListener('change', handleDateChange);
+                dateToInput.addEventListener('change', handleDateChange);
+                document
+                    .getElementById('companyFilter')
+                    .addEventListener('change', applyArchiveFilters);
+                const today = new Date();
+
+                const monthAgo = new Date();
+                monthAgo.setMonth(monthAgo.getMonth() - 1);
+
+                document.getElementById('dateTo').value = today.toISOString().split('T')[0];
+                document.getElementById('dateFrom').value = monthAgo.toISOString().split('T')[0];
+            }
+
+            // Auth widget and Chat initialization
+            initArchiveDateFilters();
+            loadArchiveOrders();
+            lucide.createIcons();
+
+        </script>
+
+        <!-- Hidden fields -->
+        <input type="hidden" id="user-nick" value="Użytkownik" />
+        <input type="hidden" id="user-dept" value="Progi" />
+        <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+        <script src="/components/shared/socket-client.js"></script>
+        <script src="../../../components/shared/toast-notifications.js"></script>
+        <script src="../../components/shared/auth-widget.js"></script>
+    </body>
+</html>

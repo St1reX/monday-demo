@@ -1,0 +1,558 @@
+<!doctype html>
+<html lang="pl">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Podgląd realizacji zamówienia</title>
+        <link rel="icon" type="image/png" href="/favicon.png" />
+        <script src="https://unpkg.com/lucide@latest"></script>
+        <style>
+            @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+            :root {
+                --bg: #f5f7fb;
+                --surface: #ffffff;
+                --surface-muted: #f7f9fc;
+                --border: #dce4ee;
+                --text: #142033;
+                --muted: #607086;
+                --primary: #0f6f8c;
+                --primary-dark: #0b5268;
+                --success: #0d8751;
+                --warning: #d97706;
+                --danger: #b4233a;
+                --shadow: 0 18px 45px rgba(20, 32, 51, 0.1);
+            }
+
+            * {
+                box-sizing: border-box;
+            }
+
+            body {
+                margin: 0;
+                min-height: 100vh;
+                background:
+                    linear-gradient(180deg, rgba(15, 111, 140, 0.1), transparent 320px),
+                    var(--bg);
+                color: var(--text);
+                font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            }
+
+            .page {
+                width: min(1180px, calc(100% - 32px));
+                margin: 0 auto;
+                padding: 34px 0 42px;
+            }
+
+            .hero,
+            .section,
+            .metric,
+            .pallet,
+            .item-row,
+            .state-box {
+                border: 1px solid var(--border);
+                border-radius: 8px;
+                background: var(--surface);
+                box-shadow: var(--shadow);
+            }
+
+            .hero {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) auto;
+                gap: 24px;
+                padding: 28px;
+                align-items: center;
+            }
+
+            .eyebrow {
+                margin: 0 0 8px;
+                color: var(--primary-dark);
+                font-size: 0.78rem;
+                font-weight: 800;
+                letter-spacing: 0;
+                text-transform: uppercase;
+            }
+
+            h1 {
+                margin: 0;
+                font-size: clamp(1.75rem, 3vw, 3rem);
+                line-height: 1.05;
+                letter-spacing: 0;
+            }
+
+            .hero-meta {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 10px;
+                margin-top: 18px;
+            }
+
+            .pill {
+                display: inline-flex;
+                align-items: center;
+                gap: 8px;
+                min-height: 32px;
+                padding: 0.34rem 0.62rem;
+                border-radius: 999px;
+                background: var(--surface-muted);
+                color: var(--muted);
+                font-size: 0.86rem;
+                font-weight: 700;
+            }
+
+            .status-pill {
+                background: #dcfce7;
+                color: #166534;
+            }
+
+            .hero-mark {
+                display: grid;
+                place-items: center;
+                width: 96px;
+                height: 96px;
+                border-radius: 8px;
+                background: var(--primary);
+                color: #ffffff;
+            }
+
+            .hero-mark svg {
+                width: 48px;
+                height: 48px;
+            }
+
+            .metrics {
+                display: grid;
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+                gap: 14px;
+                margin-top: 18px;
+            }
+
+            .metrics.no-pallets {
+                grid-template-columns: minmax(0, 1fr);
+            }
+
+            .metric {
+                display: grid;
+                gap: 8px;
+                padding: 18px;
+                box-shadow: none;
+            }
+
+            .metric-label {
+                color: var(--muted);
+                font-size: 0.82rem;
+                font-weight: 800;
+                text-transform: uppercase;
+            }
+
+            .metric-value {
+                font-size: 1.7rem;
+                font-weight: 800;
+            }
+
+            .progress {
+                height: 10px;
+                overflow: hidden;
+                border-radius: 999px;
+                background: #e7edf5;
+            }
+
+            .progress > span {
+                display: block;
+                height: 100%;
+                border-radius: inherit;
+                background: var(--success);
+            }
+
+            .grid {
+                display: grid;
+                grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.65fr);
+                gap: 18px;
+                margin-top: 18px;
+                align-items: start;
+            }
+
+            .grid.no-pallets {
+                grid-template-columns: 1fr;
+            }
+
+            .section {
+                padding: 20px;
+                box-shadow: none;
+            }
+
+            .section-header {
+                display: flex;
+                justify-content: space-between;
+                gap: 16px;
+                align-items: flex-start;
+                margin-bottom: 14px;
+            }
+
+            h2 {
+                margin: 0;
+                font-size: 1.1rem;
+                letter-spacing: 0;
+            }
+
+            .section-subtitle {
+                margin: 4px 0 0;
+                color: var(--muted);
+                font-size: 0.9rem;
+            }
+
+            .items {
+                display: grid;
+                gap: 10px;
+            }
+
+            .item-row {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) minmax(170px, 0.42fr) auto;
+                gap: 14px;
+                align-items: center;
+                padding: 14px 16px;
+                box-shadow: none;
+            }
+
+            .item-ready {
+                border-color: #bbf7d0;
+                background: #f7fef9;
+            }
+
+            .item-production {
+                border-color: #fde68a;
+                background: #fffdf5;
+            }
+
+            .item-row.item-no-pallets {
+                grid-template-columns: minmax(0, 1fr) auto;
+            }
+
+            .item-title {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 8px;
+                align-items: center;
+                min-width: 0;
+                font-weight: 800;
+            }
+
+            .item-meta {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 8px;
+                margin-top: 8px;
+                color: var(--muted);
+                font-size: 0.86rem;
+                font-weight: 700;
+            }
+
+            .item-main {
+                min-width: 0;
+            }
+
+            .item-meta span {
+                min-width: 0;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+
+            .item-pallet {
+                display: grid;
+                grid-template-columns: 22px minmax(0, 1fr);
+                align-items: center;
+                gap: 8px;
+                min-height: 44px;
+                padding: 9px 10px;
+                border: 1px solid #cfe3ee;
+                border-radius: 8px;
+                background: #ffffff;
+                color: var(--primary-dark);
+                font-size: 0.9rem;
+                font-weight: 800;
+            }
+
+            .item-pallet.empty {
+                border-color: #e2e8f0;
+                color: var(--muted);
+                background: #f8fafc;
+            }
+
+            .item-pallet .icon {
+                width: 18px;
+                height: 18px;
+            }
+
+            .item-pallet span {
+                min-width: 0;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+
+            .quantity {
+                display: grid;
+                justify-items: end;
+                min-width: 72px;
+                text-align: right;
+            }
+
+            .quantity strong {
+                font-size: 1.28rem;
+                font-weight: 800;
+            }
+
+            .quantity span {
+                color: var(--muted);
+                font-size: 0.78rem;
+                font-weight: 800;
+            }
+
+            .ready {
+                background: #dcfce7;
+                color: #166534;
+            }
+
+            .production {
+                background: #fef3c7;
+                color: #92400e;
+            }
+
+            .pallets {
+                display: grid;
+                gap: 10px;
+            }
+
+            .pallet {
+                padding: 14px 16px;
+                box-shadow: none;
+            }
+
+            .pallet-ready {
+                border-color: #bbf7d0;
+                background: #f7fef9;
+            }
+
+            .pallet-production {
+                border-color: #fde68a;
+                background: #fffdf5;
+            }
+
+            .pallet-head {
+                display: flex;
+                justify-content: space-between;
+                gap: 12px;
+                align-items: flex-start;
+            }
+
+            .pallet-title {
+                display: grid;
+                grid-template-columns: 34px minmax(0, 1fr);
+                gap: 10px;
+                align-items: center;
+                min-width: 0;
+            }
+
+            .pallet-title > .icon {
+                width: 34px;
+                height: 34px;
+                padding: 7px;
+                border-radius: 8px;
+                background: #eef8fb;
+                color: var(--primary);
+            }
+
+            .pallet-title strong,
+            .pallet-title span {
+                display: block;
+                min-width: 0;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+
+            .pallet-title strong {
+                font-size: 1rem;
+                font-weight: 800;
+            }
+
+            .pallet-title span {
+                margin-top: 2px;
+                color: var(--muted);
+                font-size: 0.82rem;
+                font-weight: 700;
+            }
+
+            .pallet-ready-date {
+                margin-top: 10px;
+                padding: 8px 10px;
+                border-radius: 8px;
+                background: rgba(255, 255, 255, 0.68);
+                color: var(--muted);
+                font-size: 0.84rem;
+                font-weight: 800;
+            }
+
+            .pallet-stats {
+                display: grid;
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                gap: 10px;
+                margin-top: 12px;
+                color: var(--muted);
+                font-size: 0.86rem;
+                font-weight: 700;
+            }
+
+            .pallet-stats div {
+                display: grid;
+                gap: 2px;
+                padding: 10px;
+                border-radius: 8px;
+                background: rgba(255, 255, 255, 0.72);
+            }
+
+            .pallet-stats strong {
+                color: var(--text);
+                font-size: 1.04rem;
+                font-weight: 800;
+            }
+
+            .state-box {
+                margin-top: 22px;
+                padding: 24px;
+                text-align: center;
+                box-shadow: none;
+            }
+
+            .state-box h2 {
+                margin-bottom: 8px;
+            }
+
+            .state-box p {
+                margin: 0;
+                color: var(--muted);
+            }
+
+            .hidden {
+                display: none;
+            }
+
+            @media (max-width: 860px) {
+                .hero,
+                .grid {
+                    grid-template-columns: 1fr;
+                }
+
+                .hero-mark {
+                    display: none;
+                }
+
+                .metrics {
+                    grid-template-columns: repeat(2, minmax(0, 1fr));
+                }
+            }
+
+            @media (max-width: 560px) {
+                .page {
+                    width: min(100% - 20px, 1180px);
+                    padding-top: 18px;
+                }
+
+                .hero,
+                .section {
+                    padding: 16px;
+                }
+
+                .metrics {
+                    grid-template-columns: 1fr;
+                }
+
+                .item-row {
+                    grid-template-columns: 1fr;
+                }
+
+                .item-pallet {
+                    width: 100%;
+                }
+
+                .quantity {
+                    justify-items: start;
+                    text-align: left;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <main class="page">
+            <div id="loadingState" class="state-box">
+                <h2>Ładowanie podglądu</h2>
+                <p>Sprawdzamy link do zamówienia.</p>
+            </div>
+
+            <div id="errorState" class="state-box hidden">
+                <h2>Nie można otworzyć podglądu</h2>
+                <p id="errorMessage">Link jest nieprawidłowy albo wygasł.</p>
+            </div>
+
+            <div id="orderView" class="hidden">
+                <section class="hero">
+                    <div>
+                        <p class="eyebrow">Podgląd realizacji zamówienia</p>
+                        <h1 id="orderTitle">Zamówienie</h1>
+                        <div class="hero-meta">
+                            <span class="pill status-pill" id="statusLabel">Status</span>
+                            <span class="pill" id="companyLabel"></span>
+                            <span class="pill" id="dateLabel"></span>
+                        </div>
+                    </div>
+                    <div class="hero-mark"><i data-lucide="package-check"></i></div>
+                </section>
+
+                <section class="metrics" aria-label="Podsumowanie zamówienia">
+                    <div class="metric">
+                        <span class="metric-label">Produkty gotowe</span>
+                        <span class="metric-value" id="readyProducts">0 / 0</span>
+                        <div class="progress"><span id="readyProgress" style="width: 0%"></span></div>
+                    </div>
+                    <div class="metric" id="palletCountMetric">
+                        <span class="metric-label">Palety</span>
+                        <span class="metric-value" id="palletCount">0</span>
+                    </div>
+                    <div class="metric" id="readyPalletCountMetric">
+                        <span class="metric-label">Palety gotowe</span>
+                        <span class="metric-value" id="readyPalletCount">0</span>
+                    </div>
+                    <div class="metric" id="totalWeightMetric">
+                        <span class="metric-label">Waga łączna</span>
+                        <span class="metric-value" id="totalWeight">0 kg</span>
+                    </div>
+                </section>
+
+                <div class="grid" id="orderDetailsGrid">
+                    <section class="section">
+                        <div class="section-header">
+                            <div>
+                                <h2>Pozycje zamówienia</h2>
+                                <p class="section-subtitle">Statusy produkcji i przypisanie do palet.</p>
+                            </div>
+                        </div>
+                        <div id="itemsList" class="items"></div>
+                    </section>
+
+                    <section class="section" id="palletsSection">
+                        <div class="section-header">
+                            <div>
+                                <h2>Palety i waga</h2>
+                                <p class="section-subtitle">Podsumowanie spakowanych jednostek.</p>
+                            </div>
+                        </div>
+                        <div id="palletsList" class="pallets"></div>
+                    </section>
+                </div>
+            </div>
+        </main>
+        <script src="/pages/dzialy/magazyn/contractor-order-view.js"></script>
+    </body>
+</html>

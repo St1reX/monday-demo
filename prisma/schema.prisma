@@ -1,0 +1,1058 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+
+model OrderStore {
+  id      Int  @id @default(autoincrement())
+  tab     String?
+  data    String
+  version Int  @default(0)
+
+  @@map("orders")
+}
+
+model FileInfo {
+  id       Int     @id @default(autoincrement())
+  tab      String?
+  fileName String?
+
+  @@map("fileInfo")
+}
+
+model PalletStore {
+  id      Int  @id @default(autoincrement())
+  tab     String?
+  data    String
+  version Int  @default(0)
+
+  @@map("pallets")
+}
+
+model CuttingPalletStore {
+  id      Int  @id @default(autoincrement())
+  tab     String?
+  data    String
+  version Int  @default(0)
+
+  @@map("cutting_pallets")
+}
+
+model SheetRoll {
+  id                         Int       @id @default(autoincrement())
+  tabKey                     String    @map("tab_key")
+  number                     String
+  receivedDate               String?   @map("received_date")
+  weight                     Float?
+  width                      Float?
+  thickness                  Float?
+  grade                      String?
+  hardness                   Float?
+  status                     String?
+  installDate                String?   @map("install_date")
+  machine                    String?
+  installedAt                DateTime? @map("installed_at")
+  partialInstall             Boolean   @default(false) @map("partial_install")
+  originalWeightBeforePartial Float?   @map("original_weight_before_partial")
+  laserId                    Int?      @map("laser_id")
+  sortOrder                  Int       @default(0) @map("sort_order")
+  payload                    Json?
+  createdAt                  DateTime  @default(now()) @map("created_at")
+  updatedAt                  DateTime  @default(now()) @updatedAt @map("updated_at")
+  laser                      Laser?    @relation(fields: [laserId], references: [id], onDelete: SetNull)
+
+  @@index([tabKey, sortOrder])
+  @@index([laserId])
+  @@index([number])
+  @@map("sheet_rolls")
+}
+
+model OrdersListStore {
+  id      Int  @id @default(autoincrement())
+  data    String
+  version Int  @default(0)
+
+  @@map("orders_list")
+}
+
+model ArchiveOrdersStore {
+  id      Int  @id @default(autoincrement())
+  data    String
+  version Int  @default(0)
+
+  @@map("archive_orders")
+}
+
+model BrakiArchiveOrdersStore {
+  id      Int  @id @default(autoincrement())
+  data    String
+  version Int  @default(0)
+
+  @@map("braki_archive_orders")
+}
+
+model TaskStore {
+  id   Int  @id @default(autoincrement())
+  data String
+
+  @@map("tasks")
+}
+
+model BrakiShortage {
+  id           Int        @id @default(autoincrement())
+  departmentId Int        @map("department_id")
+  productId    Int?       @map("product_id")
+  laserId      Int?       @map("laser_id")
+  sourceWarehouseOrderId Int? @map("source_warehouse_order_id")
+  sourceWarehouseOrderItemId Int? @unique @map("source_warehouse_order_item_id")
+  shortageId   String?    @unique
+  productName  String?    @map("product_name")
+  skuCode      String?    @map("sku_code")
+  dimension    String?
+  quantity     Int
+  reason       String?
+  imagePath    String?    @map("image_path")
+  source       String?
+  orderId      String?
+  timestamp    String?
+  createdBy    String?    @map("created_by")
+  createdByNick String?   @map("created_by_nick")
+  statusId     Int        @map("status_id")
+  isArchived   Boolean    @default(false) @map("is_archived")
+  cutAt        DateTime?  @map("cut_at")
+  finishedAt   DateTime?  @map("finished_at")
+  archivedAt   DateTime?  @map("archived_at")
+  updatedAt    DateTime   @default(now()) @updatedAt @map("updated_at")
+  department   Department @relation(fields: [departmentId], references: [id])
+  product      Product?   @relation(fields: [productId], references: [id], onDelete: SetNull)
+  laser        Laser?     @relation(fields: [laserId], references: [id], onDelete: SetNull)
+  sourceWarehouseOrder WarehouseOrder? @relation("BrakiShortageSourceWarehouseOrder", fields: [sourceWarehouseOrderId], references: [id], onDelete: SetNull)
+  sourceWarehouseOrderItem WarehouseOrderItem? @relation("BrakiShortageSourceWarehouseOrderItem", fields: [sourceWarehouseOrderItemId], references: [id], onDelete: SetNull)
+  workflowStatus WorkflowStatus @relation("BrakiShortageWorkflowStatus", fields: [statusId], references: [id])
+
+  @@index([cutAt])
+  @@index([finishedAt])
+  @@index([departmentId, isArchived])
+  @@index([productId])
+  @@index([laserId])
+  @@index([sourceWarehouseOrderId])
+  @@index([statusId])
+  @@index([updatedAt])
+  @@map("braki_shortages")
+}
+
+model Laser {
+  id             Int             @id @default(autoincrement())
+  name           String          @unique
+  description    String?
+  active         Boolean         @default(true)
+  sortOrder      Int             @default(0) @map("sort_order")
+  createdAt      DateTime        @default(now()) @map("created_at")
+  updatedAt      DateTime        @default(now()) @updatedAt @map("updated_at")
+  orderItems     OrderItem[]
+  brakiShortages BrakiShortage[]
+  sheetRolls     SheetRoll[]
+
+  @@map("lasers")
+}
+
+model AppUser {
+  id               Int                    @id @default(autoincrement())
+  username         String                 @unique
+  passwordHash     String                 @map("password_hash")
+  department       String?
+  avatar           String?
+  createdAt        DateTime               @default(now()) @map("created_at")
+  settings         AppUserSetting[]
+  rememberMeTokens RememberMeToken[]
+  announcements    Announcement[]         @relation("AnnouncementAuthor")
+  announcementReads AnnouncementRead[]
+  announcementComments AnnouncementComment[]
+  announcementReactions AnnouncementReaction[]
+  assignedProducts Product[]              @relation("ProductAssignee")
+  finishedOrderItems OrderItem[]          @relation("OrderItemFinishedBy")
+  projectCategories ProjectCategory[]
+  createdTasks     ProjectTask[]          @relation("ProjectTaskCreator")
+  projectAssignees ProjectAssignee[]      @relation("ProjectAssigneeUser")
+  projectAssignedBy ProjectAssignee[]     @relation("ProjectAssigneeAssignedBy")
+  projectComments  ProjectComment[]
+  projectActivity  ProjectActivityLog[]
+  projectTaskReads ProjectTaskRead[]
+  createdTickets   Ticket[]               @relation("TicketCreator")
+  ticketMessages   TicketMessage[]
+  sentPrivateChatMessages ChatPrivateMessage[] @relation("PrivateChatMessageSender")
+  receivedPrivateChatMessages ChatPrivateMessage[] @relation("PrivateChatMessageRecipient")
+  privateChatMessageReads ChatPrivateMessageRead[]
+  orderChatMessages ChatOrderMessage[] @relation("OrderChatMessageAuthor")
+  deletedOrderChatMessages ChatOrderMessage[] @relation("OrderChatMessageDeletedBy")
+  orderChatMessageReads ChatOrderMessageRead[]
+  createdChatGroups ChatGroup[] @relation("ChatGroupCreator")
+  chatGroupMemberships ChatGroupMember[]
+  chatGroupMessages ChatGroupMessage[] @relation("ChatGroupMessageAuthor")
+  chatGroupMessageReads ChatGroupMessageRead[]
+  ticketAssignees  TicketAssignee[]       @relation("TicketAssigneeUser")
+  ticketAssignedBy TicketAssignee[]       @relation("TicketAssigneeAssignedBy")
+  departmentAccesses UserDepartmentAccess[]
+  moduleAccesses   UserModuleAccess[]
+  warehousePackingSessions WarehouseOrderPackingSession[] @relation("WarehousePackingSessionUser")
+  palletAssignments PalletOrderAssignment[] @relation("PalletOrderAssignmentAssigner")
+  ownedPallets     Pallet[]                 @relation("PalletOwner")
+  pickedUpPallets  Pallet[]                 @relation("PalletPickedUpBy")
+  deliveredPallets Pallet[]                 @relation("PalletDeliveredBy")
+
+  @@map("app_users")
+}
+
+model AppModule {
+  id          Int                @id @default(autoincrement())
+  slug        String             @unique
+  name        String
+  description String?
+  active      Boolean            @default(true)
+  sortOrder   Int                @default(0) @map("sort_order")
+  createdAt   DateTime           @default(now()) @map("created_at")
+  updatedAt   DateTime           @default(now()) @updatedAt @map("updated_at")
+  userAccesses UserModuleAccess[]
+
+  @@map("app_modules")
+}
+
+model UserDepartmentAccess {
+  userId       Int        @map("user_id")
+  departmentId Int        @map("department_id")
+  accessLevel  String     @default("read") @map("access_level")
+  createdAt    DateTime   @default(now()) @map("created_at")
+  updatedAt    DateTime   @default(now()) @updatedAt @map("updated_at")
+  user         AppUser    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  department   Department @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+
+  @@id([userId, departmentId])
+  @@index([departmentId])
+  @@map("user_department_access")
+}
+
+model UserModuleAccess {
+  userId       Int         @map("user_id")
+  moduleId     Int         @map("module_id")
+  departmentId Int?        @map("department_id")
+  scopeKey     String      @default("global") @map("scope_key")
+  accessLevel  String      @default("read") @map("access_level")
+  createdAt    DateTime    @default(now()) @map("created_at")
+  updatedAt    DateTime    @default(now()) @updatedAt @map("updated_at")
+  user         AppUser     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  module       AppModule   @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  department   Department? @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+
+  @@id([userId, moduleId, scopeKey])
+  @@index([moduleId])
+  @@index([departmentId])
+  @@map("user_module_access")
+}
+
+model AppUserSetting {
+  id           Int     @id @default(autoincrement())
+  userId       Int     @map("user_id")
+  settingKey   String  @map("setting_key")
+  settingValue String? @map("setting_value")
+  user         AppUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, settingKey])
+  @@map("app_user_settings")
+}
+
+model SystemSetting {
+  settingKey   String   @id @map("setting_key")
+  settingValue String?  @map("setting_value")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@map("system_settings")
+}
+
+model RememberMeToken {
+  id         Int       @id @default(autoincrement())
+  userId     Int       @map("user_id")
+  token      String    @unique
+  deviceInfo String?   @map("device_info")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  expiresAt  DateTime? @map("expires_at")
+  user       AppUser   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("remember_me_tokens")
+}
+
+model Announcement {
+  id        Int                    @id @default(autoincrement())
+  title     String
+  content   String
+  target    String?                @default("all")
+  createdBy Int?                   @map("created_by")
+  createdAt DateTime               @default(now()) @map("created_at")
+  author    AppUser?               @relation("AnnouncementAuthor", fields: [createdBy], references: [id], onDelete: SetNull)
+  reads     AnnouncementRead[]
+  comments  AnnouncementComment[]
+  reactions AnnouncementReaction[]
+
+  @@map("announcements")
+}
+
+model AnnouncementRead {
+  announcementId Int          @map("announcement_id")
+  userId         Int          @map("user_id")
+  readAt         DateTime     @default(now()) @map("read_at")
+  announcement   Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  user           AppUser      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([announcementId, userId])
+  @@map("announcement_reads")
+}
+
+model AnnouncementComment {
+  id              Int                   @id @default(autoincrement())
+  announcementId  Int                   @map("announcement_id")
+  userId          Int                   @map("user_id")
+  parentCommentId Int?                  @map("parent_comment_id")
+  comment         String
+  createdAt       DateTime              @default(now()) @map("created_at")
+  announcement    Announcement          @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  user            AppUser               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parentComment   AnnouncementComment?  @relation("AnnouncementCommentThread", fields: [parentCommentId], references: [id], onDelete: Cascade)
+  replies         AnnouncementComment[] @relation("AnnouncementCommentThread")
+
+  @@map("announcement_comments")
+}
+
+model AnnouncementReaction {
+  announcementId Int          @map("announcement_id")
+  userId         Int          @map("user_id")
+  reaction       String
+  createdAt      DateTime     @default(now()) @map("created_at")
+  announcement   Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  user           AppUser      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([announcementId, userId])
+  @@map("announcement_reactions")
+}
+
+model AccountingEntry {
+  id        Int     @id @default(autoincrement())
+  date      String?
+  type      String?
+  amount    Float?
+  fromWho   String? @map("from_who")
+  forWhat   String? @map("for_what")
+  document  String?
+  createdAt String? @map("created_at")
+
+  @@map("accounting")
+}
+
+model OrderNotification {
+  id         Int      @id @default(autoincrement())
+  department String
+  orderId    String   @map("order_id")
+  orderType  String   @map("order_type")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@unique([department, orderId, orderType])
+  @@map("order_notifications")
+}
+
+model Department {
+  id           Int           @id @default(autoincrement())
+  slug         String        @unique
+  name         String
+  shortcut     String?
+  active       Int           @default(1)
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @default(now()) @updatedAt @map("updated_at")
+  printClients PrintClient[]
+  printJobs    PrintJob[]
+  products     Product[]
+  orders        Order[]
+  brakiShortages BrakiShortage[]
+  ownedPallets  Pallet[]
+  cuttingPallets CuttingPallet[]
+  productionScheduleEntries ProductionScheduleEntry[]
+  userAccesses UserDepartmentAccess[]
+  userModuleAccesses UserModuleAccess[]
+  workflowStatuses WorkflowStatus[]
+
+  @@map("departments")
+}
+
+model WorkflowStatus {
+  id          Int       @id @default(autoincrement())
+  scope       String
+  code        String
+  label       String
+  color       String?
+  icon        String?
+  sortOrder   Int       @default(0) @map("sort_order")
+  isDefault   Boolean   @default(false) @map("is_default")
+  isTerminal  Boolean   @default(false) @map("is_terminal")
+  active      Boolean   @default(true)
+  departmentId Int?     @map("department_id")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at")
+  department  Department? @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  orderItems   OrderItem[] @relation("OrderItemWorkflowStatus")
+  laserOrderItems OrderItem[] @relation("OrderItemLaserWorkflowStatus")
+  departmentOrders Order[] @relation("DepartmentOrderWorkflowStatus")
+  brakiShortages BrakiShortage[] @relation("BrakiShortageWorkflowStatus")
+  printJobs PrintJob[] @relation("PrintJobWorkflowStatus")
+  warehouseOrders WarehouseOrder[] @relation("WarehouseOrderWorkflowStatus")
+  warehouseOrderItems WarehouseOrderItem[] @relation("WarehouseOrderItemWorkflowStatus")
+  warehouseOrderPackages WarehouseOrderPackage[] @relation("WarehouseOrderPackageWorkflowStatus")
+  pallets Pallet[] @relation("PalletWorkflowStatus")
+
+  @@index([scope, active, sortOrder])
+  @@index([departmentId])
+  @@map("workflow_statuses")
+}
+
+model OrderContractor {
+  id             Int        @id @default(autoincrement())
+  name           String
+  photo          String?
+  street         String?
+  buildingNumber String?     @map("building_number")
+  city           String?
+  postalCode     String?     @map("postal_code")
+  country        String      @default("PL")
+  active         Boolean     @default(true)
+  sortOrder      Int         @default(0) @map("sort_order")
+  createdAt      DateTime    @default(now()) @map("created_at")
+  updatedAt      DateTime    @default(now()) @updatedAt @map("updated_at")
+  orders         Order[]
+
+  @@unique([name])
+  @@index([active, sortOrder], map: "idx_order_contractors_active_sort")
+  @@map("order_contractors")
+}
+
+model PrintClient {
+  id            Int        @id @default(autoincrement())
+  departmentId  Int        @map("department_id")
+  name          String
+  apiKey        String     @unique @map("api_key")
+  active        Int        @default(1)
+  createdAt     DateTime   @default(now()) @map("created_at")
+  updatedAt     DateTime   @default(now()) @updatedAt @map("updated_at")
+  department    Department @relation(fields: [departmentId], references: [id])
+  createdJobs   PrintJob[] @relation("PrintJobCreatorClient")
+  claimedJobs   PrintJob[] @relation("PrintJobClaimedClient")
+
+  @@map("print_clients")
+}
+
+model PrintJob {
+  id                Int             @id @default(autoincrement())
+  departmentId      Int?            @map("department_id")
+  printClientId     Int?            @map("print_client_id")
+  claimedByClientId Int?            @map("claimed_by_client_id")
+  skuCode           String?         @map("sku_code")
+  productName       String?         @map("product_name")
+  filePath          String?         @map("file_path")
+  quantity          Int?
+  isColor           Int             @default(0) @map("is_color")
+  printSize         String          @default("medium") @map("print_size")
+  statusId          Int             @map("status_id")
+  payload           String?         @map("payload_json")
+  claimedAt         DateTime?       @map("claimed_at")
+  completedAt       DateTime?       @map("completed_at")
+  createdAt         DateTime        @default(now()) @map("created_at")
+  updatedAt         DateTime        @default(now()) @updatedAt @map("updated_at")
+
+  department        Department?     @relation(fields: [departmentId], references: [id])
+  printClient       PrintClient?    @relation("PrintJobCreatorClient", fields: [printClientId], references: [id])
+  claimedByClient   PrintClient?    @relation("PrintJobClaimedClient", fields: [claimedByClientId], references: [id])
+  workflowStatus    WorkflowStatus  @relation("PrintJobWorkflowStatus", fields: [statusId], references: [id])
+
+  @@index([claimedByClientId, statusId, createdAt], map: "idx_print_jobs_client_status")
+  @@index([departmentId, statusId, createdAt], map: "idx_print_jobs_department_status")
+  @@map("print_jobs")
+}
+
+model ProjectCategory {
+  id        String        @id
+  name      String
+  icon      String?       @default("folder")
+  userId    Int?          @map("user_id")
+  createdAt DateTime      @default(now()) @map("created_at")
+  user      AppUser?      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tasks     ProjectTask[]
+
+  @@map("projects_categories")
+}
+
+model ProjectTask {
+  id          String               @id
+  title       String
+  description String?
+  categoryId  String?              @map("category_id")
+  status      String?              @default("todo")
+  priority    String?              @default("medium")
+  isTicket    Int                  @default(0) @map("is_ticket")
+  createdBy   Int                  @map("created_by")
+  createdAt   DateTime             @default(now()) @map("created_at")
+  updatedAt   DateTime             @default(now()) @updatedAt @map("updated_at")
+  creator     AppUser              @relation("ProjectTaskCreator", fields: [createdBy], references: [id], onDelete: Cascade)
+  category    ProjectCategory?     @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  assignees   ProjectAssignee[]
+  comments    ProjectComment[]
+  activity    ProjectActivityLog[]
+  reads       ProjectTaskRead[]
+
+  @@map("projects_tasks")
+}
+
+model ProjectAssignee {
+  taskId     String      @map("task_id")
+  userId     Int         @map("user_id")
+  assignedBy Int?        @map("assigned_by")
+  assignedAt DateTime    @default(now()) @map("assigned_at")
+  task       ProjectTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  user       AppUser     @relation("ProjectAssigneeUser", fields: [userId], references: [id], onDelete: Cascade)
+  assigner   AppUser?    @relation("ProjectAssigneeAssignedBy", fields: [assignedBy], references: [id], onDelete: SetNull)
+
+  @@id([taskId, userId])
+  @@map("projects_assignees")
+}
+
+model ProjectComment {
+  id        Int         @id @default(autoincrement())
+  taskId    String      @map("task_id")
+  userId    Int         @map("user_id")
+  comment   String
+  image     String?
+  createdAt DateTime    @default(now()) @map("created_at")
+  task      ProjectTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  user      AppUser     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("projects_comments")
+}
+
+model ProjectActivityLog {
+  id        Int         @id @default(autoincrement())
+  taskId    String      @map("task_id")
+  userId    Int         @map("user_id")
+  action    String
+  details   String?
+  createdAt DateTime    @default(now()) @map("created_at")
+  task      ProjectTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  user      AppUser     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("projects_activity_log")
+}
+
+model ProjectTaskRead {
+  taskId     String      @map("task_id")
+  userId     Int         @map("user_id")
+  lastReadAt DateTime    @default(now()) @map("last_read_at")
+  task       ProjectTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  user       AppUser     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([taskId, userId])
+  @@map("projects_task_reads")
+}
+
+model Ticket {
+  id          String           @id
+  title       String
+  department  String           @default("Inne")
+  status      String           @default("Nowe")
+  createdBy   Int              @map("created_by")
+  createdAt   DateTime         @default(now()) @map("created_at")
+  updatedAt   DateTime         @default(now()) @updatedAt @map("updated_at")
+  closedAt    DateTime?        @map("closed_at")
+  creator     AppUser          @relation("TicketCreator", fields: [createdBy], references: [id], onDelete: Cascade)
+  messages    TicketMessage[]
+  assignees   TicketAssignee[]
+
+  @@index([status, createdAt])
+  @@index([department, status])
+  @@map("tickets")
+}
+
+model TicketMessage {
+  id        Int      @id @default(autoincrement())
+  ticketId  String   @map("ticket_id")
+  userId    Int      @map("user_id")
+  text      String
+  isAdmin   Boolean  @default(false) @map("is_admin")
+  createdAt DateTime @default(now()) @map("created_at")
+  ticket    Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  user      AppUser  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([ticketId, createdAt])
+  @@map("ticket_messages")
+}
+
+model TicketAssignee {
+  ticketId   String   @map("ticket_id")
+  userId     Int      @map("user_id")
+  assignedBy Int?     @map("assigned_by")
+  assignedAt DateTime @default(now()) @map("assigned_at")
+  ticket     Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  user       AppUser  @relation("TicketAssigneeUser", fields: [userId], references: [id], onDelete: Cascade)
+  assigner   AppUser? @relation("TicketAssigneeAssignedBy", fields: [assignedBy], references: [id], onDelete: SetNull)
+
+  @@id([ticketId, userId])
+  @@map("ticket_assignees")
+}
+
+model ChatPrivateMessage {
+  id          Int      @id @default(autoincrement())
+  senderId    Int      @map("sender_user_id")
+  recipientId Int      @map("recipient_user_id")
+  text        String   @default("")
+  attachments Json?
+  metadata    Json?
+  createdAt   DateTime @default(now()) @map("created_at")
+  sender      AppUser  @relation("PrivateChatMessageSender", fields: [senderId], references: [id], onDelete: Cascade)
+  recipient   AppUser  @relation("PrivateChatMessageRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  reads       ChatPrivateMessageRead[]
+
+  @@index([senderId, recipientId, createdAt])
+  @@index([recipientId, senderId, createdAt])
+  @@map("chat_private_messages")
+}
+
+model ChatPrivateMessageRead {
+  messageId Int      @map("message_id")
+  userId    Int      @map("user_id")
+  readAt    DateTime @default(now()) @map("read_at")
+  message   ChatPrivateMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user      AppUser  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([messageId, userId])
+  @@index([userId, readAt])
+  @@map("chat_private_message_reads")
+}
+
+model ChatOrderMessage {
+  id          Int      @id @default(autoincrement())
+  orderId     String   @map("order_id")
+  userId      Int      @map("user_id")
+  text        String   @default("")
+  attachments Json?
+  metadata    Json?
+  createdAt   DateTime @default(now()) @map("created_at")
+  deletedAt   DateTime? @map("deleted_at")
+  deletedById Int?     @map("deleted_by_id")
+  user        AppUser  @relation("OrderChatMessageAuthor", fields: [userId], references: [id], onDelete: Cascade)
+  deletedBy   AppUser? @relation("OrderChatMessageDeletedBy", fields: [deletedById], references: [id], onDelete: SetNull)
+  reads       ChatOrderMessageRead[]
+
+  @@index([orderId, createdAt])
+  @@index([userId, createdAt])
+  @@index([deletedById])
+  @@map("chat_order_messages")
+}
+
+model ChatOrderMessageRead {
+  messageId Int      @map("message_id")
+  userId    Int      @map("user_id")
+  readAt    DateTime @default(now()) @map("read_at")
+  message   ChatOrderMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user      AppUser  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([messageId, userId])
+  @@index([userId, readAt])
+  @@map("chat_order_message_reads")
+}
+
+model ChatGroup {
+  id          String   @id
+  name        String
+  createdById Int?     @map("created_by_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at")
+  createdBy   AppUser? @relation("ChatGroupCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  members     ChatGroupMember[]
+  messages    ChatGroupMessage[]
+
+  @@index([createdById])
+  @@map("chat_groups")
+}
+
+model ChatGroupMember {
+  groupId String    @map("group_id")
+  userId  Int       @map("user_id")
+  addedAt DateTime  @default(now()) @map("added_at")
+  group   ChatGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  user    AppUser   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([groupId, userId])
+  @@index([userId])
+  @@map("chat_group_members")
+}
+
+model ChatGroupMessage {
+  id          Int      @id @default(autoincrement())
+  groupId     String   @map("group_id")
+  userId      Int      @map("user_id")
+  text        String   @default("")
+  attachments Json?
+  metadata    Json?
+  createdAt   DateTime @default(now()) @map("created_at")
+  group       ChatGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  user        AppUser  @relation("ChatGroupMessageAuthor", fields: [userId], references: [id], onDelete: Cascade)
+  reads       ChatGroupMessageRead[]
+
+  @@index([groupId, createdAt])
+  @@index([userId, createdAt])
+  @@map("chat_group_messages")
+}
+
+model ChatGroupMessageRead {
+  messageId Int      @map("message_id")
+  userId    Int      @map("user_id")
+  readAt    DateTime @default(now()) @map("read_at")
+  message   ChatGroupMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user      AppUser  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([messageId, userId])
+  @@index([userId, readAt])
+  @@map("chat_group_message_reads")
+}
+
+model Product {
+  id              Int         @id @default(autoincrement())
+  departmentId    Int         @map("department_id")
+  skuCode         String      @unique @map("sku_code")
+  model           String
+  dimension       String?
+  warehousePosition String?     @map("warehouse_position")
+  imagePath       String?     @map("image_path")
+  weightKg        Float?      @map("weight_kg")
+  assignedToId     Int?        @map("assigned_to_id")
+  isSs            Boolean     @default(false) @map("is_ss")
+  manufacturing   Json?
+  sourceDetails   Json?       @map("source_details")
+  createdAt       DateTime    @default(now()) @map("created_at")
+  updatedAt       DateTime    @default(now()) @updatedAt @map("updated_at")
+  department      Department  @relation(fields: [departmentId], references: [id])
+  assignedTo      AppUser?    @relation("ProductAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  orderItems      OrderItem[]
+  warehouseOrderItems WarehouseOrderItem[]
+  brakiShortages  BrakiShortage[]
+  stats           ProductStats?
+
+  @@index([assignedToId])
+  @@map("products")
+}
+
+model ProductStats {
+  id                   Int      @id @default(autoincrement())
+  productId            Int      @unique @map("product_id")
+  totalFromShortages   Int      @default(0) @map("total_from_shortages")
+  totalFromWholesale   Int      @default(0) @map("total_from_wholesale")
+  createdAt            DateTime @default(now()) @map("created_at")
+  updatedAt            DateTime @default(now()) @updatedAt @map("updated_at")
+  product              Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([totalFromShortages])
+  @@index([totalFromWholesale])
+  @@map("product_stats")
+}
+
+model Order {
+  id           Int           @id @default(autoincrement())
+  /// LEGACY DEBT: temporary pointer to old JSON/tab storage until services are fully relational.
+  legacyTab    String?       @map("legacy_tab")
+  legacyId     String?       @map("legacy_id")
+  departmentId Int           @map("department_id")
+  contractorId Int?          @map("contractor_id")
+  sourceWarehouseOrderId Int? @map("source_warehouse_order_id")
+  statusId     Int?          @map("status_id")
+  type         String        @default("standard")
+  name         String?
+  company      String?
+  isArchived   Boolean       @default(false) @map("is_archived")
+  dateFrom     DateTime?     @map("date_from")
+  dateTo       DateTime?     @map("date_to")
+  notes        String?       @map("notes")
+  createdBy    String?       @map("created_by")
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @default(now()) @updatedAt @map("updated_at")
+  department   Department    @relation(fields: [departmentId], references: [id])
+  contractor   OrderContractor? @relation(fields: [contractorId], references: [id], onDelete: SetNull)
+  sourceWarehouseOrder WarehouseOrder? @relation(fields: [sourceWarehouseOrderId], references: [id], onDelete: SetNull)
+  workflowStatus WorkflowStatus? @relation("DepartmentOrderWorkflowStatus", fields: [statusId], references: [id], onDelete: SetNull)
+  items        OrderItem[]
+  palletAssignments PalletOrderAssignment[]
+  cuttingPallets CuttingPallet[]
+
+  @@unique([legacyTab, legacyId, type])
+  @@index([departmentId, type])
+  @@index([contractorId])
+  @@index([sourceWarehouseOrderId])
+  @@index([statusId])
+  @@map("orders_rel")
+}
+
+model OrderItem {
+  id          Int          @id @default(autoincrement())
+  orderId     Int          @map("order_id")
+  productId   Int          @map("product_id")
+  palletId    Int?         @map("pallet_id")
+  laserId     Int?         @map("laser_id")
+  laserStatusId Int        @map("laser_status_id")
+  sourceWarehouseOrderItemId Int? @unique @map("source_warehouse_order_item_id")
+  statusId    Int?         @map("status_id")
+  quantity    Int          @default(0)
+  sortOrder   Int?         @map("sort_order")
+  cutAt       DateTime?    @map("cut_at")
+  finishedAt DateTime?    @map("finished_at")
+  finishedById Int?        @map("finished_by_id")
+  createdAt   DateTime     @default(now()) @map("created_at")
+  updatedAt   DateTime     @default(now()) @updatedAt @map("updated_at")
+  order       Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product     Product      @relation(fields: [productId], references: [id])
+  pallet      Pallet?     @relation(fields: [palletId], references: [id], onDelete: SetNull)
+  laser       Laser?       @relation(fields: [laserId], references: [id], onDelete: SetNull)
+  sourceWarehouseOrderItem WarehouseOrderItem? @relation(fields: [sourceWarehouseOrderItemId], references: [id], onDelete: SetNull)
+  workflowStatus WorkflowStatus? @relation("OrderItemWorkflowStatus", fields: [statusId], references: [id], onDelete: SetNull)
+  laserWorkflowStatus WorkflowStatus @relation("OrderItemLaserWorkflowStatus", fields: [laserStatusId], references: [id])
+  finishedBy  AppUser?     @relation("OrderItemFinishedBy", fields: [finishedById], references: [id], onDelete: SetNull)
+  cuttingPalletItems CuttingPalletItem[]
+
+  @@index([cutAt])
+  @@index([finishedAt])
+  @@index([finishedById])
+  @@index([orderId])
+  @@index([productId])
+  @@index([palletId])
+  @@index([laserId])
+  @@index([laserStatusId])
+  @@index([statusId])
+  @@map("order_items")
+}
+
+model WarehouseOrder {
+  id               Int                  @id @default(autoincrement())
+  orderNumber      String               @unique @map("order_number")
+  publicShareToken String               @unique @default(uuid()) @map("public_share_token")
+  company          String?
+  orderType        String               @default("BULK") @map("order_type")
+  statusId         Int                  @map("status_id")
+  distributedAt    DateTime?            @map("distributed_at")
+  packingStartedAt DateTime?            @map("packing_started_at")
+  readyAt          DateTime?            @map("ready_at")
+  archivedAt       DateTime?            @map("archived_at")
+  dateTo           DateTime?            @map("date_to")
+  noPallets        Boolean              @default(false) @map("no_pallets")
+  invertedPacking  Boolean              @default(false) @map("inverted_packing")
+  createdBy        String?              @map("created_by")
+  createdAt        DateTime             @default(now()) @map("created_at")
+  updatedAt        DateTime             @default(now()) @updatedAt @map("updated_at")
+  workflowStatus   WorkflowStatus       @relation("WarehouseOrderWorkflowStatus", fields: [statusId], references: [id])
+  items            WarehouseOrderItem[]
+  departmentOrders Order[]
+  pallets          Pallet[]
+  packages         WarehouseOrderPackage[]
+  packingSessions  WarehouseOrderPackingSession[] @relation("WarehousePackingSessionOrder")
+  brakiShortages   BrakiShortage[] @relation("BrakiShortageSourceWarehouseOrder")
+
+  @@index([statusId, createdAt])
+  @@index([orderType, statusId])
+  @@index([distributedAt])
+  @@map("warehouse_orders")
+}
+
+model WarehouseOrderPackingSession {
+  id               Int            @id @default(autoincrement())
+  warehouseOrderId Int            @map("warehouse_order_id")
+  userId           Int            @map("user_id")
+  startedAt        DateTime       @default(now()) @map("started_at")
+  endedAt          DateTime?      @map("ended_at")
+  warehouseOrder   WarehouseOrder @relation("WarehousePackingSessionOrder", fields: [warehouseOrderId], references: [id], onDelete: Cascade)
+  user             AppUser        @relation("WarehousePackingSessionUser", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([warehouseOrderId, userId])
+  @@index([userId])
+  @@index([startedAt])
+  @@index([endedAt])
+  @@map("warehouse_order_packing_sessions")
+}
+
+model WarehouseOrderItem {
+  id                   Int                      @id @default(autoincrement())
+  warehouseOrderId     Int                      @map("warehouse_order_id")
+  productId            Int                      @map("product_id")
+  palletId             Int?                     @map("pallet_id")
+  packageId            Int?                     @map("package_id")
+  statusId             Int                      @map("status_id")
+  errorReason          String?                  @map("error_reason")
+  quantity             Int                      @default(0)
+  sortOrder            Int?                     @map("sort_order")
+  createdAt            DateTime                 @default(now()) @map("created_at")
+  updatedAt            DateTime                 @default(now()) @updatedAt @map("updated_at")
+  warehouseOrder       WarehouseOrder           @relation(fields: [warehouseOrderId], references: [id], onDelete: Cascade)
+  product              Product                  @relation(fields: [productId], references: [id])
+  pallet               Pallet?                  @relation(fields: [palletId], references: [id], onDelete: SetNull)
+  package              WarehouseOrderPackage?   @relation(fields: [packageId], references: [id], onDelete: SetNull)
+  workflowStatus       WorkflowStatus           @relation("WarehouseOrderItemWorkflowStatus", fields: [statusId], references: [id])
+  departmentOrderItems OrderItem[]
+  brakiShortages       BrakiShortage[] @relation("BrakiShortageSourceWarehouseOrderItem")
+
+  @@index([warehouseOrderId])
+  @@index([productId])
+  @@index([palletId])
+  @@index([packageId])
+  @@index([statusId])
+  @@map("warehouse_order_items")
+}
+
+model WarehouseOrderPackage {
+  id                 Int       @id @default(autoincrement())
+  warehouseOrderId   Int       @map("warehouse_order_id")
+  statusId           Int       @map("status_id")
+  name               String
+  weightKg           Float?    @map("weight_kg")
+  glsParcelId        String?   @map("gls_parcel_id")
+  glsParcelNumber    String?   @map("gls_parcel_number")
+  glsLabelPath       String?   @map("gls_label_path")
+  glsLabelCreatedAt  DateTime? @map("gls_label_created_at")
+  glsMetadata        Json?     @map("gls_metadata")
+  printJobId         Int?      @map("print_job_id")
+  printedAt          DateTime? @map("printed_at")
+  sortOrder          Int?      @map("sort_order")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @default(now()) @updatedAt @map("updated_at")
+  warehouseOrder     WarehouseOrder @relation(fields: [warehouseOrderId], references: [id], onDelete: Cascade)
+  workflowStatus     WorkflowStatus @relation("WarehouseOrderPackageWorkflowStatus", fields: [statusId], references: [id])
+  items              WarehouseOrderItem[]
+
+  @@unique([warehouseOrderId, name])
+  @@index([warehouseOrderId])
+  @@index([statusId])
+  @@index([printJobId])
+  @@map("warehouse_order_packages")
+}
+
+model Pallet {
+  id                Int         @id @default(autoincrement())
+  warehouseOrderId  Int?        @map("warehouse_order_id")
+  ownerDepartmentId Int?        @map("owner_department_id")
+  ownerUserId       Int?        @map("owner_user_id")
+  pickedUpById      Int?        @map("picked_up_by_id")
+  deliveredById     Int?        @map("delivered_by_id")
+  statusId          Int         @map("status_id")
+  name              String
+  type              String?
+  weight            Float?
+  extraWeight       Float?      @map("extra_weight")
+  manualWeightKg    Float?      @map("manual_weight_kg")
+  ready             Boolean     @default(false)
+  readyForTransportAt DateTime? @map("ready_for_transport_at")
+  pickedUpAt        DateTime?   @map("picked_up_at")
+  deliveredAt       DateTime?   @map("delivered_at")
+  finishedAt        DateTime?   @map("finished_at")
+  metadata          Json?
+  sortOrder         Int?        @map("sort_order")
+  warehouseOrder    WarehouseOrder? @relation(fields: [warehouseOrderId], references: [id], onDelete: Cascade)
+  ownerDepartment   Department? @relation(fields: [ownerDepartmentId], references: [id], onDelete: SetNull)
+  ownerUser         AppUser?    @relation("PalletOwner", fields: [ownerUserId], references: [id], onDelete: SetNull)
+  pickedUpBy        AppUser?    @relation("PalletPickedUpBy", fields: [pickedUpById], references: [id], onDelete: SetNull)
+  deliveredBy       AppUser?    @relation("PalletDeliveredBy", fields: [deliveredById], references: [id], onDelete: SetNull)
+  workflowStatus    WorkflowStatus @relation("PalletWorkflowStatus", fields: [statusId], references: [id])
+  assignments       PalletOrderAssignment[]
+  items             OrderItem[]
+  warehouseItems    WarehouseOrderItem[]
+
+  @@index([warehouseOrderId])
+  @@index([ownerDepartmentId])
+  @@index([ownerUserId])
+  @@index([pickedUpById])
+  @@index([deliveredById])
+  @@index([statusId])
+  @@index([warehouseOrderId, ownerDepartmentId, name])
+  @@map("order_pallets")
+}
+
+model PalletOrderAssignment {
+  palletId     Int      @map("pallet_id")
+  orderId      Int      @map("order_id")
+  assignedById Int?     @map("assigned_by_id")
+  assignedAt   DateTime @default(now()) @map("assigned_at")
+  pallet       Pallet   @relation(fields: [palletId], references: [id], onDelete: Cascade)
+  order        Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  assignedBy   AppUser? @relation("PalletOrderAssignmentAssigner", fields: [assignedById], references: [id], onDelete: SetNull)
+
+  @@id([palletId, orderId])
+  @@index([orderId])
+  @@index([assignedById])
+  @@map("pallet_order_assignments")
+}
+
+model CuttingPallet {
+  id           Int                 @id @default(autoincrement())
+  legacyId     String?             @map("legacy_id")
+  legacyTab    String              @map("legacy_tab")
+  orderId      Int?                @map("order_id")
+  departmentId Int                 @map("department_id")
+  name         String
+  person       String?
+  sortOrder    Int?                @map("sort_order")
+  metadata     Json?
+  createdAt    DateTime            @default(now()) @map("created_at")
+  updatedAt    DateTime            @default(now()) @updatedAt @map("updated_at")
+  order        Order?              @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  department   Department          @relation(fields: [departmentId], references: [id])
+  items        CuttingPalletItem[]
+
+  @@unique([legacyTab, name])
+  @@index([orderId])
+  @@index([departmentId])
+  @@map("cutting_pallets_rel")
+}
+
+model CuttingPalletItem {
+  id              Int           @id @default(autoincrement())
+  cuttingPalletId Int           @map("cutting_pallet_id")
+  orderItemId     Int?          @map("order_item_id")
+  legacyItemId    String?       @map("legacy_item_id")
+  sourceIndex     Int?          @map("source_index")
+  previousStatus  String?       @map("previous_status")
+  payload         Json?
+  sortOrder       Int?          @map("sort_order")
+  createdAt       DateTime      @default(now()) @map("created_at")
+  updatedAt       DateTime      @default(now()) @updatedAt @map("updated_at")
+  cuttingPallet   CuttingPallet @relation(fields: [cuttingPalletId], references: [id], onDelete: Cascade)
+  orderItem       OrderItem?    @relation(fields: [orderItemId], references: [id], onDelete: SetNull)
+
+  @@index([cuttingPalletId])
+  @@index([orderItemId])
+  @@map("cutting_pallet_items")
+}
+
+model ProductionScheduleEntry {
+  id           Int        @id @default(autoincrement())
+  departmentId Int        @map("department_id")
+  workDate     DateTime   @map("work_date") @db.Date
+  machineName  String     @map("machine_name")
+  personName   String     @map("person_name")
+  sortOrder    Int        @default(0) @map("sort_order")
+  createdAt    DateTime   @default(now()) @map("created_at")
+  updatedAt    DateTime   @default(now()) @updatedAt @map("updated_at")
+  department   Department @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+
+  @@index([departmentId, workDate])
+  @@index([machineName])
+  @@map("production_schedule_entries")
+}
+
+model Session {
+  sid     String @id
+  expired BigInt
+  sess    String
+
+  @@map("sessions")
+}
