@@ -114,7 +114,7 @@
         const weight = pkg.weightKg ?? pkg.summary?.totalWeightKg ?? null;
         if (weight === null || weight === undefined || weight === '') return '-';
         const suffix = manualWeight === null || manualWeight === undefined ? ' (wyliczona)' : '';
-        return `${weight}${suffix}`;
+        return `${formatWeight(weight)}${suffix}`;
     }
 
     function renderPackagesList() {
@@ -189,7 +189,7 @@
                         <strong>${escapeHtml(pkg.name)}</strong>
                         <div class="package-detail-meta">
                             <span class="package-pill ${pkg.ready ? 'ready' : ''}">${escapeHtml(pkg.statusLabel || (pkg.ready ? 'Gotowa' : 'Niegotowa'))}</span>
-                            <span class="package-pill">Waga: ${escapeHtml(packageWeightLabel(pkg))} kg</span>
+                            <span class="package-pill">Waga: ${escapeHtml(packageWeightLabel(pkg))}</span>
                             <span class="package-pill">GLS: ${escapeHtml(pkg.glsParcelNumber || '-')}</span>
                         </div>
                     </div>

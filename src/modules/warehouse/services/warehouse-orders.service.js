@@ -5046,6 +5046,7 @@ function createWarehouseOrdersService({
         restoreOrder,
         sendErrorItemToDepartment,
         updatePallet,
+        updatePackage,
         updateItemStatus,
         updateOrderStatus,
         validateItems,

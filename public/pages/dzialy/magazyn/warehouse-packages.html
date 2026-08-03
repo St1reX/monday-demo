@@ -25,6 +25,12 @@
                 font: inherit;
             }
 
+            *,
+            *::before,
+            *::after {
+                box-sizing: border-box;
+            }
+
             .app-shell {
                 width: min(1380px, 100%);
                 min-height: 100vh;
@@ -234,6 +240,16 @@
 
             .warehouse-package-blocking-dialog {
                 text-align: center;
+            }
+
+            .app-dialog {
+                max-width: calc(100vw - 36px);
+            }
+
+            .app-dialog-input {
+                width: 100%;
+                max-width: 100%;
+                box-sizing: border-box;
             }
 
             .package-action-list {

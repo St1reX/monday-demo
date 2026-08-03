@@ -10,6 +10,7 @@ function setupAuthRoutes(app, db) {
     app.post('/api/auth/change-password', controller.changePassword);
     app.post('/api/auth/upload-avatar', controller.uploadAvatar.single('avatar'), controller.uploadAvatarImage);
     app.post('/api/auth/login', controller.login);
+    app.post('/api/auth/demo-admin-login', controller.demoAdminLogin);
     app.post('/api/auth/logout', controller.logout);
     app.get('/api/auth/me', controller.getCurrentUser);
     app.get('/api/my-identity', controller.getIdentity);

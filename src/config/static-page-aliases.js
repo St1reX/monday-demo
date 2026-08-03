@@ -14,6 +14,10 @@ function setupStaticPageAliases(app, { rootDir }) {
     const progiUploadsDir = path.join(uploadsDir, 'products', 'progi');
     const contractorUploadsDir = path.join(uploadsDir, 'order-contractors');
 
+    app.get('/', (req, res) => {
+        res.redirect(302, '/logowanie');
+    });
+
     app.use('/logowanie', express.static(path.join(pagesDir, 'auth', 'logowanie')));
     app.use('/ustawienia', express.static(path.join(pagesDir, 'account', 'ustawienia')));
     app.use('/dzialy/admin', express.static(path.join(dzialyDir, 'admin')));

@@ -9,6 +9,10 @@ const {
     toLegacyDepartmentValue,
     userAccessInclude,
 } = require('../../permissions/access.service');
+const { ALL_DEPARTMENTS, GLOBAL_SCOPE } = require('../../permissions/access.constants');
+
+const DEMO_ADMIN_USERNAME = 'admin';
+const DEMO_ADMIN_PASSWORD = 'admin123';
 
 function serviceError(status, message, body, cause) {
     const error = new Error(message);
@@ -60,6 +64,82 @@ function toAdminUser(user) {
 }
 
 function createAuthService({ db }) {
+    async function grantDemoAdminAccess(userId) {
+        const { departments, modules } = await getAccessOptions(db);
+
+        await db.prisma.appUser.update({
+            where: { id: userId },
+            data: { department: ALL_DEPARTMENTS },
+        });
+
+        for (const department of departments) {
+            await db.prisma.userDepartmentAccess.upsert({
+                where: {
+                    userId_departmentId: {
+                        userId,
+                        departmentId: department.id,
+                    },
+                },
+                create: {
+                    userId,
+                    departmentId: department.id,
+                    accessLevel: 'manage',
+                },
+                update: {
+                    accessLevel: 'manage',
+                },
+            });
+        }
+
+        for (const module of modules) {
+            await db.prisma.userModuleAccess.upsert({
+                where: {
+                    userId_moduleId_scopeKey: {
+                        userId,
+                        moduleId: module.id,
+                        scopeKey: GLOBAL_SCOPE,
+                    },
+                },
+                create: {
+                    userId,
+                    moduleId: module.id,
+                    scopeKey: GLOBAL_SCOPE,
+                    accessLevel: 'manage',
+                },
+                update: {
+                    departmentId: null,
+                    accessLevel: 'manage',
+                },
+            });
+        }
+    }
+
+    async function ensureDemoAdminAccount() {
+        let user = await db.prisma.appUser.findUnique({
+            where: { username: DEMO_ADMIN_USERNAME },
+            include: userAccessInclude(),
+        });
+
+        if (!user) {
+            const hash = await bcrypt.hash(DEMO_ADMIN_PASSWORD, 10);
+            user = await db.prisma.appUser.create({
+                data: {
+                    username: DEMO_ADMIN_USERNAME,
+                    passwordHash: hash,
+                    department: ALL_DEPARTMENTS,
+                },
+                include: userAccessInclude(),
+            });
+        }
+
+        await grantDemoAdminAccess(user.id);
+
+        return db.prisma.appUser.findUnique({
+            where: { id: user.id },
+            include: userAccessInclude(),
+        });
+    }
+
     async function register(input, callback) {
         const { username, password } = input.body;
         if (!username || !password) return callback(serviceError(400, 'Username and password required'));
@@ -190,6 +270,21 @@ function createAuthService({ db }) {
             });
         } catch (error) {
             callback(serviceError(500, 'Database error', null, error));
+        }
+    }
+
+    async function demoAdminLogin(input, callback) {
+        if (!input.session) return callback(serviceError(500, 'Session not initialized'));
+
+        try {
+            const user = await ensureDemoAdminAccount();
+            input.session.user = toSessionUser(user);
+            input.session.save((saveError) => {
+                if (saveError) console.error('Session save error', saveError);
+                callback(null, serviceResult({ success: true, user: input.session.user }));
+            });
+        } catch (error) {
+            callback(serviceError(500, 'Demo admin login failed', null, error));
         }
     }
 
@@ -366,6 +461,7 @@ function createAuthService({ db }) {
         changePassword,
         createAdminUser,
         deleteAdminUser,
+        demoAdminLogin,
         getAccessOptionsForAdmin,
         getAdminUsers,
         getCurrentUser,

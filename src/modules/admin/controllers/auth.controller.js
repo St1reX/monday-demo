@@ -25,6 +25,7 @@ function createAuthController({ authService, uploadAvatar }) {
         changePassword: handler('changePassword'),
         createAdminUser: handler('createAdminUser'),
         deleteAdminUser: handler('deleteAdminUser'),
+        demoAdminLogin: handler('demoAdminLogin'),
         getAccessOptionsForAdmin: handler('getAccessOptionsForAdmin'),
         getAdminUsers: handler('getAdminUsers'),
         getCurrentUser: handler('getCurrentUser'),
