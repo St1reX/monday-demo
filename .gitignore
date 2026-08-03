@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+
+# Databases and Data
+data/
+data/*.json
+
+# Screenshots and Media
+public/screenshots/
+
+# Certificates and Secrets
+cert/*.pem
+*.pem
+.env
+
+# Logs
+logs/
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDEs
+.vscode/
+.idea/
+.gemini/

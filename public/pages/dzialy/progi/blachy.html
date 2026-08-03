@@ -1,0 +1,3251 @@
+<!doctype html>
+<html lang="pl">
+    <head>
+        <link rel="stylesheet" href="/styles/global-background.css" />
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Wałki Blachy</title>
+        <script src="/components/shared/config.js"></script>
+        <script src="/components/shared/department-context.js"></script>
+        <script src="/components/shared/orders-socket.js"></script>
+        <link rel="icon" type="image/png" href="/favicon.png" />
+        <link rel="manifest" href="/manifest.json" />
+        <meta name="theme-color" content="#667eea" />
+        <script src="https://cdn.jsdelivr.net/npm/qrious@4.0.2/dist/qrious.min.js"></script>
+
+        <!-- Lucide Icons -->
+        <script src="https://unpkg.com/lucide@latest"></script>
+
+        <link rel="stylesheet" href="/styles/shared-mobile.css" />
+        <style>
+            @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap');
+
+            :root {
+                /* Refined Premium Palette */
+                --primary: #6366f1;
+                --primary-hover: #4f46e5;
+                --accent: #8b5cf6;
+                --success: #10b981;
+                --warning: #f59e0b;
+                --danger: #ef4444;
+
+                --glass-bg: rgba(255, 255, 255, 0.75);
+                --glass-border: rgba(255, 255, 255, 0.4);
+                --glass-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15);
+
+                --slate-50: #f8fafc;
+                --slate-100: #f1f5f9;
+                --slate-200: #e2e8f0;
+                --slate-300: #cbd5e1;
+                --slate-400: #94a3b8;
+                --slate-500: #64748b;
+                --slate-600: #475569;
+                --slate-700: #334155;
+                --slate-800: #1e293b;
+                --slate-900: #0f172a;
+
+                --radius-xl: 1.25rem;
+                --radius-lg: 1rem;
+                --radius-md: 0.75rem;
+                --radius-sm: 0.5rem;
+            }
+
+            * {
+                box-sizing: border-box;
+            }
+
+            body {
+                font-family: 'Inter', sans-serif;
+                background: fixed linear-gradient(135deg, #f5f7ff 0%, #eef2ff 50%, #f1f5f9 100%);
+                margin: 0;
+                padding: 0;
+                min-height: 100vh;
+                color: var(--slate-800);
+                line-height: 1.5;
+            }
+
+            /* Ambient Background Elements */
+            body::before {
+                content: '';
+                position: fixed;
+                top: -10%;
+                right: -10%;
+                width: 40%;
+                height: 40%;
+                background: radial-gradient(circle, rgba(99, 102, 241, 0.08) 0%, transparent 70%);
+                z-index: -1;
+                pointer-events: none;
+            }
+
+            .container {
+                max-width: 1440px;
+                margin: 0 auto;
+                padding: 0 1.5rem 3rem;
+                width: 100%;
+            }
+
+            /* Premium Header */
+            .header {
+                background: var(--glass-bg);
+                backdrop-filter: blur(16px);
+                -webkit-backdrop-filter: blur(16px);
+                border-bottom: 2px solid var(--glass-border);
+                padding: 1rem 2rem;
+                position: sticky;
+                top: 0;
+                z-index: 100;
+                margin-bottom: 2rem;
+                box-shadow: 0 4px 20px -5px rgba(0, 0, 0, 0.05);
+            }
+
+            .header-content {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                max-width: 1440px;
+                margin: 0 auto;
+            }
+
+            .nav-group {
+                display: flex;
+                gap: 0.75rem;
+                align-items: center;
+            }
+
+            .nav-link {
+                display: flex;
+                align-items: center;
+                gap: 0.5rem;
+                padding: 0.625rem 1rem;
+                border-radius: var(--radius-md);
+                font-weight: 600;
+                font-size: 0.85rem;
+                color: var(--slate-600);
+                transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+                border: 1px solid transparent;
+                background: none;
+                text-decoration: none;
+                cursor: pointer;
+                position: relative;
+            }
+
+            .nav-link:hover {
+                background: var(--slate-100);
+                color: var(--primary);
+            }
+
+            .nav-link.active {
+                background: rgba(99, 102, 241, 0.1);
+                color: var(--primary);
+                border-color: rgba(99, 102, 241, 0.2);
+            }
+
+            .nav-link .badge-count {
+                position: absolute;
+                top: -5px;
+                right: -5px;
+                background: linear-gradient(135deg, #ef4444, #dc2626);
+                color: white;
+                border: 2px solid white;
+                border-radius: 50%;
+                min-width: 18px;
+                height: 18px;
+                font-size: 11px;
+                font-weight: 700;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+                animation: pulse-badge 2s infinite;
+            }
+
+            @keyframes pulse-badge {
+                0%,
+                100% {
+                    transform: scale(1);
+                }
+                50% {
+                    transform: scale(1.1);
+                }
+            }
+
+            .nav-link.has-changes {
+                animation: glow-change 2s ease-in-out infinite;
+            }
+
+            @keyframes glow-change {
+                0%,
+                100% {
+                    box-shadow: 0 0 0 rgba(99, 102, 241, 0);
+                }
+                50% {
+                    box-shadow: 0 0 10px rgba(99, 102, 241, 0.5);
+                }
+            }
+
+            .page-title {
+                font-family: 'Outfit', sans-serif;
+                font-size: 1.6rem;
+                font-weight: 800;
+                background: linear-gradient(135deg, var(--slate-900) 0%, var(--slate-700) 100%);
+                -webkit-background-clip: text;
+                background-clip: text;
+                -webkit-text-fill-color: transparent;
+                margin: 0;
+                display: flex;
+                align-items: center;
+                gap: 0.75rem;
+            }
+
+            .dashboard-card {
+                background: var(--glass-bg);
+                backdrop-filter: blur(12px);
+                -webkit-backdrop-filter: blur(12px);
+                border: 2px solid var(--glass-border);
+                border-radius: var(--radius-xl);
+                box-shadow: var(--glass-shadow);
+                padding: 2rem;
+                margin-top: 2rem;
+            }
+
+            .main-content {
+                padding: 2rem;
+                text-align: center;
+            }
+
+            .tabs {
+                display: flex;
+                gap: 0.5rem;
+                margin-bottom: 2rem;
+                padding: 0.4rem;
+                background: rgba(241, 245, 249, 0.5);
+                border-radius: var(--radius-lg);
+                width: fit-content;
+                border: 1px solid var(--glass-border);
+            }
+
+            .tab {
+                padding: 0.75rem 1.5rem;
+                cursor: pointer;
+                border: none;
+                border-radius: var(--radius-md);
+                background: transparent;
+                color: var(--slate-600);
+                font-weight: 600;
+                font-size: 0.9rem;
+                transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+                white-space: nowrap;
+            }
+
+            .tab:hover {
+                background: white;
+                color: var(--primary);
+                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            }
+
+            .tab.active {
+                background: white;
+                color: var(--primary);
+                box-shadow: 0 4px 15px rgba(99, 102, 241, 0.15);
+            }
+
+            .tab-content {
+                display: none;
+                padding: 1rem 0;
+                animation: fadeIn 0.3s ease;
+            }
+
+            @keyframes fadeIn {
+                from {
+                    opacity: 0;
+                    transform: translateY(10px);
+                }
+
+                to {
+                    opacity: 1;
+                    transform: translateY(0);
+                }
+            }
+
+            .tab-content.active {
+                display: block;
+            }
+
+            .add-button {
+                background: var(--primary);
+                color: white;
+                border: none;
+                padding: 0.75rem 1.5rem;
+                border-radius: var(--radius-md);
+                cursor: pointer;
+                font-weight: 700;
+                font-size: 0.9rem;
+                transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+                display: inline-flex;
+                align-items: center;
+                gap: 0.625rem;
+                box-shadow: 0 4px 12px rgba(99, 102, 241, 0.25);
+            }
+
+            .add-button:hover {
+                background: var(--primary-hover);
+                transform: translateY(-2px);
+                box-shadow: 0 6px 20px rgba(99, 102, 241, 0.35);
+            }
+
+            .table-container {
+                background: white;
+                border-radius: var(--radius-lg);
+                border: 1px solid var(--slate-200);
+                overflow: hidden;
+                box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            }
+
+            table {
+                width: 100%;
+                border-collapse: collapse;
+                font-size: 0.9rem;
+                text-align: left;
+            }
+
+            th {
+                background: var(--slate-50);
+                padding: 1rem;
+                font-weight: 700;
+                color: var(--slate-700);
+                text-transform: uppercase;
+                font-size: 0.75rem;
+                letter-spacing: 0.05em;
+                border-bottom: 2px solid var(--slate-100);
+            }
+
+            td {
+                padding: 1rem;
+                border-bottom: 1px solid var(--slate-100);
+                color: var(--slate-600);
+                font-weight: 500;
+            }
+
+            tbody tr {
+                transition: all 0.2s ease;
+            }
+
+            tbody tr:hover {
+                background: var(--slate-50);
+                transform: scale(1.002);
+            }
+
+            .qr-button {
+                background: var(--success-color);
+                color: white;
+                border: none;
+                padding: 0.5rem 0.75rem;
+                border-radius: var(--border-radius-sm);
+                cursor: pointer;
+                font-size: 0.8rem;
+                font-weight: 600;
+            }
+
+            .qr-button:hover {
+                background: var(--success-hover);
+            }
+
+            .delete-button {
+                background: var(--danger-color);
+                color: white;
+                border: none;
+                padding: 0.5rem 0.75rem;
+                border-radius: var(--border-radius-sm);
+                cursor: pointer;
+                font-size: 0.8rem;
+                font-weight: 600;
+            }
+
+            .delete-button:hover {
+                background: var(--danger-hover);
+            }
+
+            .total-weight {
+                background: var(--gray-50);
+                padding: 0.75rem 1rem;
+                border-radius: var(--border-radius-sm);
+                border: 1px solid var(--gray-200);
+                color: var(--gray-800);
+                font-size: 0.9rem;
+            }
+
+            th,
+            td {
+                padding: 1rem 0.75rem;
+                text-align: left;
+                border-bottom: 1px solid var(--gray-200);
+                font-size: 0.95rem;
+                line-height: 1.4;
+            }
+
+            th {
+                background: linear-gradient(135deg, var(--gray-100), var(--gray-50));
+                font-weight: 700;
+                color: var(--gray-800);
+                text-transform: uppercase;
+                font-size: 0.85rem;
+                letter-spacing: 0.5px;
+                border-bottom: 2px solid var(--gray-300);
+            }
+
+            tbody tr {
+                transition: all 0.2s ease;
+            }
+
+            tbody tr:nth-child(even) {
+                background-color: rgba(249, 250, 251, 0.5);
+            }
+
+            tbody tr:hover {
+                background-color: var(--primary-color);
+                color: white;
+                transform: scale(1.01);
+                box-shadow: var(--shadow-md);
+            }
+
+            tbody tr:hover td {
+                border-color: rgba(255, 255, 255, 0.2);
+            }
+
+            td {
+                font-weight: 500;
+                color: var(--gray-800);
+            }
+
+            .modal {
+                display: none;
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background-color: rgba(0, 0, 0, 0.6);
+                backdrop-filter: blur(4px);
+                justify-content: center;
+                align-items: center;
+                z-index: 1000;
+                padding: 1rem;
+            }
+
+            .modal-content {
+                background: white;
+                padding: 2rem;
+                border-radius: var(--border-radius);
+                width: 100%;
+                max-width: 500px;
+                box-shadow: var(--shadow-xl);
+                max-height: 90vh;
+                overflow-y: auto;
+            }
+
+            .modal-content h2 {
+                margin-top: 0;
+                color: var(--gray-800);
+                margin-bottom: 1.5rem;
+            }
+
+            .modal-content label {
+                display: block;
+                margin: 1rem 0 0.5rem;
+                font-weight: 500;
+                color: var(--gray-700);
+            }
+
+            .modal-content input {
+                width: 100%;
+                padding: 0.75rem;
+                border: 2px solid var(--gray-200);
+                border-radius: var(--border-radius-sm);
+                font-size: 0.95rem;
+                transition: all 0.2s ease;
+            }
+
+            .modal-content input:focus {
+                outline: none;
+                border-color: var(--primary-color);
+                box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+            }
+
+            .modal-content .buttons {
+                margin-top: 2rem;
+                display: flex;
+                justify-content: flex-end;
+                gap: 1rem;
+            }
+
+            .cancel-button {
+                background: var(--gray-500);
+                color: white;
+                border: none;
+                padding: 0.75rem 1.5rem;
+                border-radius: var(--border-radius-sm);
+                cursor: pointer;
+                font-weight: 600;
+            }
+
+            .cancel-button:hover {
+                background: var(--gray-600);
+            }
+
+            .submit-button {
+                background: var(--success-color);
+                color: white;
+                border: none;
+                padding: 0.75rem 1.5rem;
+                border-radius: var(--border-radius-sm);
+                cursor: pointer;
+                font-weight: 600;
+            }
+
+            .submit-button:hover {
+                background: var(--success-hover);
+            }
+
+            @media (max-width: 768px) {
+                body {
+                    padding: 0.25rem;
+                }
+
+                .header {
+                    padding: 1rem;
+                }
+
+                .header > div {
+                    flex-wrap: wrap;
+                    gap: 0.25rem;
+                }
+
+                .back-link {
+                    flex: 1;
+                    min-width: calc(50% - 0.125rem);
+                    text-align: center;
+                    font-size: 0.8rem;
+                    padding: 0.5rem 0.75rem;
+                }
+
+                h1 {
+                    font-size: 1.75rem;
+                }
+
+                .tabs {
+                    flex-wrap: wrap;
+                }
+
+                .tab {
+                    flex: 1;
+                    min-width: 120px;
+                    text-align: center;
+                    font-size: 0.85rem;
+                    padding: 0.6rem 1rem;
+                }
+
+                .main-content {
+                    padding: 1rem;
+                }
+
+                table {
+                    min-width: 800px;
+                    font-size: 0.8rem;
+                }
+
+                th,
+                td {
+                    padding: 0.5rem 0.25rem;
+                    font-size: 0.8rem;
+                }
+
+                button {
+                    min-height: 44px;
+                    font-size: 0.85rem;
+                }
+
+                .modal-content {
+                    margin: 0.5rem;
+                    padding: 1rem;
+                    max-height: 95vh;
+                }
+
+                input {
+                    min-height: 44px;
+                    font-size: 0.9rem;
+                }
+
+                #notificationBell {
+                    top: 60px;
+                    left: 10px;
+                    transform: scale(0.8);
+                }
+
+                #notificationPanel {
+                    top: 100px;
+                    left: 10px;
+                    width: calc(100vw - 20px);
+                    max-width: 300px;
+                }
+            }
+
+            @media (max-width: 480px) {
+                body {
+                    padding: 0.125rem;
+                }
+
+                .header {
+                    padding: 0.75rem;
+                }
+
+                .back-link {
+                    flex: 1;
+                    min-width: calc(33.33% - 0.125rem);
+                    font-size: 0.75rem;
+                    padding: 0.4rem 0.6rem;
+                }
+
+                h1 {
+                    font-size: 1.5rem;
+                }
+
+                .tabs {
+                    flex-direction: column;
+                    gap: 0.25rem;
+                }
+
+                .tab {
+                    padding: 0.75rem;
+                    text-align: center;
+                    font-size: 0.8rem;
+                }
+
+                .main-content {
+                    padding: 0.75rem;
+                }
+
+                table {
+                    min-width: 600px;
+                    font-size: 0.75rem;
+                }
+
+                th,
+                td {
+                    padding: 0.4rem 0.2rem;
+                    font-size: 0.75rem;
+                }
+
+                button {
+                    min-height: 44px;
+                    font-size: 16px;
+                }
+
+                .add-button {
+                    width: 100%;
+                    margin: 1rem 0;
+                }
+
+                .modal-content {
+                    margin: 0.25rem;
+                    padding: 1rem;
+                    width: calc(100vw - 0.5rem);
+                }
+
+                .modal-content .buttons {
+                    flex-direction: column;
+                    gap: 0.5rem;
+                }
+
+                input {
+                    min-height: 44px;
+                    font-size: 16px;
+                }
+
+                .autocomplete-suggestions {
+                    max-height: 150px;
+                }
+
+                .autocomplete-suggestion {
+                    padding: 8px 12px;
+                    font-size: 0.85rem;
+                }
+            }
+
+            .floating-notification {
+                background: white;
+                border: 2px solid var(--success-color);
+                border-radius: var(--border-radius);
+                padding: 1rem;
+                margin-bottom: 0.75rem;
+                box-shadow: var(--shadow-lg);
+                position: relative;
+                /* Animation handled by JS transition, but providing fallback */
+                opacity: 0;
+                transform: translateY(20px);
+                transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            }
+
+            .floating-notification.show {
+                opacity: 1;
+                transform: translateY(0);
+            }
+
+            @keyframes slideIn {
+                from {
+                    transform: translateY(100px);
+                    opacity: 0;
+                }
+
+                to {
+                    transform: translateY(0);
+                    opacity: 1;
+                }
+            }
+
+            .notification-item {
+                padding: 0.75rem;
+                border-bottom: 1px solid var(--gray-200);
+                transition: background-color 0.2s ease;
+            }
+
+            .notification-item:last-child {
+                border-bottom: none;
+            }
+
+            .notification-item:hover {
+                background-color: var(--gray-50);
+            }
+
+            .autocomplete-suggestions {
+                position: absolute;
+                background: white;
+                border: 1px solid var(--gray-300);
+                border-radius: var(--border-radius-sm);
+                box-shadow: var(--shadow-lg);
+                max-height: 200px;
+                overflow-y: auto;
+                z-index: 1000;
+                width: 100%;
+                margin-top: 2px;
+            }
+
+            .autocomplete-suggestion {
+                padding: 12px 16px;
+                cursor: pointer;
+                border-bottom: 1px solid var(--gray-100);
+                transition: all 0.2s ease;
+                display: flex;
+                flex-direction: column;
+                gap: 4px;
+            }
+
+            .autocomplete-suggestion:last-child {
+                border-bottom: none;
+            }
+
+            .autocomplete-suggestion:hover {
+                background: linear-gradient(135deg, var(--primary-color), var(--primary-hover));
+                color: white;
+                transform: translateX(2px);
+            }
+
+            .autocomplete-suggestion .main-text {
+                font-weight: 600;
+                font-size: 1rem;
+                color: var(--primary-color);
+            }
+
+            .autocomplete-suggestion:hover .main-text {
+                color: white;
+            }
+
+            .autocomplete-suggestion .sub-text {
+                font-size: 0.85rem;
+                color: var(--gray-600);
+            }
+
+            .autocomplete-suggestion:hover .sub-text {
+                color: rgba(255, 255, 255, 0.9);
+            }
+            @media (max-width: 768px) {
+                body {
+                    min-height: 100dvh;
+                    padding: 0;
+                }
+
+                .container {
+                    padding: 0 0.75rem 1rem;
+                }
+
+                .dashboard-card {
+                    padding: 1rem;
+                    border-radius: 12px;
+                }
+
+                .dashboard-card > div:first-child {
+                    align-items: flex-start !important;
+                    flex-direction: column;
+                    gap: 0.75rem !important;
+                    margin-bottom: 1rem !important;
+                    padding-bottom: 1rem !important;
+                }
+
+                .tabs {
+                    flex-wrap: nowrap;
+                    overflow-x: auto;
+                    -webkit-overflow-scrolling: touch;
+                }
+
+                .tab {
+                    flex: 0 0 auto;
+                    white-space: nowrap;
+                }
+
+                .tab-content > div:first-child {
+                    align-items: stretch !important;
+                    flex-direction: column;
+                    gap: 0.75rem !important;
+                }
+
+                .add-button {
+                    width: 100%;
+                    justify-content: center;
+                }
+
+                .table-container {
+                    overflow-x: auto;
+                    -webkit-overflow-scrolling: touch;
+                }
+
+                .table-container table {
+                    min-width: 760px;
+                }
+
+                .modal {
+                    align-items: flex-end !important;
+                    padding: 0;
+                }
+
+                .modal-content {
+                    width: 100% !important;
+                    max-width: 100% !important;
+                    max-height: 92vh;
+                    overflow-y: auto;
+                    border-radius: 16px 16px 0 0 !important;
+                }
+            }
+        </style>
+        <script src="/components/shared/socket-client.js"></script>
+        <script src="../../../components/shared/toast-notifications.js"></script>
+            <script src="/components/shared/department-header.js"></script>
+    </head>
+
+    <body>
+        <header class="header" data-department-header data-active-page="blachy" data-dashboard-id="nav-dashboard" data-title-icon="layers"></header>
+
+        <div class="container">
+            <div class="dashboard-card">
+                <div
+                    style="
+                        display: flex;
+                        justify-content: space-between;
+                        align-items: center;
+                        margin-bottom: 2rem;
+                        border-bottom: 2px solid var(--glass-border);
+                        padding-bottom: 1.5rem;
+                    "
+                >
+                    <h1
+                        style="
+                            font-family: 'Outfit';
+                            font-size: 1.8rem;
+                            font-weight: 800;
+                            color: var(--slate-900);
+                            margin: 0;
+                            display: flex;
+                            align-items: center;
+                            gap: 0.75rem;
+                        "
+                    >
+                        <i data-lucide="cog" class="text-primary"></i> Wałki Blachy
+                    </h1>
+                </div>
+
+                <div class="tabs">
+                    <div class="tab active" data-tab="blacha-08">Blacha 0.8 ocynk</div>
+                    <div class="tab" data-tab="blacha-10">Blacha 1.0</div>
+                    <div class="tab" data-tab="blacha-15">Blacha 1.5</div>
+                    <div class="tab" data-tab="blacha-20">Blacha 2.0</div>
+                    <div class="tab" data-tab="blacha-30">Blacha 3.0</div>
+                    <div class="tab" data-tab="blacha-50">Blacha 5.0</div>
+                    <div class="tab" data-tab="installed">Założone wałki</div>
+                </div>
+
+                <div id="blacha-08" class="tab-content active">
+                    <div
+                        style="
+                            display: flex;
+                            justify-content: space-between;
+                            align-items: center;
+                            margin-bottom: 1.5rem;
+                        "
+                    >
+                        <h2
+                            style="
+                                margin: 0;
+                                font-family: 'Outfit';
+                                font-weight: 700;
+                                color: var(--slate-800);
+                            "
+                        >
+                            Blacha 0.8 ocynk
+                        </h2>
+                        <div
+                            class="total-weight"
+                            style="
+                                background: rgba(99, 102, 241, 0.1);
+                                border-color: rgba(99, 102, 241, 0.2);
+                                color: var(--primary);
+                                padding: 0.5rem 1rem;
+                                border-radius: var(--radius-md);
+                                font-weight: 700;
+                            "
+                        >
+                            Łączna waga: <span id="total-blacha-08">0</span> T
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 1rem; margin-bottom: 2rem">
+                        <button class="add-button" onclick="openAddRollModal('blacha-08')">
+                            <i data-lucide="plus-circle"></i> Dodaj wałek
+                        </button>
+                        <button
+                            class="add-button"
+                            onclick="openManualInstallModal()"
+                            style="background: var(--success); color: white"
+                        >
+                            <i data-lucide="check-circle"></i> Załóż wałek
+                        </button>
+                    </div>
+
+                    <!-- Laser Kamionka Section -->
+                    <div style="margin: 2rem 0">
+                        <h3
+                            style="
+                                background: linear-gradient(135deg, #10b981, #059669);
+                                color: white;
+                                padding: 0.75rem 1rem;
+                                margin: 0 0 1rem 0;
+                                border-radius: 8px;
+                                font-size: 1.1rem;
+                            "
+                        >
+                            Laser Kamionka (1100-1400mm, twardość ≤5)
+                        </h3>
+                        <div class="table-container">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Nr blachy</th>
+                                        <th>Data przyjęcia</th>
+                                        <th>Waga [T]</th>
+                                        <th>Szerokość [mm]</th>
+                                        <th>Grubość [mm]</th>
+                                        <th>Gatunek</th>
+                                        <th>Twardość [HW]</th>
+                                        <th>Drukuj QR</th>
+                                        <th>Przenieś</th>
+                                        <th>Usuń</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="table-laser-kamionka"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Laser Groszek Tomek Section -->
+                    <div style="margin: 2rem 0">
+                        <h3
+                            style="
+                                background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+                                color: white;
+                                padding: 0.75rem 1rem;
+                                margin: 0 0 1rem 0;
+                                border-radius: 8px;
+                                font-size: 1.1rem;
+                            "
+                        >
+                            Laser Groszek Tomek (1400-1560mm, twardość ≤5)
+                        </h3>
+                        <div class="table-container">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Nr blachy</th>
+                                        <th>Data przyjęcia</th>
+                                        <th>Waga [T]</th>
+                                        <th>Szerokość [mm]</th>
+                                        <th>Grubość [mm]</th>
+                                        <th>Gatunek</th>
+                                        <th>Twardość [HW]</th>
+                                        <th>Drukuj QR</th>
+                                        <th>Przenieś</th>
+                                        <th>Usuń</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="table-laser-groszek-tomek"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Laser Groszek Section -->
+                    <div style="margin: 2rem 0">
+                        <h3
+                            style="
+                                background: linear-gradient(135deg, #f59e0b, #d97706);
+                                color: white;
+                                padding: 0.75rem 1rem;
+                                margin: 0 0 1rem 0;
+                                border-radius: 8px;
+                                font-size: 1.1rem;
+                            "
+                        >
+                            Laser Groszek (pozostałe)
+                        </h3>
+                        <div class="table-container">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Nr blachy</th>
+                                        <th>Data przyjęcia</th>
+                                        <th>Waga [T]</th>
+                                        <th>Szerokość [mm]</th>
+                                        <th>Grubość [mm]</th>
+                                        <th>Gatunek</th>
+                                        <th>Twardość [HW]</th>
+                                        <th>Drukuj QR</th>
+                                        <th>Przenieś</th>
+                                        <th>Usuń</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="table-laser-groszek"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="blacha-10" class="tab-content">
+                    <div
+                        style="
+                            display: flex;
+                            justify-content: space-between;
+                            align-items: center;
+                            margin-bottom: 1.5rem;
+                        "
+                    >
+                        <h2
+                            style="
+                                margin: 0;
+                                font-family: 'Outfit';
+                                font-weight: 700;
+                                color: var(--slate-800);
+                            "
+                        >
+                            Blacha 1.0
+                        </h2>
+                        <div
+                            class="total-weight"
+                            style="
+                                background: rgba(99, 102, 241, 0.1);
+                                border-color: rgba(99, 102, 241, 0.2);
+                                color: var(--primary);
+                                padding: 0.5rem 1rem;
+                                border-radius: var(--radius-md);
+                                font-weight: 700;
+                            "
+                        >
+                            Łączna waga: <span id="total-blacha-10">0</span> T
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 1rem; margin-bottom: 2rem">
+                        <button class="add-button" onclick="openAddRollModal('blacha-10')">
+                            <i data-lucide="plus-circle"></i> Dodaj wałek
+                        </button>
+                        <button
+                            class="add-button"
+                            onclick="openManualInstallModal()"
+                            style="background: var(--success); color: white"
+                        >
+                            <i data-lucide="check-circle"></i> Załóż wałek
+                        </button>
+                    </div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Nr blachy</th>
+                                    <th>Data przyjęcia</th>
+                                    <th>Waga [T]</th>
+                                    <th>Szerokość [mm]</th>
+                                    <th>Grubość [mm]</th>
+                                    <th>Gatunek</th>
+                                    <th>Twardość [HW]</th>
+                                    <th>Drukuj QR</th>
+                                    <th>Usuń</th>
+                                </tr>
+                            </thead>
+                            <tbody id="table-blacha-10"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div id="blacha-15" class="tab-content">
+                    <div
+                        style="
+                            display: flex;
+                            justify-content: space-between;
+                            align-items: center;
+                            margin-bottom: 1.5rem;
+                        "
+                    >
+                        <h2
+                            style="
+                                margin: 0;
+                                font-family: 'Outfit';
+                                font-weight: 700;
+                                color: var(--slate-800);
+                            "
+                        >
+                            Blacha 1.5
+                        </h2>
+                        <div
+                            class="total-weight"
+                            style="
+                                background: rgba(99, 102, 241, 0.1);
+                                border-color: rgba(99, 102, 241, 0.2);
+                                color: var(--primary);
+                                padding: 0.5rem 1rem;
+                                border-radius: var(--radius-md);
+                                font-weight: 700;
+                            "
+                        >
+                            Łączna waga: <span id="total-blacha-15">0</span> T
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 1rem; margin-bottom: 2rem">
+                        <button class="add-button" onclick="openAddRollModal('blacha-15')">
+                            <i data-lucide="plus-circle"></i> Dodaj wałek
+                        </button>
+                        <button
+                            class="add-button"
+                            onclick="openManualInstallModal()"
+                            style="background: var(--success); color: white"
+                        >
+                            <i data-lucide="check-circle"></i> Załóż wałek
+                        </button>
+                    </div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Nr blachy</th>
+                                    <th>Data przyjęcia</th>
+                                    <th>Waga [T]</th>
+                                    <th>Szerokość [mm]</th>
+                                    <th>Grubość [mm]</th>
+                                    <th>Gatunek</th>
+                                    <th>Twardość [HW]</th>
+                                    <th>Drukuj QR</th>
+                                    <th>Usuń</th>
+                                </tr>
+                            </thead>
+                            <tbody id="table-blacha-15"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div id="blacha-20" class="tab-content">
+                    <div
+                        style="
+                            display: flex;
+                            justify-content: space-between;
+                            align-items: center;
+                            margin-bottom: 1.5rem;
+                        "
+                    >
+                        <h2
+                            style="
+                                margin: 0;
+                                font-family: 'Outfit';
+                                font-weight: 700;
+                                color: var(--slate-800);
+                            "
+                        >
+                            Blacha 2.0
+                        </h2>
+                        <div
+                            class="total-weight"
+                            style="
+                                background: rgba(99, 102, 241, 0.1);
+                                border-color: rgba(99, 102, 241, 0.2);
+                                color: var(--primary);
+                                padding: 0.5rem 1rem;
+                                border-radius: var(--radius-md);
+                                font-weight: 700;
+                            "
+                        >
+                            Łączna waga: <span id="total-blacha-20">0</span> T
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 1rem; margin-bottom: 2rem">
+                        <button class="add-button" onclick="openAddRollModal('blacha-20')">
+                            <i data-lucide="plus-circle"></i> Dodaj wałek
+                        </button>
+                        <button
+                            class="add-button"
+                            onclick="openManualInstallModal()"
+                            style="background: var(--success); color: white"
+                        >
+                            <i data-lucide="check-circle"></i> Załóż wałek
+                        </button>
+                    </div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Nr blachy</th>
+                                    <th>Data przyjęcia</th>
+                                    <th>Waga [T]</th>
+                                    <th>Szerokość [mm]</th>
+                                    <th>Grubość [mm]</th>
+                                    <th>Gatunek</th>
+                                    <th>Twardość [HW]</th>
+                                    <th>Drukuj QR</th>
+                                    <th>Usuń</th>
+                                </tr>
+                            </thead>
+                            <tbody id="table-blacha-20"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div id="blacha-30" class="tab-content">
+                    <div
+                        style="
+                            display: flex;
+                            justify-content: space-between;
+                            align-items: center;
+                            margin-bottom: 1.5rem;
+                        "
+                    >
+                        <h2
+                            style="
+                                margin: 0;
+                                font-family: 'Outfit';
+                                font-weight: 700;
+                                color: var(--slate-800);
+                            "
+                        >
+                            Blacha 3.0
+                        </h2>
+                        <div
+                            class="total-weight"
+                            style="
+                                background: rgba(99, 102, 241, 0.1);
+                                border-color: rgba(99, 102, 241, 0.2);
+                                color: var(--primary);
+                                padding: 0.5rem 1rem;
+                                border-radius: var(--radius-md);
+                                font-weight: 700;
+                            "
+                        >
+                            Łączna waga: <span id="total-blacha-30">0</span> T
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 1rem; margin-bottom: 2rem">
+                        <button class="add-button" onclick="openAddRollModal('blacha-30')">
+                            <i data-lucide="plus-circle"></i> Dodaj wałek
+                        </button>
+                        <button
+                            class="add-button"
+                            onclick="openManualInstallModal()"
+                            style="background: var(--success); color: white"
+                        >
+                            <i data-lucide="check-circle"></i> Załóż wałek
+                        </button>
+                    </div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Nr blachy</th>
+                                    <th>Data przyjęcia</th>
+                                    <th>Waga [T]</th>
+                                    <th>Szerokość [mm]</th>
+                                    <th>Grubość [mm]</th>
+                                    <th>Gatunek</th>
+                                    <th>Twardość [HW]</th>
+                                    <th>Drukuj QR</th>
+                                    <th>Usuń</th>
+                                </tr>
+                            </thead>
+                            <tbody id="table-blacha-30"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div id="blacha-50" class="tab-content">
+                    <div
+                        style="
+                            display: flex;
+                            justify-content: space-between;
+                            align-items: center;
+                            margin-bottom: 1.5rem;
+                        "
+                    >
+                        <h2
+                            style="
+                                margin: 0;
+                                font-family: 'Outfit';
+                                font-weight: 700;
+                                color: var(--slate-800);
+                            "
+                        >
+                            Blacha 5.0
+                        </h2>
+                        <div
+                            class="total-weight"
+                            style="
+                                background: rgba(99, 102, 241, 0.1);
+                                border-color: rgba(99, 102, 241, 0.2);
+                                color: var(--primary);
+                                padding: 0.5rem 1rem;
+                                border-radius: var(--radius-md);
+                                font-weight: 700;
+                            "
+                        >
+                            Łączna waga: <span id="total-blacha-50">0</span> T
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 1rem; margin-bottom: 2rem">
+                        <button class="add-button" onclick="openAddRollModal('blacha-50')">
+                            <i data-lucide="plus-circle"></i> Dodaj wałek
+                        </button>
+                        <button
+                            class="add-button"
+                            onclick="openManualInstallModal()"
+                            style="background: var(--success); color: white"
+                        >
+                            <i data-lucide="check-circle"></i> Załóż wałek
+                        </button>
+                    </div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Nr blachy</th>
+                                    <th>Data przyjęcia</th>
+                                    <th>Waga [T]</th>
+                                    <th>Szerokość [mm]</th>
+                                    <th>Grubość [mm]</th>
+                                    <th>Gatunek</th>
+                                    <th>Twardość [HW]</th>
+                                    <th>Drukuj QR</th>
+                                    <th>Usuń</th>
+                                </tr>
+                            </thead>
+                            <tbody id="table-blacha-50"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div id="installed" class="tab-content">
+                    <div
+                        style="
+                            display: flex;
+                            justify-content: space-between;
+                            align-items: center;
+                            margin-bottom: 1rem;
+                        "
+                    >
+                        <h2 style="margin: 0">Założone wałki</h2>
+                        <div class="total-weight">
+                            <strong>Łączna waga: <span id="total-installed">0</span> T</strong>
+                        </div>
+                    </div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Nr blachy</th>
+                                    <th>Data przyjęcia</th>
+                                    <th>Waga [T]</th>
+                                    <th>Szerokość [mm]</th>
+                                    <th>Grubość [mm]</th>
+                                    <th>Gatunek</th>
+                                    <th>Twardość [HW]</th>
+                                    <th>Status</th>
+                                    <th>Data założenia</th>
+                                    <th>Maszyna</th>
+                                    <th>Usuń</th>
+                                </tr>
+                            </thead>
+                            <tbody id="table-installed"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal -->
+        <div
+            id="addRollModal"
+            class="modal"
+            style="z-index: 10000; align-items: center; justify-content: center; display: none"
+        >
+            <div
+                class="modal-content"
+                style="
+                    max-width: 550px;
+                    border-radius: 16px;
+                    padding: 0;
+                    overflow: hidden;
+                    border: 1px solid var(--glass-border);
+                    box-shadow: var(--glass-shadow);
+                    backdrop-filter: blur(16px);
+                    background: rgba(255, 255, 255, 0.95);
+                "
+            >
+                <!-- Header -->
+                <div
+                    style="
+                        background: linear-gradient(135deg, var(--slate-50), white);
+                        padding: 1.5rem;
+                        border-bottom: 1px solid var(--slate-200);
+                        display: flex;
+                        align-items: center;
+                        gap: 1rem;
+                    "
+                >
+                    <div
+                        style="
+                            background: rgba(99, 102, 241, 0.1);
+                            color: var(--primary);
+                            padding: 0.75rem;
+                            border-radius: 12px;
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                        "
+                    >
+                        <i data-lucide="plus-circle" style="width: 24px; height: 24px"></i>
+                    </div>
+                    <h2
+                        style="
+                            font-family: 'Outfit', sans-serif;
+                            margin: 0;
+                            font-size: 1.5rem;
+                            font-weight: 700;
+                            color: var(--slate-900);
+                        "
+                    >
+                        Dodaj nowy wałek
+                    </h2>
+                </div>
+
+                <!-- Body -->
+                <div style="padding: 1.5rem; display: grid; gap: 1.25rem">
+                    <!-- Row 1: Number & Date -->
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem">
+                        <div style="display: flex; flex-direction: column; gap: 0.5rem">
+                            <label
+                                style="
+                                    font-size: 0.85rem;
+                                    font-weight: 600;
+                                    color: var(--slate-600);
+                                "
+                                >Numer blachy</label
+                            >
+                            <input
+                                type="text"
+                                id="rollNumber"
+                                readonly
+                                style="
+                                    width: 100%;
+                                    padding: 0.75rem;
+                                    border-radius: 8px;
+                                    border: 1px solid var(--slate-200);
+                                    background: var(--slate-50);
+                                    font-weight: 700;
+                                    color: var(--slate-700);
+                                    font-family: 'Inter';
+                                "
+                            />
+                        </div>
+                        <div style="display: flex; flex-direction: column; gap: 0.5rem">
+                            <label
+                                style="
+                                    font-size: 0.85rem;
+                                    font-weight: 600;
+                                    color: var(--slate-600);
+                                "
+                                >Data przyjęcia</label
+                            >
+                            <input
+                                type="date"
+                                id="rollDate"
+                                style="
+                                    width: 100%;
+                                    padding: 0.75rem;
+                                    border-radius: 8px;
+                                    border: 1px solid var(--slate-200);
+                                    font-family: 'Inter';
+                                    transition: border-color 0.2s;
+                                "
+                                onfocus="this.style.borderColor = 'var(--primary)'"
+                                onblur="this.style.borderColor = 'var(--slate-200)'"
+                            />
+                        </div>
+                    </div>
+
+                    <!-- Row 2: Weight & Dimensions -->
+                    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.75rem">
+                        <div style="display: flex; flex-direction: column; gap: 0.5rem">
+                            <label
+                                style="
+                                    font-size: 0.85rem;
+                                    font-weight: 600;
+                                    color: var(--slate-600);
+                                "
+                                >Waga [T]</label
+                            >
+                            <input
+                                type="number"
+                                id="rollWeight"
+                                step="0.1"
+                                placeholder="0.0"
+                                style="
+                                    width: 100%;
+                                    padding: 0.75rem;
+                                    border-radius: 8px;
+                                    border: 1px solid var(--slate-200);
+                                "
+                            />
+                        </div>
+                        <div style="display: flex; flex-direction: column; gap: 0.5rem">
+                            <label
+                                style="
+                                    font-size: 0.85rem;
+                                    font-weight: 600;
+                                    color: var(--slate-600);
+                                "
+                                >Szer. [mm]</label
+                            >
+                            <input
+                                type="number"
+                                id="rollWidth"
+                                placeholder="1250"
+                                style="
+                                    width: 100%;
+                                    padding: 0.75rem;
+                                    border-radius: 8px;
+                                    border: 1px solid var(--slate-200);
+                                "
+                            />
+                        </div>
+                        <div style="display: flex; flex-direction: column; gap: 0.5rem">
+                            <label
+                                style="
+                                    font-size: 0.85rem;
+                                    font-weight: 600;
+                                    color: var(--slate-600);
+                                "
+                                >Grub. [mm]</label
+                            >
+                            <input
+                                type="number"
+                                id="rollThickness"
+                                step="0.1"
+                                placeholder="1.0"
+                                style="
+                                    width: 100%;
+                                    padding: 0.75rem;
+                                    border-radius: 8px;
+                                    border: 1px solid var(--slate-200);
+                                "
+                            />
+                        </div>
+                    </div>
+
+                    <!-- Row 3: Grade & Hardness -->
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem">
+                        <div style="display: flex; flex-direction: column; gap: 0.5rem">
+                            <label
+                                style="
+                                    font-size: 0.85rem;
+                                    font-weight: 600;
+                                    color: var(--slate-600);
+                                "
+                                >Gatunek</label
+                            >
+                            <input
+                                type="text"
+                                id="rollGrade"
+                                placeholder="np. DX51D"
+                                style="
+                                    width: 100%;
+                                    padding: 0.75rem;
+                                    border-radius: 8px;
+                                    border: 1px solid var(--slate-200);
+                                "
+                            />
+                        </div>
+                        <div style="display: flex; flex-direction: column; gap: 0.5rem">
+                            <label
+                                style="
+                                    font-size: 0.85rem;
+                                    font-weight: 600;
+                                    color: var(--slate-600);
+                                "
+                                >Twardość [HW]</label
+                            >
+                            <input
+                                type="number"
+                                id="rollHardness"
+                                placeholder="0"
+                                style="
+                                    width: 100%;
+                                    padding: 0.75rem;
+                                    border-radius: 8px;
+                                    border: 1px solid var(--slate-200);
+                                "
+                            />
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Footer Actions -->
+                <div
+                    style="
+                        padding: 1.5rem;
+                        background: var(--slate-50);
+                        border-top: 1px solid var(--slate-200);
+                        display: flex;
+                        gap: 1rem;
+                        justify-content: flex-end;
+                    "
+                >
+                    <button
+                        onclick="closeAddRollModal()"
+                        style="
+                            padding: 0.75rem 1.5rem;
+                            border-radius: 8px;
+                            border: 1px solid var(--slate-300);
+                            background: white;
+                            color: var(--slate-700);
+                            font-weight: 600;
+                            cursor: pointer;
+                            transition: all 0.2s;
+                        "
+                        onmouseover="this.style.background = 'var(--slate-100)'"
+                        onmouseout="this.style.background = 'white'"
+                    >
+                        Anuluj
+                    </button>
+                    <button
+                        onclick="addNewRoll()"
+                        style="
+                            padding: 0.75rem 1.5rem;
+                            border-radius: 8px;
+                            border: none;
+                            background: var(--primary);
+                            color: white;
+                            font-weight: 600;
+                            cursor: pointer;
+                            display: flex;
+                            align-items: center;
+                            gap: 0.5rem;
+                            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+                            transition: all 0.2s;
+                        "
+                        onmouseover="this.style.transform = 'translateY(-2px)'"
+                        onmouseout="this.style.transform = 'translateY(0)'"
+                    >
+                        <i data-lucide="check" style="width: 18px; height: 18px"></i> Dodaj wałek
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Install Modal (From Table) -->
+        <div
+            id="installModal"
+            class="modal"
+            style="z-index: 10000; align-items: center; justify-content: center; display: none"
+        >
+            <div
+                class="modal-content"
+                style="
+                    max-width: 500px;
+                    border-radius: 16px;
+                    padding: 0;
+                    overflow: hidden;
+                    border: 1px solid var(--glass-border);
+                    box-shadow: var(--glass-shadow);
+                    backdrop-filter: blur(16px);
+                    background: rgba(255, 255, 255, 0.95);
+                "
+            >
+                <!-- Header -->
+                <div
+                    style="
+                        background: linear-gradient(135deg, var(--slate-50), white);
+                        padding: 1.5rem;
+                        border-bottom: 1px solid var(--slate-200);
+                        display: flex;
+                        align-items: center;
+                        gap: 1rem;
+                    "
+                >
+                    <div
+                        style="
+                            background: rgba(16, 185, 129, 0.1);
+                            color: var(--success);
+                            padding: 0.75rem;
+                            border-radius: 12px;
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                        "
+                    >
+                        <i data-lucide="check-circle" style="width: 24px; height: 24px"></i>
+                    </div>
+                    <div>
+                        <h2
+                            style="
+                                font-family: 'Outfit', sans-serif;
+                                margin: 0;
+                                font-size: 1.5rem;
+                                font-weight: 700;
+                                color: var(--slate-900);
+                            "
+                        >
+                            Załóż wałek
+                        </h2>
+                        <p style="margin: 0; font-size: 0.9rem; color: var(--slate-500)">
+                            Potwierdź instalację wałka na maszynie
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Body -->
+                <div style="padding: 1.5rem; display: grid; gap: 1.25rem">
+                    <div
+                        style="
+                            background: var(--slate-50);
+                            padding: 1rem;
+                            border-radius: 8px;
+                            border: 1px solid var(--slate-200);
+                            text-align: center;
+                        "
+                    >
+                        <span
+                            style="
+                                font-size: 0.85rem;
+                                color: var(--slate-500);
+                                display: block;
+                                margin-bottom: 0.25rem;
+                            "
+                            >Wybrany wałek</span
+                        >
+                        <span
+                            id="installRollNumber"
+                            style="
+                                font-family: 'Outfit';
+                                font-size: 1.5rem;
+                                font-weight: 800;
+                                color: var(--primary);
+                            "
+                            >---</span
+                        >
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr; gap: 1rem">
+                        <div style="display: flex; flex-direction: column; gap: 0.5rem">
+                            <label
+                                style="
+                                    font-size: 0.85rem;
+                                    font-weight: 600;
+                                    color: var(--slate-600);
+                                "
+                                >Maszyna</label
+                            >
+                            <select
+                                id="installMachine"
+                                style="
+                                    width: 100%;
+                                    padding: 0.75rem;
+                                    border-radius: 8px;
+                                    border: 1px solid var(--slate-200);
+                                    background: white;
+                                    cursor: pointer;
+                                "
+                            >
+                                <option value="">[Wybierz maszynę]</option>
+                                <option value="Laser">Laser</option>
+                                <option value="Gilotyna Duża">Gilotyna Duża</option>
+                                <option value="Gilotyna Mała">Gilotyna Mała</option>
+                            </select>
+                        </div>
+                        <div style="display: flex; flex-direction: column; gap: 0.5rem">
+                            <label
+                                style="
+                                    font-size: 0.85rem;
+                                    font-weight: 600;
+                                    color: var(--slate-600);
+                                "
+                                >Data założenia</label
+                            >
+                            <input
+                                type="date"
+                                id="installDate"
+                                style="
+                                    width: 100%;
+                                    padding: 0.75rem;
+                                    border-radius: 8px;
+                                    border: 1px solid var(--slate-200);
+                                "
+                            />
+                        </div>
+                    </div>
+
+                    <div
+                        style="
+                            display: grid;
+                            gap: 0.75rem;
+                            padding: 1rem;
+                            border: 1px solid var(--slate-200);
+                            border-radius: 8px;
+                            background: var(--slate-50);
+                        "
+                    >
+                        <label
+                            style="
+                                display: flex;
+                                align-items: center;
+                                gap: 0.5rem;
+                                font-size: 0.9rem;
+                                font-weight: 700;
+                                color: var(--slate-700);
+                                cursor: pointer;
+                            "
+                        >
+                            <input
+                                type="checkbox"
+                                id="installPartial"
+                                onchange="
+                                    document.getElementById(
+                                        'installPartialWeightWrap',
+                                    ).style.display = this.checked ? 'flex' : 'none'
+                                "
+                                style="width: 18px; height: 18px; accent-color: var(--success)"
+                            />
+                            <span style="display: grid; gap: 0.15rem;">
+                                <span>Za&#322;&#243;&#380; cz&#281;&#347;ciowo</span>
+                                <span
+                                    style="
+                                        font-size: 0.78rem;
+                                        font-weight: 500;
+                                        color: var(--slate-500);
+                                        line-height: 1.35;
+                                    "
+                                    >Wpisz wag&#281;, kt&#243;ra ma trafi&#263; na maszyn&#281;. Reszta
+                                    zostanie na magazynie jako osobny wa&#322;ek.</span
+                                >
+                            </span>
+                        </label>
+                        <div
+                            id="installPartialWeightWrap"
+                            style="display: none; flex-direction: column; gap: 0.5rem"
+                        >
+                            <label
+                                style="
+                                    font-size: 0.85rem;
+                                    font-weight: 600;
+                                    color: var(--slate-600);
+                                "
+                                >Waga do &#347;ci&#281;cia (T)</label
+                            >
+                            <input
+                                type="number"
+                                id="installPartialWeight"
+                                step="0.1"
+                                min="0.1"
+                                placeholder="Np. 4"
+                                style="
+                                    width: 100%;
+                                    padding: 0.75rem;
+                                    border-radius: 8px;
+                                    border: 1px solid var(--slate-200);
+                                "
+                            />
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Footer Actions -->
+                <div
+                    style="
+                        padding: 1.5rem;
+                        background: var(--slate-50);
+                        border-top: 1px solid var(--slate-200);
+                        display: flex;
+                        gap: 1rem;
+                        justify-content: flex-end;
+                    "
+                >
+                    <button
+                        onclick="closeInstallModal()"
+                        style="
+                            padding: 0.75rem 1.5rem;
+                            border-radius: 8px;
+                            border: 1px solid var(--slate-300);
+                            background: white;
+                            color: var(--slate-700);
+                            font-weight: 600;
+                            cursor: pointer;
+                            transition: all 0.2s;
+                        "
+                        onmouseover="this.style.background = 'var(--slate-100)'"
+                        onmouseout="this.style.background = 'white'"
+                    >
+                        Anuluj
+                    </button>
+                    <button
+                        onclick="installRoll()"
+                        style="
+                            padding: 0.75rem 1.5rem;
+                            border-radius: 8px;
+                            border: none;
+                            background: var(--success);
+                            color: white;
+                            font-weight: 600;
+                            cursor: pointer;
+                            display: flex;
+                            align-items: center;
+                            gap: 0.5rem;
+                            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+                            transition: all 0.2s;
+                        "
+                        onmouseover="this.style.transform = 'translateY(-2px)'"
+                        onmouseout="this.style.transform = 'translateY(0)'"
+                    >
+                        <i data-lucide="check" style="width: 18px; height: 18px"></i> Załóż
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Manual Install Modal (From Button) -->
+        <div
+            id="manualInstallModal"
+            class="modal"
+            style="z-index: 10000; align-items: center; justify-content: center; display: none"
+        >
+            <div
+                class="modal-content"
+                style="
+                    max-width: 550px;
+                    border-radius: 16px;
+                    padding: 0;
+                    overflow: visible;
+                    border: 1px solid var(--glass-border);
+                    box-shadow: var(--glass-shadow);
+                    backdrop-filter: blur(16px);
+                    background: rgba(255, 255, 255, 0.95);
+                "
+            >
+                <!-- Header -->
+                <div
+                    style="
+                        background: linear-gradient(135deg, var(--slate-50), white);
+                        padding: 1.5rem;
+                        border-bottom: 1px solid var(--slate-200);
+                        display: flex;
+                        align-items: center;
+                        gap: 1rem;
+                    "
+                >
+                    <div
+                        style="
+                            background: rgba(16, 185, 129, 0.1);
+                            color: var(--success);
+                            padding: 0.75rem;
+                            border-radius: 12px;
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                        "
+                    >
+                        <i data-lucide="scan-line" style="width: 24px; height: 24px"></i>
+                    </div>
+                    <div>
+                        <h2
+                            style="
+                                font-family: 'Outfit', sans-serif;
+                                margin: 0;
+                                font-size: 1.5rem;
+                                font-weight: 700;
+                                color: var(--slate-900);
+                            "
+                        >
+                            Załóż wałek ręcznie
+                        </h2>
+                        <p style="margin: 0; font-size: 0.9rem; color: var(--slate-500)">
+                            Wpisz numer wałka lub zeskanuj kod QR
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Body -->
+                <div style="padding: 1.5rem; display: grid; gap: 1.25rem">
+                    <!-- Roll Input with Autocomplete -->
+                    <div
+                        style="
+                            display: flex;
+                            flex-direction: column;
+                            gap: 0.5rem;
+                            position: relative;
+                            z-index: 50;
+                        "
+                    >
+                        <label style="font-size: 0.85rem; font-weight: 600; color: var(--slate-600)"
+                            >Numer blachy</label
+                        >
+                        <div style="position: relative">
+                            <i
+                                data-lucide="search"
+                                style="
+                                    position: absolute;
+                                    left: 12px;
+                                    top: 50%;
+                                    transform: translateY(-50%);
+                                    color: var(--slate-400);
+                                    width: 18px;
+                                    height: 18px;
+                                "
+                            ></i>
+                            <input
+                                type="text"
+                                id="manualRollNumber"
+                                placeholder="Wpisz numer blachy..."
+                                autocomplete="off"
+                                style="
+                                    width: 100%;
+                                    padding: 0.75rem 0.75rem 0.75rem 2.5rem;
+                                    border-radius: 8px;
+                                    border: 1px solid var(--slate-200);
+                                    font-weight: 600;
+                                    font-family: 'Inter';
+                                    font-size: 1rem;
+                                "
+                                onfocus="
+                                    this.style.borderColor = 'var(--primary)';
+                                    this.style.boxShadow = '0 0 0 3px rgba(99, 102, 241, 0.1)';
+                                "
+                                onblur="
+                                    this.style.borderColor = 'var(--slate-200)';
+                                    this.style.boxShadow = 'none';
+                                "
+                            />
+
+                            <!-- Suggestions Container -->
+                            <div
+                                id="rollSuggestions"
+                                class="autocomplete-suggestions"
+                                style="
+                                    display: none;
+                                    position: absolute;
+                                    top: 100%;
+                                    left: 0;
+                                    width: 100%;
+                                    background: white;
+                                    border: 1px solid var(--slate-200);
+                                    border-radius: 8px;
+                                    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+                                    margin-top: 4px;
+                                    max-height: 200px;
+                                    overflow-y: auto;
+                                    z-index: 1001;
+                                "
+                            ></div>
+                        </div>
+                    </div>
+
+                    <!-- Info Placeholder -->
+                    <div id="rollInfoContainer" style="margin-top: 0.5rem"></div>
+
+                    <!-- Machine & Date -->
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem">
+                        <div style="display: flex; flex-direction: column; gap: 0.5rem">
+                            <label
+                                style="
+                                    font-size: 0.85rem;
+                                    font-weight: 600;
+                                    color: var(--slate-600);
+                                "
+                                >Maszyna</label
+                            >
+                            <select
+                                id="manualInstallMachine"
+                                style="
+                                    width: 100%;
+                                    padding: 0.75rem;
+                                    border-radius: 8px;
+                                    border: 1px solid var(--slate-200);
+                                    background: white;
+                                    cursor: pointer;
+                                "
+                            >
+                                <option value="">[Wybierz maszynę]</option>
+                                <option value="Laser">Laser</option>
+                                <option value="Gilotyna Duża">Gilotyna Duża</option>
+                                <option value="Gilotyna Mała">Gilotyna Mała</option>
+                            </select>
+                        </div>
+                        <div style="display: flex; flex-direction: column; gap: 0.5rem">
+                            <label
+                                style="
+                                    font-size: 0.85rem;
+                                    font-weight: 600;
+                                    color: var(--slate-600);
+                                "
+                                >Data założenia</label
+                            >
+                            <input
+                                type="date"
+                                id="manualInstallDate"
+                                style="
+                                    width: 100%;
+                                    padding: 0.75rem;
+                                    border-radius: 8px;
+                                    border: 1px solid var(--slate-200);
+                                "
+                            />
+                        </div>
+                    </div>
+
+                    <div
+                        style="
+                            display: grid;
+                            gap: 0.75rem;
+                            padding: 1rem;
+                            border: 1px solid var(--slate-200);
+                            border-radius: 8px;
+                            background: var(--slate-50);
+                        "
+                    >
+                        <label
+                            style="
+                                display: flex;
+                                align-items: center;
+                                gap: 0.5rem;
+                                font-size: 0.9rem;
+                                font-weight: 700;
+                                color: var(--slate-700);
+                                cursor: pointer;
+                            "
+                        >
+                            <input
+                                type="checkbox"
+                                id="manualInstallPartial"
+                                onchange="
+                                    document.getElementById(
+                                        'manualInstallPartialWeightWrap',
+                                    ).style.display = this.checked ? 'flex' : 'none'
+                                "
+                                style="width: 18px; height: 18px; accent-color: var(--success)"
+                            />
+                            <span style="display: grid; gap: 0.15rem;">
+                                <span>Za&#322;&#243;&#380; cz&#281;&#347;ciowo</span>
+                                <span
+                                    style="
+                                        font-size: 0.78rem;
+                                        font-weight: 500;
+                                        color: var(--slate-500);
+                                        line-height: 1.35;
+                                    "
+                                    >Wpisz wag&#281;, kt&#243;ra ma trafi&#263; na maszyn&#281;. Reszta
+                                    zostanie na magazynie jako osobny wa&#322;ek.</span
+                                >
+                            </span>
+                        </label>
+                        <div
+                            id="manualInstallPartialWeightWrap"
+                            style="display: none; flex-direction: column; gap: 0.5rem"
+                        >
+                            <label
+                                style="
+                                    font-size: 0.85rem;
+                                    font-weight: 600;
+                                    color: var(--slate-600);
+                                "
+                                >Waga do &#347;ci&#281;cia (T)</label
+                            >
+                            <input
+                                type="number"
+                                id="manualInstallPartialWeight"
+                                step="0.1"
+                                min="0.1"
+                                placeholder="Np. 4"
+                                style="
+                                    width: 100%;
+                                    padding: 0.75rem;
+                                    border-radius: 8px;
+                                    border: 1px solid var(--slate-200);
+                                "
+                            />
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Footer Actions -->
+                <div
+                    style="
+                        padding: 1.5rem;
+                        background: var(--slate-50);
+                        border-top: 1px solid var(--slate-200);
+                        display: flex;
+                        gap: 1rem;
+                        justify-content: flex-end;
+                    "
+                >
+                    <button
+                        onclick="closeManualInstallModal()"
+                        style="
+                            padding: 0.75rem 1.5rem;
+                            border-radius: 8px;
+                            border: 1px solid var(--slate-300);
+                            background: white;
+                            color: var(--slate-700);
+                            font-weight: 600;
+                            cursor: pointer;
+                            transition: all 0.2s;
+                        "
+                        onmouseover="this.style.background = 'var(--slate-100)'"
+                        onmouseout="this.style.background = 'white'"
+                    >
+                        Anuluj
+                    </button>
+                    <button
+                        onclick="manualInstallRoll()"
+                        style="
+                            padding: 0.75rem 1.5rem;
+                            border-radius: 8px;
+                            border: none;
+                            background: var(--success);
+                            color: white;
+                            font-weight: 600;
+                            cursor: pointer;
+                            display: flex;
+                            align-items: center;
+                            gap: 0.5rem;
+                            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+                            transition: all 0.2s;
+                        "
+                        onmouseover="this.style.transform = 'translateY(-2px)'"
+                        onmouseout="this.style.transform = 'translateY(0)'"
+                    >
+                        <i data-lucide="check" style="width: 18px; height: 18px"></i> Załóż
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <script>
+            let rollsData = {};
+            let currentTab = '';
+            let usedNumbers = new Set();
+
+            document.querySelectorAll('.tab').forEach((tab) => {
+                tab.addEventListener('click', () => {
+                    document.querySelectorAll('.tab').forEach((t) => t.classList.remove('active'));
+                    document
+                        .querySelectorAll('.tab-content')
+                        .forEach((content) => content.classList.remove('active'));
+                    tab.classList.add('active');
+                    document.getElementById(tab.dataset.tab).classList.add('active');
+                    localStorage.setItem('blachy_active_tab', tab.dataset.tab);
+                });
+            });
+
+            function loadActiveTab() {
+                const savedTab = localStorage.getItem('blachy_active_tab');
+
+                if (savedTab && document.getElementById(savedTab)) {
+                    document.querySelectorAll('.tab').forEach((t) => t.classList.remove('active'));
+                    document
+                        .querySelectorAll('.tab-content')
+                        .forEach((content) => content.classList.remove('active'));
+                    document.querySelector(`[data-tab="${savedTab}"]`).classList.add('active');
+                    document.getElementById(savedTab).classList.add('active');
+                }
+            }
+
+            function generateUniqueNumber() {
+                let number;
+                do {
+                    number = Math.floor(10000 + Math.random() * 90000).toString();
+                } while (usedNumbers.has(number));
+                usedNumbers.add(number);
+                return number;
+            }
+
+            function openAddRollModal(tabId) {
+                currentTab = tabId;
+                document.getElementById('rollNumber').value = generateUniqueNumber();
+                document.getElementById('rollDate').value = new Date().toISOString().split('T')[0];
+                document.getElementById('rollWeight').value = '';
+                document.getElementById('rollWidth').value = '';
+                document.getElementById('rollThickness').value = '';
+                document.getElementById('rollGrade').value = '';
+                document.getElementById('rollHardness').value = '';
+                document.getElementById('addRollModal').style.display = 'flex';
+            }
+
+            function closeAddRollModal() {
+                document.getElementById('addRollModal').style.display = 'none';
+            }
+
+            async function addNewRoll() {
+                const roll = {
+                    number: document.getElementById('rollNumber').value,
+                    date: document.getElementById('rollDate').value || 'Brak',
+                    weight: document.getElementById('rollWeight').value || 'Brak',
+                    width: document.getElementById('rollWidth').value || 'Brak',
+                    thickness: document.getElementById('rollThickness').value || 'Brak',
+                    grade: document.getElementById('rollGrade').value || 'Brak',
+                    hardness: document.getElementById('rollHardness').value || 'Brak',
+                    status: 'Brak',
+                    installDate: 'Brak',
+                };
+
+                // Auto-segregate for blacha 0.8 ocynk
+                let targetTab = currentTab;
+                if (currentTab === 'blacha-08') {
+                    const width = parseFloat(roll.width) || 0;
+                    const hardness = parseFloat(roll.hardness) || 999;
+
+                    if (width >= 1100 && width <= 1400 && hardness <= 5) {
+                        targetTab = 'laser-kamionka';
+                    } else if (width >= 1400 && width <= 1560 && hardness <= 5) {
+                        targetTab = 'laser-groszek-tomek';
+                    } else {
+                        targetTab = 'laser-groszek';
+                    }
+                }
+
+                if (!rollsData[targetTab]) rollsData[targetTab] = [];
+                rollsData[targetTab].push(roll);
+                await saveRolls();
+                refreshTable(targetTab);
+                closeAddRollModal();
+
+                if (targetTab !== currentTab) {
+                    alert(`Wałek został automatycznie przypisany do: ${getTabName(targetTab)}`);
+                }
+            }
+
+            function getTabName(tabId) {
+                const names = {
+                    'laser-kamionka': 'Laser Kamionka',
+                    'laser-groszek-tomek': 'Laser Groszek Tomek',
+                    'laser-groszek': 'Laser Groszek',
+                };
+                return names[tabId] || tabId;
+            }
+
+            function updateBlacha08Total() {
+                let totalBlacha08 = 0;
+                ['laser-kamionka', 'laser-groszek-tomek', 'laser-groszek'].forEach((sectionId) => {
+                    if (rollsData[sectionId]) {
+                        rollsData[sectionId].forEach((roll) => {
+                            totalBlacha08 += parseFloat(roll.weight) || 0;
+                        });
+                    }
+                });
+                const totalElement = document.getElementById('total-blacha-08');
+                if (totalElement) {
+                    totalElement.textContent = totalBlacha08.toFixed(1);
+                }
+            }
+
+            async function moveRoll(fromTab, rollIndex, toTab) {
+                if (!toTab || toTab === fromTab) return;
+
+                const roll = rollsData[fromTab][rollIndex];
+                if (!roll) return;
+
+                // Move roll
+                if (!rollsData[toTab]) rollsData[toTab] = [];
+                rollsData[toTab].push(roll);
+                rollsData[fromTab].splice(rollIndex, 1);
+
+                await saveRolls();
+                refreshTable(fromTab);
+                refreshTable(toTab);
+
+                alert(`Wałek ${roll.number} został przeniesiony do: ${getTabName(toTab)}`);
+            }
+
+            // Load data on page start
+            document.addEventListener('DOMContentLoaded', () => {
+                loadActiveTab();
+                initWebSocket();
+                loadRolls().then(() => {
+                    migrateOldData();
+                    cleanupOldRolls();
+                    checkParameters();
+                });
+            });
+
+            // Segregate blacha-08 data into sections
+            function migrateOldData() {
+                if (rollsData['blacha-08']) {
+                    rollsData['blacha-08'].forEach((roll) => {
+                        const width = parseFloat(roll.width) || 0;
+                        const hardness = parseFloat(roll.hardness) || 999;
+
+                        let targetTab;
+                        if (width >= 1100 && width <= 1400 && hardness <= 5) {
+                            targetTab = 'laser-kamionka';
+                        } else if (width >= 1400 && width <= 1560 && hardness <= 5) {
+                            targetTab = 'laser-groszek-tomek';
+                        } else {
+                            targetTab = 'laser-groszek';
+                        }
+
+                        if (!rollsData[targetTab]) rollsData[targetTab] = [];
+                        rollsData[targetTab].push(roll);
+                    });
+
+                    delete rollsData['blacha-08'];
+                    saveRolls();
+
+                    ['laser-kamionka', 'laser-groszek-tomek', 'laser-groszek'].forEach((tabId) => {
+                        refreshTable(tabId);
+                    });
+                }
+            }
+
+            function checkParameters() {
+                const urlParams = new URLSearchParams(window.location.search);
+                const rollParam = urlParams.get('roll');
+                const installParam = urlParams.get('install');
+                const number = urlParams.get('number');
+                const width = urlParams.get('width');
+                const thickness = urlParams.get('thickness');
+                const weight = urlParams.get('weight');
+                const hardness = urlParams.get('hardness');
+
+                if (installParam === 'true' && number) {
+                    setTimeout(() => {
+                        openManualInstallModal();
+                        document.getElementById('manualRollNumber').value = number;
+
+                        // Pokaż informacje o wałku
+                        const infoHTML = `
+            <div id="rollInfo" style="background: rgba(99, 102, 241, 0.1); padding: 1rem; border-radius: 8px; border: 1px solid rgba(99, 102, 241, 0.2); color: var(--primary); font-weight: 600; display: flex; flex-direction: column; gap: 0.25rem;">
+                <div style="display: flex; justify-content: space-between;"><span>Szerokość:</span> <span>${width || '-'} mm</span></div>
+                <div style="display: flex; justify-content: space-between;"><span>Waga:</span> <span>${weight || '-'} T</span></div>
+                <div style="display: flex; justify-content: space-between;"><span>Grubość:</span> <span>${thickness || '-'} mm</span></div>
+                <div style="display: flex; justify-content: space-between;"><span>Twardość:</span> <span>${hardness || '-'} HW</span></div>
+            </div>
+          `;
+
+                        const container = document.getElementById('rollInfoContainer');
+                        if (container) container.innerHTML = infoHTML;
+                    }, 1000);
+                } else if (rollParam) {
+                    const [tabId, rollIndex] = rollParam.split('-');
+
+                    // Switch to correct tab
+                    document.querySelectorAll('.tab').forEach((t) => t.classList.remove('active'));
+                    document
+                        .querySelectorAll('.tab-content')
+                        .forEach((content) => content.classList.remove('active'));
+                    const tabElement = document.querySelector(`[data-tab="${tabId}"]`);
+                    const contentElement = document.getElementById(tabId);
+                    if (tabElement) tabElement.classList.add('active');
+                    if (contentElement) contentElement.classList.add('active');
+
+                    // Show only this roll
+                    setTimeout(() => {
+                        if (rollsData[tabId] && rollsData[tabId][rollIndex]) {
+                            showSingleRoll(tabId, rollIndex);
+                        }
+                    }, 1000);
+                }
+            }
+
+            function showSingleRoll(tabId, rollIndex) {
+                const roll = rollsData[tabId][rollIndex];
+                const tbody = document.getElementById('table-' + tabId);
+                tbody.innerHTML = `
+        <tr style="background: var(--primary-color); color: white;">
+          <td><strong>Wałek Nr: ${roll.number}</strong></td>
+          <td>${roll.date}</td>
+          <td>${roll.weight}</td>
+          <td>${roll.width}</td>
+          <td>${roll.thickness}</td>
+          <td>${roll.grade}</td>
+          <td>${roll.hardness}</td>
+          <td>${roll.status}</td>
+          <td>${roll.installDate}</td>
+          <td><button class="qr-button" onclick="printQR('${tabId}', ${rollIndex})">Drukuj</button></td>
+        </tr>
+      `;
+            }
+
+            let installTabId = '';
+            let installRollIndex = -1;
+
+            function openInstallModal(tabId, rollIndex) {
+                installTabId = tabId;
+                installRollIndex = rollIndex;
+                const roll = rollsData[tabId][rollIndex];
+
+                document.getElementById('installRollNumber').textContent = roll.number;
+                document.getElementById('installDate').value = new Date()
+                    .toISOString()
+                    .split('T')[0];
+                document.getElementById('installMachine').value = '';
+                document.getElementById('installPartial').checked = false;
+                document.getElementById('installPartialWeight').value = '';
+                document.getElementById('installPartialWeightWrap').style.display = 'none';
+                document.getElementById('installModal').style.display = 'flex';
+            }
+
+            function closeInstallModal() {
+                document.getElementById('installModal').style.display = 'none';
+            }
+
+            function parseRollWeight(value) {
+                const parsed = parseFloat(String(value || '').replace(',', '.'));
+                return Number.isFinite(parsed) ? parsed : null;
+            }
+
+            function formatRollWeight(value) {
+                return Number(value)
+                    .toFixed(2)
+                    .replace(/\.?0+$/, '');
+            }
+
+            function getPartialWeight(checkboxId, inputId) {
+                if (!document.getElementById(checkboxId).checked) return null;
+                return parseRollWeight(document.getElementById(inputId).value);
+            }
+
+            function installSelectedRoll(tabId, rollIndex, machine, date, partialWeight) {
+                if (!rollsData[tabId] || !rollsData[tabId][rollIndex]) {
+                    alert('Wa\u0142ek nie zosta\u0142 znaleziony');
+                    return false;
+                }
+
+                const sourceRoll = rollsData[tabId][rollIndex];
+                const currentWeight = parseRollWeight(sourceRoll.weight);
+
+                if (partialWeight !== null) {
+                    if (!currentWeight || !Number.isFinite(partialWeight) || partialWeight <= 0) {
+                        alert('Wpisz poprawn\u0105 wag\u0119 do \u015bci\u0119cia');
+                        return false;
+                    }
+
+                    if (partialWeight >= currentWeight) {
+                        alert(
+                            'Waga cz\u0119\u015bciowa musi by\u0107 mniejsza od aktualnej wagi wa\u0142ka',
+                        );
+                        return false;
+                    }
+
+                    const installedRoll = {
+                        ...sourceRoll,
+                        weight: formatRollWeight(partialWeight),
+                        status: `Za\u0142o\u017cony cz\u0119\u015bciowo (${machine})`,
+                        installDate: date,
+                        machine,
+                        installedTimestamp: new Date().toISOString(),
+                        partialInstall: true,
+                        originalWeightBeforePartial: formatRollWeight(currentWeight),
+                    };
+
+                    sourceRoll.weight = formatRollWeight(currentWeight - partialWeight);
+
+                    if (!rollsData['installed']) rollsData['installed'] = [];
+                    rollsData['installed'].push(installedRoll);
+                    return true;
+                }
+
+                alert('Zaznacz opcj\u0119 cz\u0119\u015bciowego za\u0142o\u017cenia');
+                return false;
+            }
+
+            async function installRoll() {
+                const machine = document.getElementById('installMachine').value;
+                const date = document.getElementById('installDate').value;
+                const partialWeight = getPartialWeight('installPartial', 'installPartialWeight');
+
+                if (!machine) {
+                    alert('Wybierz maszynę');
+                    return;
+                }
+
+                if (partialWeight !== null) {
+                    if (
+                        !installSelectedRoll(
+                            installTabId,
+                            installRollIndex,
+                            machine,
+                            date,
+                            partialWeight,
+                        )
+                    ) {
+                        return;
+                    }
+
+                    await saveRolls();
+                    refreshTable(installTabId);
+                    refreshTable('installed');
+                    closeInstallModal();
+
+                    document.querySelectorAll('.tab').forEach((t) => t.classList.remove('active'));
+                    document
+                        .querySelectorAll('.tab-content')
+                        .forEach((content) => content.classList.remove('active'));
+                    document.querySelector(`[data-tab="${installTabId}"]`).classList.add('active');
+                    document.getElementById(installTabId).classList.add('active');
+                    return;
+                }
+
+                const roll = rollsData[installTabId][installRollIndex];
+                roll.status = 'Założony';
+                roll.installDate = date;
+                roll.machine = machine;
+                roll.installedTimestamp = new Date().toISOString();
+
+                // Move to installed tab
+                if (!rollsData['installed']) rollsData['installed'] = [];
+                rollsData['installed'].push(roll);
+                rollsData[installTabId].splice(installRollIndex, 1);
+
+                await saveRolls();
+                refreshTable(installTabId);
+                refreshTable('installed');
+                closeInstallModal();
+
+                // Switch to correct tab and show updated roll
+                document.querySelectorAll('.tab').forEach((t) => t.classList.remove('active'));
+                document
+                    .querySelectorAll('.tab-content')
+                    .forEach((content) => content.classList.remove('active'));
+                document.querySelector(`[data-tab="${installTabId}"]`).classList.add('active');
+                document.getElementById(installTabId).classList.add('active');
+            }
+
+            function openManualInstallModal() {
+                installTabId = '';
+                installRollIndex = -1;
+                document.getElementById('manualRollNumber').value = '';
+                document.getElementById('manualInstallMachine').value = '';
+                document.getElementById('manualInstallDate').value = new Date()
+                    .toISOString()
+                    .split('T')[0];
+                document.getElementById('manualInstallPartial').checked = false;
+                document.getElementById('manualInstallPartialWeight').value = '';
+                document.getElementById('manualInstallPartialWeightWrap').style.display = 'none';
+                document.getElementById('manualInstallModal').style.display = 'flex';
+                document.getElementById('manualRollNumber').focus();
+            }
+
+            function closeManualInstallModal() {
+                document.getElementById('manualInstallModal').style.display = 'none';
+                document.getElementById('rollSuggestions').style.display = 'none';
+                const container = document.getElementById('rollInfoContainer');
+                if (container) container.innerHTML = '';
+            }
+
+            function showRollSuggestions(query) {
+                const suggestions = document.getElementById('rollSuggestions');
+                if (!query || query.length < 1) {
+                    suggestions.style.display = 'none';
+                    return;
+                }
+
+                const matches = [];
+                Object.keys(rollsData).forEach((tabId) => {
+                    if (rollsData[tabId]) {
+                        rollsData[tabId].forEach((roll, index) => {
+                            if (
+                                roll.number.toLowerCase().includes(query.toLowerCase()) &&
+                                !String(roll.status || '').includes('Założony')
+                            ) {
+                                matches.push({ tabId, index, roll });
+                            }
+                        });
+                    }
+                });
+
+                if (matches.length === 0) {
+                    suggestions.style.display = 'none';
+                    return;
+                }
+
+                suggestions.innerHTML = matches
+                    .slice(0, 5)
+                    .map(
+                        (match) =>
+                            `<div class="autocomplete-suggestion" onclick="selectRoll('${match.tabId}', ${match.index})">
+          <div class="main-text">${match.roll.number}</div>
+          <div class="sub-text">Waga: ${match.roll.weight}T, Wymiary: ${match.roll.width}x${match.roll.thickness}mm</div>
+        </div>`,
+                    )
+                    .join('');
+
+                suggestions.style.display = 'block';
+            }
+
+            function selectRoll(tabId, rollIndex) {
+                const roll = rollsData[tabId][rollIndex];
+                document.getElementById('manualRollNumber').value = roll.number;
+                document.getElementById('rollSuggestions').style.display = 'none';
+                installTabId = tabId;
+                installRollIndex = rollIndex;
+
+                // Pokaż informacje o wałku
+                const infoHTML = `
+        <div id="rollInfo" style="background: rgba(99, 102, 241, 0.1); padding: 1rem; border-radius: 8px; border: 1px solid rgba(99, 102, 241, 0.2); color: var(--primary); font-weight: 600; display: flex; flex-direction: column; gap: 0.25rem;">
+            <div style="display: flex; justify-content: space-between;"><span>Szerokość:</span> <span>${roll.width} mm</span></div>
+            <div style="display: flex; justify-content: space-between;"><span>Waga:</span> <span>${roll.weight} T</span></div>
+            <div style="display: flex; justify-content: space-between;"><span>Grubość:</span> <span>${roll.thickness} mm</span></div>
+            <div style="display: flex; justify-content: space-between;"><span>Twardość:</span> <span>${roll.hardness} HW</span></div>
+        </div>
+      `;
+
+                const container = document.getElementById('rollInfoContainer');
+                if (container) container.innerHTML = infoHTML;
+            }
+
+            async function manualInstallRoll() {
+                const rollNumber = document.getElementById('manualRollNumber').value.trim();
+                const machine = document.getElementById('manualInstallMachine').value;
+                const date = document.getElementById('manualInstallDate').value;
+                const partialWeight = getPartialWeight(
+                    'manualInstallPartial',
+                    'manualInstallPartialWeight',
+                );
+
+                if (!rollNumber || !machine) {
+                    alert('Wpisz numer blachy i wybierz maszynę');
+                    return;
+                }
+
+                // Use already set variables if available, otherwise find by number
+                let foundRoll = null;
+                let foundTabId = installTabId;
+                let foundIndex = installRollIndex;
+
+                if (
+                    foundTabId &&
+                    foundIndex >= 0 &&
+                    rollsData[foundTabId] &&
+                    rollsData[foundTabId][foundIndex]
+                ) {
+                    foundRoll = rollsData[foundTabId][foundIndex];
+                } else {
+                    // Find roll by number
+                    Object.keys(rollsData).forEach((tabId) => {
+                        if (rollsData[tabId]) {
+                            rollsData[tabId].forEach((roll, index) => {
+                                if (
+                                    roll.number === rollNumber &&
+                                    !String(roll.status || '').includes('Założony')
+                                ) {
+                                    foundRoll = roll;
+                                    foundTabId = tabId;
+                                    foundIndex = index;
+                                }
+                            });
+                        }
+                    });
+                }
+
+                if (!foundRoll) {
+                    alert('Nie znaleziono wałka o podanym numerze');
+                    return;
+                }
+
+                if (foundRoll.status.includes('Założony')) {
+                    alert('Wałek jest już założony');
+                    return;
+                }
+
+                if (partialWeight !== null) {
+                    if (
+                        !installSelectedRoll(foundTabId, foundIndex, machine, date, partialWeight)
+                    ) {
+                        return;
+                    }
+
+                    await saveRolls();
+                    refreshTable(foundTabId);
+                    refreshTable('installed');
+                    closeManualInstallModal();
+
+                    alert(
+                        `Wa\u0142ek ${rollNumber} zosta\u0142 cz\u0119\u015bciowo za\u0142o\u017cony na ${machine}`,
+                    );
+
+                    installTabId = '';
+                    installRollIndex = -1;
+                    return;
+                }
+
+                foundRoll.status = `Założony (${machine})`;
+                foundRoll.installDate = date;
+                foundRoll.machine = machine;
+                foundRoll.installedTimestamp = new Date().toISOString();
+
+                // Move to installed tab
+                if (!rollsData['installed']) rollsData['installed'] = [];
+                rollsData['installed'].push(foundRoll);
+                rollsData[foundTabId].splice(foundIndex, 1);
+
+                await saveRolls();
+                refreshTable(foundTabId);
+                refreshTable('installed');
+                closeManualInstallModal();
+
+                alert(`Wałek ${rollNumber} został założony na ${machine}`);
+
+                // Reset variables
+                installTabId = '';
+                installRollIndex = -1;
+            }
+
+            async function deleteRoll(tabId, rollIndex) {
+                if (!rollsData[tabId] || !rollsData[tabId][rollIndex]) {
+                    alert('Wałek nie został znaleziony');
+                    return;
+                }
+
+                const roll = rollsData[tabId][rollIndex];
+                if (await confirm(`Czy na pewno chcesz usunąć wałek ${roll.number}?`)) {
+                    rollsData[tabId].splice(rollIndex, 1);
+                    await saveRolls();
+                    refreshTable(tabId);
+                }
+            }
+
+            // Event listeners for autocomplete
+            document.addEventListener('DOMContentLoaded', () => {
+                const rollNumberInput = document.getElementById('manualRollNumber');
+                if (rollNumberInput) {
+                    rollNumberInput.addEventListener('input', (e) => {
+                        showRollSuggestions(e.target.value);
+                    });
+
+                    rollNumberInput.addEventListener('blur', () => {
+                        setTimeout(() => {
+                            document.getElementById('rollSuggestions').style.display = 'none';
+                        }, 200);
+                    });
+                }
+            });
+
+            function getHardnessColor(hardness) {
+                const value = parseFloat(hardness);
+                if (isNaN(value)) return 'transparent';
+
+                // Normalize value from 1-10 to 0-1
+                const normalized = Math.max(0, Math.min(1, (value - 1) / 9));
+
+                // Green to orange gradient
+                const red = Math.round(34 + normalized * 221); // 34 to 255
+                const green = Math.round(197 - normalized * 72); // 197 to 125
+                const blue = Math.round(34 - normalized * 34); // 34 to 0
+
+                return `rgb(${red}, ${green}, ${blue})`;
+            }
+
+            function refreshTable(tabId) {
+                const tbody = document.getElementById('table-' + tabId);
+                if (!tbody) return;
+                tbody.innerHTML = '';
+
+                let totalWeight = 0;
+
+                if (rollsData[tabId]) {
+                    rollsData[tabId].forEach((roll, index) => {
+                        const tr = document.createElement('tr');
+
+                        // Calculate total weight
+                        const weight = parseFloat(roll.weight) || 0;
+                        totalWeight += weight;
+
+                        const hardnessColor = getHardnessColor(roll.hardness);
+
+                        if (tabId === 'installed') {
+                            tr.innerHTML = `
+              <td>${roll.number}</td>
+              <td>${roll.date}</td>
+              <td class="editable-weight" data-tab="${tabId}" data-index="${index}" style="cursor: pointer; font-weight: bold; color: var(--primary);" onclick="editWeight('${tabId}', ${index}, this)">${roll.weight}</td>
+              <td>${roll.width}</td>
+              <td>${roll.thickness}</td>
+              <td>${roll.grade}</td>
+              <td class="editable-hardness" data-tab="${tabId}" data-index="${index}" style="background-color: ${hardnessColor}; color: white; font-weight: bold; cursor: pointer; border-radius: 4px; text-align: center;" onclick="editHardness('${tabId}', ${index}, this)">${roll.hardness}</td>
+              <td><span class="badge" style="background: rgba(16, 185, 129, 0.1); color: var(--success);">${roll.status}</span></td>
+              <td>${roll.installDate}</td>
+              <td>${roll.machine || 'Brak'}</td>
+              <td><button class="delete-button" onclick="deleteRoll('${tabId}', ${index})" style="background: none; color: var(--danger); box-shadow: none;"><i data-lucide="trash-2"></i></button></td>
+            `;
+                        } else if (
+                            tabId === 'laser-kamionka' ||
+                            tabId === 'laser-groszek-tomek' ||
+                            tabId === 'laser-groszek'
+                        ) {
+                            tr.innerHTML = `
+              <td>${roll.number}</td>
+              <td>${roll.date}</td>
+              <td class="editable-weight" data-tab="${tabId}" data-index="${index}" style="cursor: pointer; font-weight: bold; color: var(--primary);" onclick="editWeight('${tabId}', ${index}, this)">${roll.weight}</td>
+              <td>${roll.width}</td>
+              <td>${roll.thickness}</td>
+              <td>${roll.grade}</td>
+              <td class="editable-hardness" data-tab="${tabId}" data-index="${index}" style="background-color: ${hardnessColor}; color: white; font-weight: bold; cursor: pointer; border-radius: 4px; text-align: center;" onclick="editHardness('${tabId}', ${index}, this)">${roll.hardness}</td>
+              <td>
+                <button class="nav-link" onclick="showQRCode('${tabId}', ${index})" style="padding: 0.5rem; color: var(--primary);"><i data-lucide="qr-code"></i></button>
+                <div id="qr-${tabId}-${index}" style="display: none; margin-top: 10px; text-align: center;">
+                  <div style="margin-bottom: 10px;"></div>
+                  <button class="add-button" onclick="printQR('${tabId}', ${index})" style="background: var(--success); padding: 0.4rem 0.8rem; font-size: 0.8rem;"><i data-lucide="printer"></i> Drukuj</button>
+                </div>
+              </td>
+              <td>
+                <select onchange="moveRoll('${tabId}', ${index}, this.value)" style="padding: 0.4rem; border-radius: var(--radius-sm); border: 1px solid var(--slate-200); font-size: 0.8rem; background: white;">
+                  <option value="">Przenieś do...</option>
+                  <option value="laser-kamionka">Laser Kamionka</option>
+                  <option value="laser-groszek-tomek">Laser Groszek Tomek</option>
+                  <option value="laser-groszek">Laser Groszek</option>
+                </select>
+              </td>
+              <td><button class="delete-button" onclick="deleteRoll('${tabId}', ${index})" style="background: none; color: var(--danger); box-shadow: none;"><i data-lucide="trash-2"></i></button></td>
+            `;
+                        } else {
+                            tr.innerHTML = `
+              <td>${roll.number}</td>
+              <td>${roll.date}</td>
+              <td class="editable-weight" data-tab="${tabId}" data-index="${index}" style="cursor: pointer; font-weight: bold; color: var(--primary);" onclick="editWeight('${tabId}', ${index}, this)">${roll.weight}</td>
+              <td>${roll.width}</td>
+              <td>${roll.thickness}</td>
+              <td>${roll.grade}</td>
+              <td class="editable-hardness" data-tab="${tabId}" data-index="${index}" style="background-color: ${hardnessColor}; color: white; font-weight: bold; cursor: pointer; border-radius: 4px; text-align: center;" onclick="editHardness('${tabId}', ${index}, this)">${roll.hardness}</td>
+              <td>
+                <button class="nav-link" onclick="showQRCode('${tabId}', ${index})" style="padding: 0.5rem; color: var(--primary);"><i data-lucide="qr-code"></i></button>
+                <div id="qr-${tabId}-${index}" style="display: none; margin-top: 10px; text-align: center;">
+                  <div style="margin-bottom: 10px;"></div>
+                  <button class="add-button" onclick="printQR('${tabId}', ${index})" style="background: var(--success); padding: 0.4rem 0.8rem; font-size: 0.8rem;"><i data-lucide="printer"></i> Drukuj</button>
+                </div>
+              </td>
+              <td><button class="delete-button" onclick="deleteRoll('${tabId}', ${index})" style="background: none; color: var(--danger); box-shadow: none;"><i data-lucide="trash-2"></i></button></td>
+            `;
+                        }
+                        tbody.appendChild(tr);
+                    });
+                }
+
+                // Update total weight display
+                const totalElement = document.getElementById(`total-${tabId}`);
+                if (totalElement) {
+                    totalElement.textContent = totalWeight.toFixed(1);
+                }
+
+                // Update total weight for blacha-08 (sum all sections)
+                updateBlacha08Total();
+
+                if (typeof lucide !== 'undefined' && lucide.createIcons) {
+                    lucide.createIcons();
+                }
+            }
+
+            function cleanupOldRolls() {
+                if (!rollsData['installed']) return;
+
+                const tenDaysAgo = new Date();
+                tenDaysAgo.setDate(tenDaysAgo.getDate() - 10);
+
+                const initialCount = rollsData['installed'].length;
+                rollsData['installed'] = rollsData['installed'].filter((roll) => {
+                    if (roll.installedTimestamp) {
+                        const installDate = new Date(roll.installedTimestamp);
+                        return installDate > tenDaysAgo;
+                    }
+                    return true;
+                });
+
+                if (rollsData['installed'].length < initialCount) {
+                    saveRolls();
+                    refreshTable('installed');
+                }
+            }
+
+            function showQRCode(tabId, rollIndex) {
+                const qrDiv = document.getElementById(`qr-${tabId}-${rollIndex}`);
+
+                if (qrDiv.style.display === 'none') {
+                    const roll = rollsData[tabId][rollIndex];
+                    const qrUrl = `${window.CONFIG.API_URL}/dzialy/progi/blachy.html?install=true&number=${roll.number}&width=${roll.width}&thickness=${roll.thickness}&weight=${roll.weight}&hardness=${roll.hardness}`;
+
+                    const canvas = document.createElement('canvas');
+                    const qr = new QRious({
+                        element: canvas,
+                        value: qrUrl,
+                        size: 120,
+                    });
+
+                    qrDiv.children[0].innerHTML = '';
+                    qrDiv.children[0].appendChild(canvas);
+                    qrDiv.style.display = 'block';
+                } else {
+                    qrDiv.style.display = 'none';
+                }
+            }
+
+            const SERVER_URL = window.CONFIG.API_URL;
+            let ws = null;
+
+            function initWebSocket() {
+                ws = window.createOrdersSocket();
+
+                ws.onmessage = (event) => {
+                    try {
+                        const data = JSON.parse(event.data);
+                        if (data.type === 'rolls_update') {
+                            rollsData = data.rollsData;
+                            Object.keys(rollsData).forEach((tabId) => refreshTable(tabId));
+                        }
+                    } catch (e) {
+                        console.error('WebSocket message error:', e);
+                    }
+                };
+
+                ws.onerror = (error) => {
+                    console.error('WebSocket error:', error);
+                };
+
+                ws.onclose = () => {
+                    setTimeout(initWebSocket, 3000);
+                };
+            }
+
+            async function loadRolls() {
+                try {
+                    const response = await fetch(`${SERVER_URL}/rolls`);
+                    if (response.ok) {
+                        rollsData = await response.json();
+                        Object.keys(rollsData).forEach((tabId) => refreshTable(tabId));
+                        return true;
+                    } else {
+                        return false;
+                    }
+                } catch (e) {
+                    console.error('Error loading rolls:', e);
+                    return false;
+                }
+            }
+
+            async function saveRolls() {
+                try {
+                    await fetch(`${SERVER_URL}/rolls`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(rollsData),
+                    });
+
+                    // Broadcast update to other clients
+                    if (ws && ws.readyState === WebSocket.OPEN) {
+                        ws.send(
+                            JSON.stringify({
+                                type: 'rolls_update',
+                                rollsData: rollsData,
+                            }),
+                        );
+                    }
+                } catch (e) {
+                    console.error('Error saving rolls:', e);
+                }
+            }
+
+            function editHardness(tabId, rollIndex, cell) {
+                const roll = rollsData[tabId][rollIndex];
+                const currentValue = roll.hardness || '';
+
+                // Create input element
+                const input = document.createElement('input');
+                input.type = 'number';
+                input.value = currentValue;
+                input.style.cssText =
+                    'width: 60px; padding: 2px; border: none; background: rgba(255,255,255,0.9); color: black; text-align: center; font-weight: bold;';
+
+                // Replace cell content with input
+                cell.innerHTML = '';
+                cell.appendChild(input);
+                input.focus();
+                input.select();
+
+                // Handle save on Enter or blur
+                const saveValue = async () => {
+                    const newValue = input.value.trim();
+                    roll.hardness = newValue || 'Brak';
+
+                    // Save to server
+                    await saveRolls();
+
+                    // Refresh the table to show updated value with color
+                    refreshTable(tabId);
+                };
+
+                input.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') {
+                        saveValue();
+                    }
+                });
+
+                input.addEventListener('blur', saveValue);
+            }
+
+            function editWeight(tabId, rollIndex, cell) {
+                const roll = rollsData[tabId][rollIndex];
+                const currentValue = roll.weight || '';
+
+                const input = document.createElement('input');
+                input.type = 'number';
+                input.step = '0.1';
+                input.value = currentValue;
+                input.style.cssText =
+                    'width: 70px; padding: 2px; border: none; background: rgba(255,255,255,0.9); color: black; text-align: center; font-weight: bold;';
+
+                cell.innerHTML = '';
+                cell.appendChild(input);
+                input.focus();
+                input.select();
+
+                const saveValue = async () => {
+                    const newValue = input.value.trim();
+                    roll.weight = newValue || 'Brak';
+
+                    await saveRolls();
+                    refreshTable(tabId);
+                };
+
+                input.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') {
+                        saveValue();
+                    }
+                });
+
+                input.addEventListener('blur', saveValue);
+            }
+
+            function printQR(tabId, rollIndex) {
+                const roll = rollsData[tabId][rollIndex];
+                const qrUrl = `${window.CONFIG.API_URL}/dzialy/progi/blachy.html?install=true&number=${roll.number}&width=${roll.width}&thickness=${roll.thickness}&weight=${roll.weight}&hardness=${roll.hardness}`;
+
+                const printWindow = window.open('', '_blank');
+                printWindow.document.write(`
+        <html>
+          <head>
+            <title>QR Code - ${roll.number}</title>
+            <script src="https://cdn.jsdelivr.net/npm/qrious@4.0.2/dist/qrious.min.js"><\/script>
+            <style>
+              body { 
+                font-family: Arial, sans-serif; 
+                text-align: center; 
+                padding: 10px;
+                margin: 0;
+              }
+              .qr-container {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                min-height: 100vh;
+              }
+              h1 { border-bottom: 2px solid #000; padding-bottom: 5px; margin-bottom: 10px; font-size: 24px; }
+              canvas { margin: 10px 0; }
+              .info { 
+                display: grid;
+                grid-template-columns: repeat(2, 1fr);
+                gap: 5px 20px;
+                font-size: 18px; 
+                color: #000;
+                text-align: left;
+                width: fit-content;
+                margin-top: 10px;
+                font-weight: bold;
+              }
+              .info p { margin: 0; }
+              @media print {
+                body { padding: 0; }
+                .qr-container { height: auto; }
+              }
+            </style>
+    </head>
+          <body>
+            <div class="qr-container">
+              <h1>Wałek Nr: ${roll.number}</h1>
+              <canvas id="qrCanvas"></canvas>
+              <div class="info">
+                <p>Data: ${roll.date}</p>
+                <p>Gatunek: ${roll.grade}</p>
+                <p>Waga: ${roll.weight} T</p>
+                <p>Szerokość: ${roll.width} mm</p>
+                <p>Grubość: ${roll.thickness} mm</p>
+                <p>Twardość: ${roll.hardness} HW</p>
+              </div>
+            </div>
+            <script>
+              setTimeout(function() {
+                const qr = new QRious({
+                  element: document.getElementById('qrCanvas'),
+                  value: '${qrUrl}',
+                  size: 400
+                });
+                setTimeout(function() { 
+                  window.print();
+                  setTimeout(function() { window.close(); }, 500);
+                }, 500);
+              }, 100);
+            <\/script>
+          </body>
+        </html>
+      `);
+                printWindow.document.close();
+            }
+
+        </script>
+
+        <!-- Czat międzydziałowy -->
+        <input type="hidden" id="user-nick" value="Użytkownik" />
+        <input type="hidden" id="user-dept" value="Progi" />
+        <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+        <script src="../../components/shared/auth-widget.js"></script>
+        <script>
+            // Initialize icons
+            lucide.createIcons();
+
+            // Initialize tickets widget if script is loaded
+            window.addEventListener('load', () => {
+                if (typeof initTicketWidget === 'function') {
+                    initTicketWidget();
+                }
+            });
+        </script>
+    </body>
+</html>

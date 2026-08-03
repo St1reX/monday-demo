@@ -1,0 +1,1869 @@
+<!doctype html>
+<html lang="pl">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Magazyn - zamówienia</title>
+        <link rel="stylesheet" href="/styles/global-background.css" />
+        <link rel="icon" type="image/png" href="/favicon.png" />
+        <script src="/components/shared/config.js"></script>
+        <script src="/components/shared/department-context.js"></script>
+        <script src="https://unpkg.com/lucide@latest"></script>
+        <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+        <script src="/components/shared/auth-widget.js" defer></script>
+        <script src="/components/shared/department-header.js"></script>
+        <style>
+            @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+            :root {
+                --bg: #f5f7fb;
+                --surface: #ffffff;
+                --surface-muted: #f7f9fc;
+                --border: #dce4ee;
+                --text: #0b2742;
+                --muted: #607086;
+                --primary: #6366f1;
+                --primary-hover: #4f46e5;
+                --danger: #df2f4e;
+                --shadow: 0 18px 40px rgba(15, 23, 42, 0.1);
+            }
+
+            * {
+                box-sizing: border-box;
+            }
+
+            body {
+                margin: 0;
+                min-height: 100vh;
+                font-family:
+                    Inter,
+                    system-ui,
+                    -apple-system,
+                    BlinkMacSystemFont,
+                    'Segoe UI',
+                    sans-serif;
+                color: var(--text);
+                background: var(--bg);
+            }
+
+            button,
+            input,
+            select {
+                font: inherit;
+            }
+
+            .app-shell {
+                width: min(1580px, 100%);
+                min-height: 100vh;
+                margin: 0 auto;
+                background: rgba(255, 255, 255, 0.94);
+                border-left: 1px solid rgba(220, 228, 238, 0.8);
+                border-right: 1px solid rgba(220, 228, 238, 0.8);
+            }
+
+            .topbar {
+                position: sticky;
+                top: 0;
+                z-index: 20;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 1rem;
+                padding: 1rem 2rem;
+                background: rgba(255, 255, 255, 0.98);
+                border-bottom: 1px solid var(--border);
+            }
+
+            .brand {
+                display: flex;
+                align-items: center;
+                gap: 0.75rem;
+                min-width: 0;
+            }
+
+            .brand-icon,
+            .metric-icon,
+            .department-icon {
+                display: grid;
+                place-items: center;
+                border-radius: 8px;
+                background: #f4f6f8;
+                color: var(--text);
+                flex: 0 0 auto;
+            }
+
+            .brand-icon {
+                width: 42px;
+                height: 42px;
+                background: #eef2ff;
+                color: var(--primary);
+                border: 1px solid #c7d2fe;
+            }
+
+            .brand h1 {
+                margin: 0;
+                font-size: 1.08rem;
+                line-height: 1.2;
+            }
+
+            .brand p {
+                margin: 0.2rem 0 0;
+                color: var(--muted);
+                font-size: 0.83rem;
+            }
+
+            .topbar-actions,
+            .topbar-view-controls,
+            .filters {
+                display: flex;
+                align-items: center;
+                justify-content: flex-end;
+                gap: 0.6rem;
+                flex-wrap: wrap;
+            }
+
+            .view-toggle {
+                display: inline-flex;
+                align-items: center;
+                min-height: 38px;
+                padding: 0.18rem;
+                border: 1px solid var(--border);
+                border-radius: 8px;
+                background: #f8fafc;
+                box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+            }
+
+            .view-toggle-button {
+                min-height: 30px;
+                border: 0;
+                border-radius: 6px;
+                padding: 0.34rem 0.62rem;
+                background: transparent;
+                color: var(--muted);
+                font-size: 0.82rem;
+                font-weight: 800;
+                cursor: pointer;
+            }
+
+            .view-toggle-button.active {
+                background: #ffffff;
+                color: var(--text);
+                box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
+            }
+
+            .orders-search {
+                display: inline-flex;
+                align-items: center;
+                gap: 0.55rem;
+                min-height: 38px;
+                width: min(360px, 42vw);
+                border: 1px solid var(--border);
+                border-radius: 8px;
+                padding: 0 0.72rem;
+                background: #ffffff;
+                color: var(--muted);
+                box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+            }
+
+            .orders-search input {
+                min-width: 0;
+                width: 100%;
+                border: 0;
+                padding: 0.55rem 0;
+                outline: none;
+                background: transparent;
+                color: var(--text);
+                font-weight: 700;
+            }
+
+            .orders-search input::placeholder {
+                color: #8b96a8;
+            }
+
+            .btn-icon-only {
+                width: 38px;
+                padding-left: 0;
+                padding-right: 0;
+            }
+
+            .topbar {
+                position: static;
+                justify-content: space-between;
+                padding: 1rem 2rem;
+                background: rgba(255, 255, 255, 0.96);
+                border-bottom: 1px solid var(--border);
+            }
+
+            .topbar .brand,
+            .topbar-actions a[href='/dzialy/index.html'] {
+                display: none;
+            }
+
+            .topbar-view-controls {
+                justify-content: flex-start;
+            }
+
+            .btn {
+                min-height: 38px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 0.45rem;
+                border: 1px solid var(--border);
+                border-radius: 8px;
+                padding: 0.55rem 0.8rem;
+                background: var(--surface);
+                color: #334155;
+                font-weight: 800;
+                cursor: pointer;
+                text-decoration: none;
+                transition:
+                    background 0.15s ease,
+                    border-color 0.15s ease,
+                    color 0.15s ease;
+            }
+
+            .btn:hover {
+                background: var(--surface-muted);
+                border-color: #c6d1df;
+            }
+
+            .btn-primary {
+                background: var(--primary);
+                color: #ffffff;
+                border-color: var(--primary);
+            }
+
+            .btn-primary:hover {
+                background: var(--primary-hover);
+                border-color: var(--primary-hover);
+            }
+
+            .btn:disabled {
+                opacity: 0.55;
+                cursor: not-allowed;
+            }
+
+            .icon {
+                width: 18px;
+                height: 18px;
+                flex: 0 0 auto;
+            }
+
+            .content {
+                padding: 1.25rem 2rem 2.5rem;
+            }
+
+            .toolbar {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 1rem;
+                margin-bottom: 1rem;
+            }
+
+            .toolbar-title {
+                margin: 0;
+                font-size: 1.05rem;
+            }
+
+            .select,
+            .input {
+                width: 100%;
+                border: 1px solid var(--border);
+                border-radius: 8px;
+                padding: 0.65rem 0.75rem;
+                background: #ffffff;
+                color: var(--text);
+                outline: none;
+            }
+
+            .select {
+                min-width: 220px;
+                padding-right: 2.35rem;
+                background:
+                    linear-gradient(45deg, transparent 50%, var(--muted) 50%) calc(100% - 18px)
+                        50% / 6px 6px no-repeat,
+                    linear-gradient(135deg, var(--muted) 50%, transparent 50%) calc(100% - 13px)
+                        50% / 6px 6px no-repeat,
+                    #ffffff;
+                appearance: none;
+                font-weight: 800;
+                box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+            }
+
+            .select:focus,
+            .input:focus {
+                border-color: #a5b4fc;
+                box-shadow: 0 0 0 3px rgba(32, 120, 232, 0.12);
+            }
+
+            .orders-grid {
+                display: grid;
+                grid-template-columns: 1fr;
+                gap: 1.15rem;
+                align-items: start;
+            }
+
+            .warehouse-tile {
+                position: relative;
+                display: block;
+                min-width: 0;
+                border: 1px solid rgba(220, 228, 238, 0.92);
+                border-radius: 8px;
+                padding: 1.35rem;
+                background: rgba(255, 255, 255, 0.96);
+                box-shadow: 0 18px 42px rgba(15, 23, 42, 0.09);
+            }
+
+            .warehouse-no-pallets-badge {
+                position: absolute;
+                top: 0.75rem;
+                right: 0.75rem;
+                z-index: 2;
+                border: 1px solid #fecaca;
+                border-radius: 999px;
+                padding: 0.28rem 0.65rem;
+                background: #fef2f2;
+                color: #991b1b;
+                font-size: 0.76rem;
+                font-weight: 900;
+                text-transform: uppercase;
+            }
+
+            .warehouse-tile-main {
+                display: grid;
+                grid-template-columns: 168px minmax(0, 1fr) 30px;
+                gap: 1.5rem;
+                align-items: center;
+                min-height: 0;
+                border: 1px solid rgba(252, 231, 235, 0.95);
+                border-radius: 8px;
+                padding: 1.35rem;
+                background: linear-gradient(105deg, #fff1f3 0%, #fff8f9 55%, #f7fbff 100%);
+                box-shadow: 0 12px 26px rgba(15, 23, 42, 0.08);
+                cursor: pointer;
+                transition:
+                    border-color 0.16s ease,
+                    box-shadow 0.16s ease,
+                    transform 0.16s ease;
+            }
+
+            .warehouse-tile-main:hover {
+                border-color: #f6cbd4;
+                box-shadow: 0 18px 34px rgba(15, 23, 42, 0.11);
+                transform: translateY(-1px);
+            }
+
+            .warehouse-tile-main:focus-visible,
+            .warehouse-department-link:focus-visible {
+                outline: 3px solid rgba(32, 120, 232, 0.28);
+                outline-offset: 2px;
+            }
+
+            .warehouse-tile .company-mark {
+                width: 148px;
+                height: 148px;
+            }
+
+            .warehouse-tile-content {
+                min-width: 0;
+            }
+
+            .warehouse-tile-heading {
+                min-width: 0;
+            }
+
+            .warehouse-tile-title {
+                margin: 0;
+                min-width: 0;
+                font-size: clamp(1.85rem, 3vw, 2.9rem);
+                line-height: 1.02;
+                font-weight: 800;
+                letter-spacing: 0;
+                overflow-wrap: anywhere;
+            }
+
+            .warehouse-tile-meta {
+                display: flex;
+                align-items: center;
+                gap: 0.55rem;
+                flex-wrap: wrap;
+                margin-top: 0.9rem;
+                color: var(--muted);
+                font-size: 1rem;
+                font-weight: 700;
+            }
+
+            .warehouse-tile-date,
+            .warehouse-tile-deadline {
+                display: inline-flex;
+                align-items: center;
+                gap: 0.45rem;
+            }
+
+            .warehouse-tile-date {
+                border: 1px solid #dbeafe;
+                border-radius: 8px;
+                padding: 0.3rem 0.48rem;
+                background: #eff6ff;
+                color: #1d4ed8;
+            }
+
+            .warehouse-tile-deadline {
+                border: 1px solid #fde68a;
+                border-radius: 8px;
+                padding: 0.3rem 0.48rem;
+                background: #fffbeb;
+                color: #92400e;
+            }
+
+            .warehouse-tile-deadline:not(.has-deadline) {
+                border-color: #e2e8f0;
+                background: rgba(255, 255, 255, 0.72);
+                color: var(--muted);
+            }
+
+            .warehouse-tile-summary {
+                display: grid;
+                grid-template-columns: minmax(150px, 0.72fr) minmax(190px, 1fr) minmax(
+                        250px,
+                        1.35fr
+                    );
+                gap: 1.25rem;
+                align-items: center;
+                margin-top: 1.45rem;
+            }
+
+            .warehouse-tile-status,
+            .warehouse-tile-metric {
+                min-width: 0;
+            }
+
+            .warehouse-tile-metric {
+                display: grid;
+                grid-template-columns: 64px minmax(0, 1fr);
+                gap: 0.9rem;
+                align-items: center;
+                border-left: 1px solid #eadbe0;
+                padding-left: 1.25rem;
+            }
+
+            .warehouse-tile-metric-body {
+                min-width: 0;
+            }
+
+            .warehouse-tile-label {
+                color: var(--text);
+                font-size: 0.9rem;
+                font-weight: 800;
+            }
+
+            .warehouse-tile .status-pill {
+                margin-top: 0.75rem;
+            }
+
+            .warehouse-tile-metric-value {
+                display: flex;
+                align-items: center;
+                gap: 0.6rem;
+                flex-wrap: wrap;
+                margin-top: 0.65rem;
+                font-size: clamp(1.4rem, 2vw, 2rem);
+                font-weight: 800;
+                line-height: 1;
+            }
+
+            .warehouse-tile-progress {
+                width: 100%;
+                height: 8px;
+                margin-top: 0.95rem;
+                border-radius: 999px;
+                background: #eceaf1;
+                overflow: hidden;
+            }
+
+            .warehouse-tile-progress div {
+                height: 100%;
+                border-radius: inherit;
+                background: var(--primary);
+            }
+
+            .warehouse-tile-section-title {
+                margin: 1.4rem 0 0.75rem;
+                font-size: 1rem;
+                color: var(--text);
+            }
+
+            .warehouse-tile.small-order .warehouse-tile-section-title {
+                display: none;
+            }
+
+            .warehouse-tile-departments {
+                display: grid;
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+                gap: 0.9rem;
+            }
+
+            .warehouse-department-link {
+                display: grid;
+                grid-template-columns: 58px minmax(0, 1fr) 20px;
+                gap: 0.8rem;
+                align-items: center;
+                min-width: 0;
+                min-height: 96px;
+                border: 1px solid #e8edf5;
+                border-radius: 8px;
+                padding: 0.85rem;
+                background: #ffffff;
+                cursor: pointer;
+                box-shadow: 0 9px 22px rgba(15, 23, 42, 0.06);
+                transition:
+                    border-color 0.15s ease,
+                    box-shadow 0.15s ease,
+                    transform 0.15s ease;
+            }
+
+            .warehouse-department-link:hover {
+                border-color: #c7d2fe;
+                box-shadow: 0 12px 24px rgba(15, 23, 42, 0.09);
+                transform: translateY(-1px);
+            }
+
+            .warehouse-department-icon {
+                display: grid;
+                place-items: center;
+                width: 58px;
+                height: 58px;
+                border: 1px solid #edf1f6;
+                border-radius: 8px;
+                background: #fafbfc;
+                color: var(--text);
+            }
+
+            .warehouse-department-body {
+                min-width: 0;
+            }
+
+            .warehouse-department-name {
+                font-weight: 800;
+                overflow-wrap: anywhere;
+            }
+
+            .warehouse-department-heading {
+                display: flex;
+                align-items: flex-start;
+                justify-content: space-between;
+                gap: 0.45rem;
+                min-width: 0;
+            }
+
+            .warehouse-department-badge {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                min-height: 24px;
+                border-radius: 999px;
+                padding: 0.22rem 0.48rem;
+                font-size: 0.68rem;
+                font-weight: 800;
+                line-height: 1;
+                text-transform: uppercase;
+                white-space: nowrap;
+            }
+
+            .warehouse-department-badge.ready {
+                background: #dcfce7;
+                color: #166534;
+            }
+
+            .warehouse-department-badge.not-ready {
+                background: #f1f5f9;
+                color: #475569;
+            }
+
+            .warehouse-department-count {
+                margin-top: 0.45rem;
+                color: var(--text);
+                font-size: 0.92rem;
+                font-weight: 700;
+            }
+
+            .warehouse-department-progress {
+                width: 100%;
+                height: 7px;
+                margin-top: 0.55rem;
+                border-radius: 999px;
+                background: #e8edf5;
+                overflow: hidden;
+            }
+
+            .warehouse-department-progress div {
+                height: 100%;
+                border-radius: inherit;
+                background: #0d8751;
+            }
+
+            .warehouse-tile-empty {
+                min-height: 74px;
+                border: 1px dashed #dbe3ee;
+                border-radius: 8px;
+                padding: 0.9rem;
+                color: var(--muted);
+                background: #ffffff;
+                font-weight: 700;
+            }
+
+            .orders-compact {
+                display: block;
+                overflow-x: auto;
+                border: 1px solid var(--border);
+                border-radius: 8px;
+                background: #ffffff;
+                box-shadow: 0 12px 28px rgba(15, 23, 42, 0.08);
+            }
+
+            .warehouse-compact-table {
+                width: 100%;
+                min-width: 860px;
+                border-collapse: collapse;
+                color: #394151;
+                font-size: 0.86rem;
+            }
+
+            .warehouse-compact-table th,
+            .warehouse-compact-table td {
+                border-bottom: 1px solid var(--border);
+                border-right: 1px solid var(--border);
+                padding: 0.52rem 0.75rem;
+                vertical-align: middle;
+            }
+
+            .warehouse-compact-table th {
+                background: #fbfcfe;
+                color: #394151;
+                font-size: 0.78rem;
+                font-weight: 700;
+                text-align: center;
+            }
+
+            .warehouse-compact-table th:last-child,
+            .warehouse-compact-table td:last-child {
+                border-right: 0;
+            }
+
+            .warehouse-compact-table th:nth-child(2) {
+                width: 270px;
+            }
+
+            .warehouse-compact-table th:nth-child(3) {
+                width: 120px;
+            }
+
+            .warehouse-compact-table th:nth-child(4) {
+                width: 170px;
+            }
+
+            .warehouse-compact-table th:nth-child(5) {
+                width: 560px;
+            }
+
+            .warehouse-compact-table th:nth-child(6) {
+                width: 120px;
+            }
+
+            .warehouse-compact-row {
+                cursor: pointer;
+            }
+
+            .warehouse-compact-row:hover {
+                background: #f8fafc;
+            }
+
+            .warehouse-compact-element {
+                display: grid;
+                grid-template-columns: 42px minmax(0, 1fr);
+                align-items: center;
+                gap: 0.72rem;
+                min-width: 0;
+            }
+
+            .warehouse-compact-table .company-mark {
+                width: 34px;
+                height: 34px;
+                font-size: 0.78rem;
+                border-radius: 7px;
+            }
+
+            .warehouse-compact-name {
+                min-width: 0;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+                color: #394151;
+                font-weight: 700;
+            }
+
+            .warehouse-compact-date {
+                text-align: center;
+                color: #4b5563;
+                font-weight: 700;
+                white-space: nowrap;
+            }
+
+            .warehouse-compact-status {
+                min-width: 230px;
+                text-align: center;
+            }
+
+            .warehouse-compact-status .status-pill {
+                width: 100%;
+                min-height: 32px;
+                margin-top: 0;
+                border-radius: 0;
+                padding: 0.45rem 0.75rem;
+                font-size: 0.8rem;
+            }
+
+            .warehouse-compact-shell {
+                border: 1px solid var(--border);
+                border-radius: 8px;
+                background: #ffffff;
+                box-shadow: 0 12px 28px rgba(15, 23, 42, 0.08);
+                overflow: hidden;
+            }
+
+            .warehouse-compact-table-wrap {
+                overflow-x: auto;
+            }
+
+            .warehouse-compact-table {
+                min-width: 1240px;
+            }
+
+            .warehouse-compact-check {
+                width: 44px;
+                text-align: center;
+            }
+
+            .warehouse-compact-check input {
+                width: 18px;
+                height: 18px;
+                accent-color: var(--primary);
+                cursor: pointer;
+            }
+
+            .warehouse-sort-button {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 0.4rem;
+                width: 100%;
+                border: 0;
+                background: transparent;
+                color: #475569;
+                font: inherit;
+                font-weight: 800;
+                cursor: pointer;
+            }
+
+            .warehouse-compact-name-wrap {
+                min-width: 0;
+            }
+
+            .warehouse-compact-name {
+                color: var(--text);
+                font-size: 1.05rem;
+                font-weight: 900;
+            }
+
+            .warehouse-compact-subname {
+                margin-top: 0.28rem;
+                color: var(--muted);
+                font-weight: 700;
+            }
+
+            .warehouse-compact-date {
+                color: #607086;
+                font-size: 1rem;
+                width: 112px;
+            }
+
+            .warehouse-compact-date .icon {
+                margin-right: 0.45rem;
+                vertical-align: middle;
+            }
+
+            .warehouse-compact-status .compact-status-pill {
+                display: inline-flex;
+                width: auto;
+                min-width: 118px;
+                max-width: 150px;
+                border-radius: 8px;
+                padding: 0.55rem 0.72rem;
+                font-size: 0.82rem;
+                line-height: 1.12;
+            }
+
+            .warehouse-compact-progress {
+                min-width: 520px;
+                width: 46%;
+            }
+
+            .warehouse-progress-line {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) 46px;
+                align-items: center;
+                gap: 0.65rem;
+            }
+
+            .warehouse-progress-track {
+                height: 10px;
+                border-radius: 999px;
+                background: #e9edf5;
+                overflow: hidden;
+            }
+
+            .warehouse-progress-track div {
+                height: 100%;
+                border-radius: inherit;
+            }
+
+            .warehouse-progress-caption {
+                margin-top: 0.52rem;
+                color: var(--muted);
+                font-weight: 700;
+            }
+
+            .warehouse-progress-departments {
+                margin-top: 0.62rem;
+            }
+
+            .warehouse-progress-departments:has(.has-reverse-icon),
+            .warehouse-progress-departments:has(.has-no-pallets-icon) {
+                padding-top: 26px;
+            }
+
+            .warehouse-progress-segments {
+                display: grid;
+                grid-template-columns: repeat(var(--department-count, 5), minmax(0, 1fr));
+                column-gap: 12px;
+                height: 20px;
+                width: 100%;
+                background: transparent;
+            }
+
+            .warehouse-progress-segments span {
+                position: relative;
+                min-width: 0;
+                height: 100%;
+                box-sizing: border-box;
+                background: #e9edf5;
+            }
+
+            .warehouse-progress-segments span[role='link'],
+            .warehouse-progress-department[role='link'] {
+                cursor: pointer;
+            }
+
+            .warehouse-progress-segments span.has-reverse-icon,
+            .warehouse-progress-segments span.has-no-pallets-icon {
+                overflow: visible;
+            }
+
+            .warehouse-progress-segment-icons {
+                position: absolute;
+                left: 50%;
+                bottom: calc(100% + 4px);
+                z-index: 2;
+                display: flex;
+                gap: 4px;
+                transform: translateX(-50%);
+                font-style: normal;
+            }
+
+            .warehouse-progress-segment-icons b {
+                display: grid;
+                place-items: center;
+                width: 22px;
+                height: 22px;
+                border-radius: 6px;
+                box-shadow: 0 4px 10px rgba(15, 23, 42, 0.12);
+            }
+
+            .warehouse-progress-segment-icons .reverse-mode {
+                border: 1px solid #86efac;
+                background: #ecfdf3;
+                color: #166534;
+            }
+
+            .warehouse-progress-segment-icons .no-pallets-mode {
+                border: 1px solid #fecaca;
+                background: #fef2f2;
+                color: #991b1b;
+            }
+
+            .warehouse-progress-segment-icons b .icon {
+                width: 15px;
+                height: 15px;
+            }
+
+            .warehouse-progress-segments span > i {
+                display: block;
+                height: 100%;
+                min-width: 0;
+            }
+
+            .warehouse-progress-segments span.needs-ready-approval,
+            .warehouse-progress-department.needs-ready-approval {
+                animation: warehouse-ready-approval-pulse 1.25s ease-in-out infinite;
+            }
+
+            .warehouse-progress-segments span.needs-ready-approval {
+                box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.36);
+            }
+
+            .warehouse-progress-department-list {
+                display: grid;
+                grid-template-columns: repeat(var(--department-count, 5), minmax(0, 1fr));
+                column-gap: 12px;
+                margin-top: 0.5rem;
+            }
+
+            .warehouse-progress-department {
+                display: grid;
+                grid-template-columns: 1fr;
+                justify-items: center;
+                gap: 0.18rem;
+                color: var(--muted);
+                font-size: 0.72rem;
+                font-weight: 700;
+                line-height: 1.25;
+                text-align: center;
+                padding: 0 0.35rem;
+            }
+
+            .warehouse-progress-department.is-complete {
+                border-radius: 7px;
+                padding-block: 0.22rem;
+                background: #ecfdf3;
+                box-shadow: inset 0 0 0 1px #bbf7d0;
+                color: #166534;
+            }
+
+            .warehouse-progress-department i {
+                width: 7px;
+                height: 7px;
+                border-radius: 999px;
+            }
+
+            .warehouse-progress-department span,
+            .warehouse-progress-department strong {
+                min-width: 0;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+
+            .warehouse-progress-department strong {
+                color: var(--text);
+                font-weight: 800;
+            }
+
+            .warehouse-progress-department.is-complete strong {
+                color: #166534;
+            }
+
+            .warehouse-progress-department.needs-ready-approval {
+                border-radius: 7px;
+                padding-block: 0.22rem;
+                background: #fff7ed;
+                box-shadow: inset 0 0 0 1px #fed7aa;
+                color: #9a3412;
+            }
+
+            .warehouse-progress-department.needs-ready-approval strong {
+                color: #9a3412;
+            }
+
+            @keyframes warehouse-ready-approval-pulse {
+                0%,
+                100% {
+                    opacity: 1;
+                    filter: saturate(1);
+                }
+
+                50% {
+                    opacity: 0.52;
+                    filter: saturate(1.25);
+                }
+            }
+
+            .warehouse-compact-pallets {
+                width: 118px;
+                text-align: center;
+                font-size: 1rem;
+            }
+
+            .warehouse-compact-pallets .icon {
+                margin-right: 0.55rem;
+                vertical-align: middle;
+            }
+
+            .warehouse-compact-open {
+                width: 42px;
+                text-align: center;
+                color: var(--text);
+            }
+
+            .warehouse-compact-add-row {
+                color: var(--muted);
+                cursor: pointer;
+                font-weight: 700;
+            }
+
+            .warehouse-compact-add-row:hover {
+                background: #f8fafc;
+                color: var(--text);
+            }
+
+            .warehouse-compact-empty {
+                padding: 1.35rem;
+                color: var(--muted);
+                text-align: center;
+                font-weight: 700;
+            }
+
+            .warehouse-compact-summary {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) auto auto;
+                gap: 1.1rem;
+                align-items: center;
+                padding: 0.95rem 1rem;
+                border-top: 1px solid var(--border);
+                color: #607086;
+            }
+
+            .warehouse-status-legend,
+            .warehouse-legend-item,
+            .warehouse-summary-pallets {
+                display: inline-flex;
+                align-items: center;
+                gap: 0.65rem;
+                flex-wrap: wrap;
+            }
+
+            .warehouse-legend-item > span {
+                width: 10px;
+                height: 10px;
+                border-radius: 999px;
+            }
+
+            .warehouse-legend-title {
+                color: var(--text);
+                font-weight: 900;
+            }
+
+            .orders-compact {
+                border: 0;
+                background: transparent;
+                box-shadow: none;
+                overflow: visible;
+            }
+
+            .company-mark {
+                width: 104px;
+                height: 104px;
+                display: grid;
+                place-items: center;
+                border-radius: 8px;
+                background: linear-gradient(135deg, #ef1237, #c90d22);
+                color: #ffffff;
+                font-size: 2rem;
+                font-weight: 800;
+                text-align: center;
+                overflow: hidden;
+            }
+
+            .company-mark.has-logo {
+                background: #ffffff;
+                border: 1px solid #eadbe0;
+            }
+
+            .company-mark img {
+                width: 100%;
+                height: 100%;
+                object-fit: contain;
+                padding: 0.35rem;
+            }
+
+            .metric-icon,
+            .department-icon {
+                width: 56px;
+                height: 56px;
+            }
+
+            .label {
+                color: var(--text);
+                font-size: 0.78rem;
+                font-weight: 800;
+            }
+
+            .status-pill {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                min-height: 34px;
+                max-width: 100%;
+                margin-top: 0.45rem;
+                border-radius: 8px;
+                padding: 0.44rem 0.7rem;
+                color: #ffffff;
+                font-size: 0.86rem;
+                font-weight: 800;
+                line-height: 1;
+                overflow-wrap: anywhere;
+                text-align: center;
+            }
+
+            .percent-pill {
+                border-radius: 8px;
+                padding: 0.28rem 0.5rem;
+                background: #dbeafe;
+                color: var(--primary);
+                font-size: 0.9rem;
+            }
+
+            .empty-state,
+            .loading-state {
+                padding: 2rem 1rem;
+                color: var(--muted);
+                text-align: center;
+                background: var(--surface);
+                border: 1px solid var(--border);
+                border-radius: 8px;
+            }
+
+            .import-grid {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 0.8rem;
+            }
+
+            .field {
+                display: flex;
+                flex-direction: column;
+                gap: 0.35rem;
+            }
+
+            .field.wide {
+                grid-column: 1 / -1;
+            }
+
+            .field label {
+                color: var(--muted);
+                font-size: 0.76rem;
+                font-weight: 800;
+                text-transform: uppercase;
+            }
+
+            .import-section {
+                display: grid;
+                grid-template-columns: minmax(260px, 1fr) minmax(160px, 0.7fr);
+                align-items: center;
+                gap: 0.9rem;
+                border: 1px solid rgba(148, 163, 184, 0.35);
+                border-radius: 8px;
+                padding: 0.9rem;
+                background: rgba(248, 250, 252, 0.9);
+                box-shadow: 0 12px 30px rgba(15, 23, 42, 0.06);
+            }
+
+            .import-file-card {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr);
+                min-width: 0;
+            }
+
+            .import-file-card input[type='file'] {
+                position: absolute;
+                width: 1px;
+                height: 1px;
+                overflow: hidden;
+                clip: rect(0 0 0 0);
+                clip-path: inset(50%);
+                white-space: nowrap;
+            }
+
+            .file-picker-button {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                min-height: 44px;
+                width: 100%;
+                padding: 0.55rem 0.85rem;
+                border: 0;
+                border-radius: 8px;
+                background: var(--text);
+                color: #ffffff;
+                font-size: 0.85rem;
+                font-weight: 800;
+                cursor: pointer;
+            }
+
+            .file-info {
+                min-width: 0;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+                padding: 0.55rem 0.8rem;
+                border: 1px solid #d7e0ec;
+                border-radius: 8px;
+                background: #ffffff;
+                color: var(--muted);
+                font-size: 0.84rem;
+            }
+
+            .file-info:empty::before {
+                content: 'Nie wybrano pliku';
+                color: #94a3b8;
+            }
+
+            .field label.import-option {
+                display: inline-flex;
+                align-items: center;
+                gap: 0.55rem;
+                min-height: 40px;
+                width: fit-content;
+                max-width: 100%;
+                color: var(--text);
+                font-size: 0.86rem;
+                font-weight: 700;
+                text-transform: none;
+                cursor: pointer;
+            }
+
+            .field label.import-option input {
+                width: 16px;
+                height: 16px;
+                flex: 0 0 auto;
+                accent-color: var(--primary);
+            }
+
+            .import-preview {
+                min-height: 74px;
+                border: 1px solid var(--border);
+                border-radius: 8px;
+                padding: 0.75rem;
+                background: var(--surface-muted);
+                color: var(--muted);
+                font-size: 0.88rem;
+                line-height: 1.45;
+                overflow-x: auto;
+            }
+
+            .import-preview strong {
+                color: var(--text);
+            }
+
+            .column-mapper {
+                border: 1px solid rgba(37, 99, 235, 0.24);
+                border-radius: 8px;
+                padding: 0.85rem;
+                background: #f8fbff;
+                overflow-x: auto;
+            }
+
+            .column-mapper[hidden] {
+                display: none;
+            }
+
+            .field[hidden] {
+                display: none;
+            }
+
+            .column-mapper-grid {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+                gap: 0.75rem;
+            }
+
+            .mapper-field {
+                display: flex;
+                flex-direction: column;
+                gap: 0.35rem;
+                min-width: 0;
+            }
+
+            .mapper-field span {
+                color: var(--muted);
+                font-size: 0.75rem;
+                font-weight: 800;
+                text-transform: uppercase;
+            }
+
+            .import-preview-table-wrap {
+                margin-top: 0.75rem;
+                overflow-x: auto;
+            }
+
+            .import-preview-table {
+                width: 100%;
+                min-width: 560px;
+                border-collapse: collapse;
+                background: #ffffff;
+                color: var(--text);
+                font-size: 0.82rem;
+            }
+
+            .import-preview-table th,
+            .import-preview-table td {
+                border: 1px solid var(--border);
+                padding: 0.45rem 0.55rem;
+                text-align: left;
+                vertical-align: top;
+                white-space: nowrap;
+            }
+
+            .import-preview-table th {
+                background: #eef6ff;
+                color: #1d4ed8;
+                font-size: 0.72rem;
+                font-weight: 800;
+                text-transform: uppercase;
+            }
+
+            .import-preview-table th.skipped {
+                background: #f8fafc;
+                color: #94a3b8;
+            }
+
+            .manual-items-header {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 0.75rem;
+                margin-bottom: 0.5rem;
+            }
+
+            .manual-item-input {
+                width: 100%;
+                border: 1px solid var(--border);
+                border-radius: 6px;
+                padding: 0.45rem 0.55rem;
+                background: #ffffff;
+                color: var(--text);
+                font-weight: 700;
+            }
+
+            .manual-item-remove {
+                width: 34px;
+                min-height: 34px;
+            }
+
+            .message {
+                display: none;
+                margin-top: 0.8rem;
+                border-radius: 8px;
+                padding: 0.75rem;
+                border: 1px solid var(--border);
+                background: var(--surface-muted);
+                color: #334155;
+                font-size: 0.88rem;
+            }
+
+            .message.show {
+                display: block;
+            }
+
+            .message.error {
+                color: #991b1b;
+                background: #fef2f2;
+                border-color: #fecaca;
+            }
+
+            .message.success {
+                color: #065f46;
+                background: #ecfdf5;
+                border-color: #a7f3d0;
+            }
+
+            .message ul {
+                margin: 0.35rem 0 0;
+                padding-left: 1.15rem;
+            }
+
+            .message li + li {
+                margin-top: 0.2rem;
+            }
+
+            .dialog-backdrop {
+                position: fixed;
+                inset: 0;
+                z-index: 50;
+                display: none;
+                align-items: center;
+                justify-content: center;
+                padding: 1rem;
+                background: rgba(15, 23, 42, 0.46);
+            }
+
+            .dialog-backdrop.show {
+                display: flex;
+            }
+
+            .dialog {
+                width: min(1440px, calc(100vw - 2rem));
+                max-height: min(760px, 92vh);
+                overflow: auto;
+                background: #ffffff;
+                border-radius: 8px;
+                box-shadow: var(--shadow);
+                border: 1px solid var(--border);
+            }
+
+            .filter-dialog {
+                width: min(420px, calc(100vw - 2rem));
+            }
+
+            .dialog-header,
+            .dialog-footer {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 1rem;
+                padding: 1rem;
+                border-bottom: 1px solid #e8edf5;
+            }
+
+            .dialog-header h2 {
+                margin: 0;
+                font-size: 1rem;
+            }
+
+            .dialog-intro {
+                margin: 0 0 1rem;
+                border: 1px solid #c7d2fe;
+                border-radius: 8px;
+                padding: 0.75rem 0.85rem;
+                background: #eff6ff;
+                color: #1e3a8a;
+                font-size: 0.88rem;
+                line-height: 1.45;
+            }
+
+            .dialog-intro-title {
+                margin: 0 0 0.35rem;
+                font-weight: 800;
+            }
+
+            .dialog-intro ul {
+                margin: 0;
+                padding-left: 1.15rem;
+            }
+
+            .dialog-intro li + li {
+                margin-top: 0.18rem;
+            }
+
+            .dialog-body {
+                padding: 1rem;
+            }
+
+            .dialog-footer {
+                justify-content: flex-end;
+                border-top: 1px solid #e8edf5;
+                border-bottom: 0;
+            }
+
+            @media (max-width: 1180px) {
+                .warehouse-tile-main {
+                    grid-template-columns: 120px minmax(0, 1fr) 24px;
+                }
+
+                .warehouse-tile .company-mark {
+                    width: 120px;
+                    height: 120px;
+                }
+
+                .warehouse-tile-summary,
+                .warehouse-tile-departments {
+                    grid-template-columns: 1fr;
+                }
+
+                .warehouse-tile-metric {
+                    border-left: 0;
+                    padding-left: 0;
+                }
+            }
+
+            @media (max-width: 720px) {
+                .topbar,
+                .content {
+                    padding-left: 1rem;
+                    padding-right: 1rem;
+                }
+
+                .topbar,
+                .toolbar {
+                    align-items: stretch;
+                    flex-direction: column;
+                }
+
+                .topbar-actions,
+                .topbar-view-controls,
+                .filters {
+                    justify-content: flex-start;
+                }
+
+                .view-toggle {
+                    width: 100%;
+                }
+
+                .view-toggle-button {
+                    flex: 1;
+                }
+
+                .orders-search {
+                    width: 100%;
+                }
+
+                .warehouse-tile-main {
+                    grid-template-columns: 1fr;
+                }
+
+                .warehouse-tile {
+                    padding: 0.85rem;
+                }
+
+                .company-mark {
+                    width: 88px;
+                    height: 88px;
+                }
+
+                .import-grid {
+                    grid-template-columns: 1fr;
+                }
+
+                .import-section {
+                    grid-template-columns: 1fr;
+                }
+
+                .column-mapper-grid {
+                    grid-template-columns: 1fr;
+                }
+            }
+        </style>
+    </head>
+
+    <body>
+        <header
+            class="header"
+            data-department-header
+            data-active-page="warehouse"
+            data-nav-variant="global"
+            data-title="Magazyn"
+            data-title-icon="warehouse"
+        ></header>
+        <div class="app-shell">
+            <header class="topbar">
+                <div class="brand">
+                    <div class="brand-icon"><i data-lucide="warehouse" class="icon"></i></div>
+                    <div>
+                        <h1>Pełne zamówienia magazynowe</h1>
+                        <p>Magazyn</p>
+                    </div>
+                </div>
+                <div class="topbar-view-controls">
+                    <div class="view-toggle" role="group" aria-label="Widok zamówień">
+                        <button class="view-toggle-button" type="button" data-view-mode="normal">
+                            Normalny
+                        </button>
+                        <button
+                            class="view-toggle-button active"
+                            type="button"
+                            data-view-mode="compact"
+                        >
+                            Kompaktowy
+                        </button>
+                    </div>
+                </div>
+                <div class="topbar-actions">
+                    <a class="btn" href="/dzialy/index.html">
+                        <i data-lucide="arrow-left" class="icon"></i>
+                        Działy
+                    </a>
+                    <button class="btn" id="refreshBtn" type="button" title="Odśwież">
+                        <i data-lucide="refresh-cw" class="icon"></i>
+                        Odśwież
+                    </button>
+                    <button class="btn btn-primary" id="openImportBtn" type="button">
+                        <i data-lucide="plus" class="icon"></i>
+                        Nowe zamówienie
+                    </button>
+                </div>
+            </header>
+
+            <main class="content">
+                <div class="toolbar">
+                    <h2 class="toolbar-title">Zamówienia</h2>
+                    <div class="filters">
+                        <label class="orders-search" for="ordersSearchInput">
+                            <i data-lucide="search" class="icon"></i>
+                            <input
+                                id="ordersSearchInput"
+                                type="search"
+                                placeholder="Szukaj zamówienia..."
+                                autocomplete="off"
+                            />
+                        </label>
+                        <button
+                            class="btn btn-icon-only"
+                            id="openFilterBtn"
+                            type="button"
+                            title="Filtry"
+                        >
+                            <i data-lucide="filter" class="icon"></i>
+                        </button>
+                    </div>
+                </div>
+                <div id="ordersList" class="orders-grid">
+                    <div class="loading-state">Ładowanie...</div>
+                </div>
+            </main>
+        </div>
+
+        <div class="dialog-backdrop" id="filterDialog">
+            <div class="dialog filter-dialog">
+                <div class="dialog-header">
+                    <h2>Filtry zamówień</h2>
+                    <button class="btn" id="closeFilterBtn" type="button" title="Zamknij">
+                        <i data-lucide="x" class="icon"></i>
+                    </button>
+                </div>
+                <div class="dialog-body">
+                    <div class="field">
+                        <label for="filterStatusSelect">Status</label>
+                        <select class="select" id="filterStatusSelect">
+                            <option value="">Wszystkie statusy</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="dialog-footer">
+                    <button class="btn" id="resetFilterBtn" type="button">Wyczyść</button>
+                    <button class="btn btn-primary" id="applyFilterBtn" type="button">
+                        Zastosuj
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="dialog-backdrop" id="importDialog">
+            <div class="dialog">
+                <div class="dialog-header">
+                    <h2>Nowe zamówienie magazynowe</h2>
+                    <button class="btn" id="closeImportBtn" type="button" title="Zamknij">
+                        <i data-lucide="x" class="icon"></i>
+                    </button>
+                </div>
+                <div class="dialog-body">
+                    <div class="dialog-intro" id="bulkOrderIntro">
+                        <p class="dialog-intro-title">Zasady importu XLSX</p>
+                        <ul>
+                            <li>
+                                Po wczytaniu pliku kliknij Sprawdź. Dopiero poprawne sprawdzenie
+                                odblokuje Utwórz.
+                            </li>
+                            <li>
+                                Mapper pojawi się zawsze, gdy brakuje pewności co do kolumn albo
+                                produktów w bazie.
+                            </li>
+                            <li>
+                                Nowy produkt musi mieć w swoim wierszu SKU, ilość, nazwę i dział.
+                            </li>
+                            <li>
+                                Dział możesz wpisać jako slug, pełną nazwę albo skrót, np. P dla
+                                progi.
+                            </li>
+                        </ul>
+                    </div>
+                    <div class="dialog-intro" id="smallOrderIntro" hidden>
+                        <p class="dialog-intro-title">Małe zamówienie</p>
+                        <ul>
+                            <li>To zamówienie będzie pakowane do paczek zamiast na palety.</li>
+                            <li>
+                                Ewentualne braki trafią do zakładki Braki, bez tworzenia zamówień
+                                produkcji hurtowej.
+                            </li>
+                            <li>
+                                Pozycje wpisz ręcznie w tabeli SKU i ilość, a następnie użyj
+                                standardowego sprawdzenia.
+                            </li>
+                        </ul>
+                    </div>
+                    <div class="import-grid">
+                        <div class="field">
+                            <label for="companySelect">Firma</label>
+                            <select class="select" id="companySelect">
+                                <option value="">Wybierz firmę</option>
+                            </select>
+                        </div>
+                        <div class="field wide" id="companyCustomField" hidden>
+                            <div class="import-grid">
+                                <div class="field wide">
+                                    <label for="companyCustomInput">Nazwa nowej firmy</label>
+                                    <input
+                                        class="input"
+                                        id="companyCustomInput"
+                                        type="text"
+                                        autocomplete="organization"
+                                        maxlength="255"
+                                    />
+                                </div>
+
+                                <div class="field">
+                                    <label for="companyStreetInput">Ulica</label>
+                                    <input
+                                        class="input"
+                                        id="companyStreetInput"
+                                        type="text"
+                                        autocomplete="address-line1"
+                                        maxlength="255"
+                                    />
+                                </div>
+
+                                <div class="field">
+                                    <label for="companyBuildingNumberInput">Numer budynku</label>
+                                    <input
+                                        class="input"
+                                        id="companyBuildingNumberInput"
+                                        type="text"
+                                        autocomplete="address-line2"
+                                        maxlength="50"
+                                    />
+                                </div>
+
+                                <div class="field">
+                                    <label for="companyPostalCodeInput">Kod pocztowy</label>
+                                    <input
+                                        class="input"
+                                        id="companyPostalCodeInput"
+                                        type="text"
+                                        inputmode="numeric"
+                                        autocomplete="postal-code"
+                                        placeholder="00-000"
+                                        maxlength="6"
+                                    />
+                                </div>
+
+                                <div class="field">
+                                    <label for="companyCityInput">Miejscowość / miasto</label>
+                                    <input
+                                        class="input"
+                                        id="companyCityInput"
+                                        type="text"
+                                        autocomplete="address-level2"
+                                        maxlength="255"
+                                    />
+                                </div>
+
+                                <div class="field">
+                                    <label for="companyCountryInput">Państwo</label>
+                                    <input
+                                        class="input"
+                                        id="companyCountryInput"
+                                        type="text"
+                                        value="PL"
+                                        maxlength="2"
+                                        readonly
+                                    />
+                                </div>
+                            </div>
+                        </div>
+                        <div class="field">
+                            <label>Nazwa zamówienia</label>
+                            <div class="import-preview" id="orderNumberPreview">
+                                Zostanie wygenerowana automatycznie.
+                            </div>
+                        </div>
+                        <div class="field wide">
+                            <label class="import-option" for="smallOrderCheckbox">
+                                <input id="smallOrderCheckbox" type="checkbox" />
+                                <span>Małe zamówienie pakowane do paczek</span>
+                            </label>
+                        </div>
+                        <div class="field wide" id="dateToField">
+                            <label for="dateToInput">Termin realizacji</label>
+                            <input class="input" id="dateToInput" type="date" />
+                        </div>
+                        <div class="field wide" id="xlsxField">
+                            <label for="xlsxInput">Plik XLSX</label>
+                            <div class="import-section">
+                                <div class="import-file-card">
+                                    <input id="xlsxInput" type="file" accept=".xlsx,.xls" />
+                                    <label class="file-picker-button" for="xlsxInput"
+                                        >Wybierz plik XLSX</label
+                                    >
+                                </div>
+                                <span id="fileInfo" class="file-info"></span>
+                            </div>
+                        </div>
+                        <div class="field wide" id="firstRowHeaderField">
+                            <label class="import-option" for="firstRowHeaderCheckbox">
+                                <input id="firstRowHeaderCheckbox" type="checkbox" checked />
+                                <span>Pierwszy wiersz to legenda</span>
+                            </label>
+                        </div>
+                        <div class="field wide column-mapper" id="columnMapper" hidden>
+                            <label>Mapper kolumn</label>
+                            <div class="column-mapper-grid" id="columnMapperGrid"></div>
+                        </div>
+                        <div class="field wide" id="manualItemsField" hidden>
+                            <div class="manual-items-header">
+                                <label>Pozycje</label>
+                                <button class="btn" id="addManualItemBtn" type="button">
+                                    <i data-lucide="plus" class="icon"></i>
+                                    Dodaj pozycję
+                                </button>
+                            </div>
+                            <div class="import-preview-table-wrap">
+                                <table class="import-preview-table">
+                                    <thead>
+                                        <tr>
+                                            <th class="mapped">SKU</th>
+                                            <th class="mapped">Ilość</th>
+                                            <th></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="manualItemsBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <div class="field wide">
+                            <label>Podgląd importu</label>
+                            <div class="import-preview" id="importPreview">
+                                Wybierz plik XLSX z kolumnami SKU/BOM/Kod oraz ilość. Opcjonalnie
+                                dodaj kolumny dział i nazwa/model dla nowych produktów.
+                            </div>
+                        </div>
+                    </div>
+                    <div id="importMessage" class="message"></div>
+                </div>
+                <div class="dialog-footer">
+                    <button class="btn" id="validateImportBtn" type="button">
+                        <i data-lucide="check-check" class="icon"></i>
+                        Sprawdź
+                    </button>
+                    <button class="btn btn-primary" id="createOrderBtn" type="button">
+                        <i data-lucide="save" class="icon"></i>
+                        Utwórz
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <script src="/components/shared/socket-client.js"></script>
+        <script src="/components/shared/toast-notifications.js"></script>
+        <script src="/pages/dzialy/magazyn/warehouse-orders.js"></script>
+    </body>
+</html>

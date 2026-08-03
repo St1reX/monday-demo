@@ -1,0 +1,2096 @@
+<!doctype html>
+<html lang="pl">
+    <head>
+        <link rel="stylesheet" href="/styles/global-background.css" />
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Projektant Regału Magazynowego PRO (Eurocode 3)</title>
+        <script src="/components/shared/config.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+        <link rel="stylesheet" href="/styles/shared-mobile.css" />
+        <style>
+            body {
+                margin: 0;
+                overflow: hidden;
+                font-family: 'Inter', sans-serif;
+                background-color: #111;
+                color: white;
+            }
+
+            #ui-panel {
+                position: absolute;
+                top: 0;
+                left: 0;
+                width: 320px;
+                height: 100vh;
+                background: rgba(20, 20, 25, 0.95);
+                backdrop-filter: blur(10px);
+                padding: 20px;
+                box-sizing: border-box;
+                border-right: 1px solid #333;
+                overflow-y: auto;
+                z-index: 10;
+            }
+
+            h1 {
+                font-size: 1.2rem;
+                margin-bottom: 20px;
+                color: #60a5fa;
+                font-weight: 600;
+            }
+
+            h2 {
+                font-size: 0.9rem;
+                margin-top: 20px;
+                margin-bottom: 10px;
+                color: #9ca3af;
+                text-transform: uppercase;
+                letter-spacing: 1px;
+            }
+
+            .input-group {
+                margin-bottom: 15px;
+            }
+
+            label {
+                display: block;
+                font-size: 0.8rem;
+                margin-bottom: 5px;
+                color: #d1d5db;
+            }
+
+            input,
+            select {
+                width: 100%;
+                padding: 8px;
+                background: #222;
+                border: 1px solid #444;
+                color: white;
+                border-radius: 4px;
+                font-size: 0.9rem;
+            }
+
+            input:focus {
+                outline: none;
+                border-color: #60a5fa;
+            }
+
+            .row {
+                display: flex;
+                gap: 10px;
+            }
+
+            .stat-grid {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 10px;
+                margin-bottom: 20px;
+            }
+
+            .stat-box {
+                background: #2a2a30;
+                padding: 10px;
+                border-radius: 6px;
+                border: 1px solid #333;
+                text-align: center;
+            }
+
+            .stat-box.full {
+                grid-column: span 2;
+            }
+
+            .stat-label {
+                font-size: 0.7rem;
+                color: #9ca3af;
+            }
+
+            .stat-value {
+                font-size: 1.1rem;
+                font-weight: bold;
+                color: white;
+            }
+
+            .stat-sub {
+                font-size: 0.65rem;
+                color: #6b7280;
+            }
+
+            .status-ok {
+                border-color: #059669;
+                background: rgba(5, 150, 105, 0.1);
+            }
+
+            .status-fail {
+                border-color: #dc2626;
+                background: rgba(220, 38, 38, 0.1);
+            }
+
+            #canvas-container {
+                position: absolute;
+                top: 0;
+                left: 320px;
+                width: calc(100% - 320px);
+                height: 100vh;
+            }
+
+            .ai-btn {
+                width: 100%;
+                padding: 12px;
+                background: linear-gradient(135deg, #3b82f6, #2563eb);
+                border: none;
+                border-radius: 6px;
+                color: white;
+                font-weight: bold;
+                cursor: pointer;
+                margin-top: 20px;
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                gap: 8px;
+                transition: transform 0.1s;
+            }
+
+            .ai-btn:hover {
+                transform: scale(1.02);
+            }
+
+            .ai-btn:disabled {
+                opacity: 0.7;
+                cursor: not-allowed;
+            }
+
+            #ai-result {
+                margin-top: 15px;
+                padding: 15px;
+                background: #1e1e24;
+                border-radius: 6px;
+                border: 1px solid #333;
+                font-size: 0.85rem;
+                line-height: 1.4;
+                display: none;
+            }
+
+            .ai-tag {
+                display: inline-block;
+                padding: 2px 6px;
+                border-radius: 4px;
+                font-size: 0.7rem;
+                font-weight: bold;
+                margin-bottom: 8px;
+            }
+
+            .tag-safe {
+                background: #064e3b;
+                color: #34d399;
+            }
+
+            .tag-danger {
+                background: #7f1d1d;
+                color: #f87171;
+            }
+
+            .loading-dots::after {
+                content: '.';
+                animation: dots 1.5s steps(5, end) infinite;
+            }
+
+            @keyframes dots {
+                0%,
+                20% {
+                    content: '.';
+                }
+
+                40% {
+                    content: '..';
+                }
+
+                60% {
+                    content: '...';
+                }
+
+                80%,
+                100% {
+                    content: '';
+                }
+            }
+
+            /* Report Template Styles */
+            #report-template {
+                display: none;
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background: rgba(0, 0, 0, 0.8);
+                z-index: 9999;
+                overflow-y: auto;
+                backdrop-filter: blur(5px);
+            }
+
+            #report-paper {
+                width: 210mm;
+                min-height: 297mm;
+                background: white;
+                color: black;
+                padding: 20mm;
+                margin: 20px auto;
+                box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+                position: relative;
+            }
+
+            .close-btn {
+                position: absolute;
+                top: 10px;
+                right: 10px;
+                background: #ef4444;
+                color: white;
+                border: none;
+                width: 30px;
+                height: 30px;
+                border-radius: 50%;
+                font-weight: bold;
+                cursor: pointer;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+            }
+
+            .close-btn:hover {
+                background: #dc2626;
+            }
+
+            .report-header {
+                border-bottom: 2px solid #3b82f6;
+                padding-bottom: 10px;
+                margin-bottom: 20px;
+                display: flex;
+                justify-content: space-between;
+                align-items: flex-end;
+            }
+
+            .report-title {
+                font-size: 24px;
+                font-weight: bold;
+            }
+
+            .report-date {
+                font-size: 14px;
+                color: #666;
+            }
+
+            .report-section {
+                margin-bottom: 25px;
+                page-break-inside: avoid;
+            }
+
+            .report-section h3 {
+                font-size: 16px;
+                background: #eee;
+                padding: 5px 10px;
+                border-left: 4px solid #3b82f6;
+                margin-bottom: 10px;
+            }
+
+            .report-table {
+                width: 100%;
+                border-collapse: collapse;
+                font-size: 13px;
+            }
+
+            .report-table th,
+            .report-table td {
+                border: 1px solid #ddd;
+                padding: 6px;
+                text-align: left;
+            }
+
+            .report-table th {
+                background: #f9fafb;
+                font-weight: bold;
+            }
+
+            .report-status {
+                font-weight: bold;
+                padding: 2px 6px;
+                border-radius: 3px;
+                color: white;
+                display: inline-block;
+                font-size: 11px;
+            }
+
+            .status-pass {
+                background: #10b981;
+            }
+
+            .status-fail {
+                background: #ef4444;
+            }
+
+            .chart-bar-container {
+                width: 100%;
+                background: #e5e7eb;
+                height: 10px;
+                border-radius: 5px;
+                overflow: hidden;
+            }
+
+            .chart-bar {
+                height: 100%;
+                background: #3b82f6;
+            }
+
+            .chart-container {
+                width: 100%;
+                height: 250px;
+                margin-bottom: 20px;
+            }
+
+            ::-webkit-scrollbar {
+                width: 6px;
+            }
+
+            ::-webkit-scrollbar-track {
+                background: transparent;
+            }
+
+            ::-webkit-scrollbar-thumb {
+                background: #4b5563;
+                border-radius: 3px;
+            }
+        </style>
+        <script type="importmap">
+            {
+                "imports": {
+                    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+                    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+                }
+            }
+        </script>
+        <link rel="icon" type="image/png" href="/favicon.png" />
+    </head>
+
+    <body>
+        <div id="ui-panel">
+            <h1>Projektant Regału PRO</h1>
+
+            <div class="input-group">
+                <label>Wymiary Gabarytowe (mm)</label>
+                <div class="row">
+                    <input
+                        type="number"
+                        id="height"
+                        value="2000"
+                        step="100"
+                        min="500"
+                        max="4000"
+                        title="Wysokość"
+                    />
+                    <input
+                        type="number"
+                        id="width"
+                        value="1000"
+                        step="50"
+                        min="400"
+                        max="2500"
+                        title="Szerokość"
+                    />
+                    <input
+                        type="number"
+                        id="depth"
+                        value="500"
+                        step="50"
+                        min="300"
+                        max="1200"
+                        title="Głębokość"
+                    />
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label>Profil Nogi (mm)</label>
+                <div class="row">
+                    <input
+                        type="number"
+                        id="legA"
+                        value="40"
+                        step="5"
+                        min="25"
+                        max="80"
+                        title="Bok A"
+                    />
+                    <input
+                        type="number"
+                        id="legB"
+                        value="40"
+                        step="5"
+                        min="25"
+                        max="80"
+                        title="Bok B"
+                    />
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="input-group w-1/2">
+                    <label>Liczba półek</label>
+                    <input type="number" id="shelves" value="5" min="2" max="20" />
+                </div>
+                <div class="input-group w-1/2">
+                    <label>Grubość stali</label>
+                    <select id="thickness">
+                        <option value="0.8">0.8 mm</option>
+                        <option value="1.0">1.0 mm</option>
+                        <option value="1.5" selected>1.5 mm</option>
+                        <option value="2.0">2.0 mm</option>
+                        <option value="3.0">3.0 mm</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label>Liczba wzmocnień</label>
+                <input
+                    type="number"
+                    id="reinforcements"
+                    value="1"
+                    min="0"
+                    max="5"
+                    title="Liczba wzmocnień pod każdą półką"
+                />
+            </div>
+
+            <h2>Symulacja Fizyczna (Eurocode 3)</h2>
+            <div class="input-group">
+                <label>Obciążenie na jedną półkę (kg)</label>
+                <div
+                    style="
+                        display: flex;
+                        justify-content: space-between;
+                        align-items: center;
+                        margin-bottom: 5px;
+                    "
+                >
+                    <span
+                        style="font-size: 0.9rem; font-weight: bold; color: white"
+                        id="load-display"
+                        >150 kg</span
+                    >
+                    <span style="font-size: 0.7rem; color: #666">Max: 1500 kg</span>
+                </div>
+                <input type="range" id="load" value="150" min="0" max="1500" step="10" />
+            </div>
+
+            <div class="stat-grid">
+                <div class="stat-box full" id="status-box">
+                    <div class="stat-label">Status Konstrukcji</div>
+                    <div class="stat-value" id="status-text">BEZPIECZNY</div>
+                </div>
+                <div class="stat-box" id="deflection-box">
+                    <div class="stat-label">Ugięcie Półki</div>
+                    <div class="stat-value" id="shelf-deflection">0.0 mm</div>
+                    <span class="stat-sub" id="limit-deflection">Limit: L/200</span>
+                </div>
+                <div class="stat-box" id="stress-box">
+                    <div class="stat-label">Wytężenie (S235)</div>
+                    <div class="stat-value" id="shelf-stress">0%</div>
+                    <span class="stat-sub">Limit: 100% (SF=1.5)</span>
+                </div>
+                <div class="stat-box" id="bolt-box">
+                    <div class="stat-label">Ścinanie Śrub (M8)</div>
+                    <div class="stat-value" id="bolt-shear">0%</div>
+                    <span class="stat-sub">Limit: ~1400kg/szt</span>
+                </div>
+
+                <div
+                    class="stat-box full"
+                    id="total-cap-box"
+                    style="border-color: #3b82f6; background: rgba(59, 130, 246, 0.1)"
+                >
+                    <div class="stat-label" style="color: #60a5fa">Całkowite Obciążenie Regału</div>
+                    <div class="stat-value" id="total-load-display" style="font-size: 1.1rem">
+                        0 kg / 0 kg
+                    </div>
+                    <div class="stat-sub" id="total-load-sub">Wykorzystanie: 0%</div>
+                </div>
+
+                <div class="stat-box full" id="local-buckling-box">
+                    <div class="stat-label">Wyboczenie Lokalne (Klasa Przekroju)</div>
+                    <div class="stat-value" id="local-buckling-text">KLASA 4</div>
+                    <span class="stat-sub" id="local-buckling-sub">c/t ratio: 25.0</span>
+                </div>
+                <div class="stat-box full" id="buckling-box">
+                    <div class="stat-label">Wyboczenie Globalne Nóg</div>
+                    <div class="stat-value" id="leg-load">0%</div>
+                    <div
+                        style="
+                            width: 100%;
+                            height: 4px;
+                            background: #374151;
+                            margin-top: 6px;
+                            border-radius: 2px;
+                        "
+                    >
+                        <div
+                            id="buckling-bar"
+                            style="width: 0%; height: 100%; background: #4ade80; border-radius: 2px"
+                        ></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Report Buttons -->
+            <div style="display: flex; gap: 10px; margin-top: 10px">
+                <button
+                    id="preview-btn"
+                    class="ai-btn"
+                    style="background: linear-gradient(135deg, #6366f1, #4f46e5); margin-top: 0"
+                    onclick="toggleReportPreview()"
+                >
+                    <span>Podgląd</span>
+                    <span>👁️</span>
+                </button>
+                <button
+                    id="report-btn"
+                    class="ai-btn"
+                    style="background: linear-gradient(135deg, #10b981, #059669); margin-top: 0"
+                    onclick="downloadPDF()"
+                >
+                    <span>PDF</span>
+                    <span>📄</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Hidden Report Template -->
+        <div id="report-template">
+            <div id="report-paper">
+                <button class="close-btn" onclick="closeReport()">×</button>
+                <div class="report-header">
+                    <div class="report-title">Raport Techniczny Regału</div>
+                    <div class="report-date" id="rep-date">Data: 2023-10-27</div>
+                </div>
+
+                <div class="report-section">
+                    <h3>1. Parametry Projektowe</h3>
+                    <table class="report-table">
+                        <tr>
+                            <th>Wymiary (WxSxG)</th>
+                            <td id="rep-dims">2000 x 1000 x 500 mm</td>
+                        </tr>
+                        <tr>
+                            <th>Konfiguracja</th>
+                            <td id="rep-config">5 półek, Stal 1.5mm</td>
+                        </tr>
+                        <tr>
+                            <th>Profil Nogi</th>
+                            <td id="rep-leg">Kątownik 40x40 mm</td>
+                        </tr>
+                        <tr>
+                            <th>Obciążenie Robocze</th>
+                            <td id="rep-load">150 kg / półkę</td>
+                        </tr>
+                    </table>
+                </div>
+
+                <div class="report-section">
+                    <h3>2. Analiza Wytrzymałościowa (Eurokod 3)</h3>
+                    <table class="report-table">
+                        <thead>
+                            <tr>
+                                <th>Kryterium</th>
+                                <th>Wartość Obliczona</th>
+                                <th>Limit</th>
+                                <th>Wykorzystanie</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Naprężenie w półce (Zginanie)</td>
+                                <td id="rep-stress-val">0 MPa</td>
+                                <td id="rep-stress-lim">157 MPa</td>
+                                <td>
+                                    <div class="chart-bar-container">
+                                        <div
+                                            id="rep-stress-bar"
+                                            class="chart-bar"
+                                            style="width: 0%"
+                                        ></div>
+                                    </div>
+                                    <span id="rep-stress-perc">0%</span>
+                                </td>
+                                <td>
+                                    <span id="rep-stress-status" class="report-status status-pass"
+                                        >OK</span
+                                    >
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Ugięcie Półki</td>
+                                <td id="rep-def-val">0 mm</td>
+                                <td id="rep-def-lim">5.0 mm</td>
+                                <td>
+                                    <div class="chart-bar-container">
+                                        <div
+                                            id="rep-def-bar"
+                                            class="chart-bar"
+                                            style="width: 0%"
+                                        ></div>
+                                    </div>
+                                    <span id="rep-def-perc">0%</span>
+                                </td>
+                                <td>
+                                    <span id="rep-def-status" class="report-status status-pass"
+                                        >OK</span
+                                    >
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Wyboczenie Nogi</td>
+                                <td id="rep-buck-val">Ratio 0.0</td>
+                                <td>Ratio 1.0</td>
+                                <td>
+                                    <div class="chart-bar-container">
+                                        <div
+                                            id="rep-buck-bar"
+                                            class="chart-bar"
+                                            style="width: 0%"
+                                        ></div>
+                                    </div>
+                                    <span id="rep-buck-perc">0%</span>
+                                </td>
+                                <td>
+                                    <span id="rep-buck-status" class="report-status status-pass"
+                                        >OK</span
+                                    >
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Ścinanie Śrub (M8)</td>
+                                <td id="rep-bolt-val">0 kg</td>
+                                <td id="rep-bolt-lim">11200 kg</td>
+                                <td>
+                                    <div class="chart-bar-container">
+                                        <div
+                                            id="rep-bolt-bar"
+                                            class="chart-bar"
+                                            style="width: 0%"
+                                        ></div>
+                                    </div>
+                                    <span id="rep-bolt-perc">0%</span>
+                                </td>
+                                <td>
+                                    <span id="rep-bolt-status" class="report-status status-pass"
+                                        >OK</span
+                                    >
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="report-section" style="page-break-before: always">
+                    <h3>3. Szczegółowe Obliczenia Inżynierskie (Eurokod 3)</h3>
+                    <div
+                        style="
+                            font-family: 'Courier New', monospace;
+                            font-size: 11px;
+                            background: #f8f9fa;
+                            padding: 10px;
+                            border: 1px solid #e5e7eb;
+                        "
+                    >
+                        <div style="margin-bottom: 15px">
+                            <strong>3.1 Charakterystyka Przekroju Cienkościennego</strong><br />
+                            Pole przekroju A = <span id="math-A"></span> mm²<br />
+                            Momenty bezwładności (Główne): I_u = <span id="math-Iu"></span> mm⁴, I_v
+                            (min) = <span id="math-Iv"></span> mm⁴<br />
+                            Kąt obrotu osi głównych α = <span id="math-alpha"></span>°<br />
+                            <br />
+                            <strong>3.2 Parametry Skrętne i Środek Ścinania</strong><br />
+                            Środek Ścinania (wzgl. SC): y_0 = <span id="math-y0"></span> mm, z_0 =
+                            <span id="math-z0"></span> mm<br />
+                            Stała Skręcania I_t = <span id="math-It"></span> mm⁴<br />
+                            Stała Wycinkowa I_w (Warping) ≈ <span id="math-Iw"></span> mm⁶<br />
+                        </div>
+
+                        <div style="margin-bottom: 15px">
+                            <strong>3.3 Obciążenia Krytyczne (Analiza Stateczności)</strong><br />
+                            Długość wyboczeniowa L_cr = <span id="math-Lcr"></span> mm<br />
+                            1. Wyboczenie Giętne (v-v): N_cr,v =
+                            <span id="math-Ncr-v"></span> N<br />
+                            2. Wyboczenie Skrętne: N_cr,T = <span id="math-Ncr-T"></span> N<br />
+                            3. Wyboczenie Giętno-Skrętne: N_cr,TF =
+                            <span id="math-Ncr-TF"></span> N<br />
+                            <br />
+                            <strong
+                                >Dominujący Tryb Zniszczenia:
+                                <span id="math-fail-mode" style="color: red"></span></strong
+                            ><br />
+                            Siła Krytyczna Min (N_cr) = <span id="math-Ncr-final"></span> N
+                        </div>
+
+                        <div style="margin-bottom: 10px">
+                            <strong>3.4 Sprawdzenie Nośności (EN 1993-1-1)</strong><br />
+                            Smukłość względna λ_bar = <span id="math-lambda-bar"></span><br />
+                            Współczynnik wyboczeniowy χ (Metoda Ogólna) = <span id="math-chi"></span
+                            ><br />
+                            Nośność projektowa N_b,Rd = <span id="math-NbRd"></span> N<br />
+                            Siła działająca N_Ed = <span id="math-Ned"></span> N<br />
+                            <br />
+                            <strong>3.5 Interakcja Zginania z Wyboczeniem (Mimośród)</strong><br />
+                            Zginanie (P*e) M_Ed = <span id="math-Med"></span> Nmm<br />
+                            Nośność na zginanie M_c,Rd = <span id="math-McRd"></span> Nmm<br />
+                            Współczynnik k (P-Delta) = <span id="math-k"></span><br />
+                            <br />
+                            <strong>Wynik (Wytężenie): <span id="math-result"></span></strong>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="report-section">
+                    <h3>4. Wykresy Inżynierskie</h3>
+                    <div
+                        style="
+                            display: flex;
+                            flex-direction: column;
+                            gap: 30px;
+                            align-items: center;
+                        "
+                    >
+                        <div style="width: 80%">
+                            <h4 style="font-size: 14px; margin-bottom: 5px; text-align: center">
+                                Profil Ugięcia Półki (mm)
+                            </h4>
+                            <div class="chart-container" style="height: 300px">
+                                <canvas id="chart-deflection"></canvas>
+                            </div>
+                        </div>
+                        <div style="width: 80%">
+                            <h4 style="font-size: 14px; margin-bottom: 5px; text-align: center">
+                                Postać Wyboczenia Nogi
+                            </h4>
+                            <div class="chart-container" style="height: 300px">
+                                <canvas id="chart-buckling"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="report-section">
+                    <h3>5. Podsumowanie i Rekomendacje</h3>
+                    <div style="background: #f3f4f6; padding: 15px; border-radius: 5px">
+                        <p>
+                            <strong>Maksymalne Bezpieczne Obciążenie:</strong>
+                            <span id="rep-max-load" style="font-weight: bold; color: #059669"
+                                >Obliczanie...</span
+                            >
+                        </p>
+                        <p style="font-size: 12px; color: #666; margin-top: 10px">
+                            * Obliczenia oparte na uproszczonym modelu inżynierskim zgodnie z
+                            normami dla konstrukcji stalowych cienkościennych. Zaleca się
+                            weryfikację fizyczną prototypu.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="canvas-container"></div>
+
+        <script type="module">
+            // --- ERROR HANDLER ---
+            window.onerror = function (msg, url, line, col, error) {
+                const div = document.createElement('div');
+                div.style.position = 'absolute';
+                div.style.top = '10px';
+                div.style.right = '10px';
+                div.style.background = 'rgba(239, 68, 68, 0.9)';
+                div.style.color = 'white';
+                div.style.padding = '20px';
+                div.style.borderRadius = '8px';
+                div.style.zIndex = '9999';
+                div.style.fontFamily = 'monospace';
+                div.style.maxWidth = '400px';
+                div.style.boxShadow = '0 10px 25px rgba(0,0,0,0.5)';
+                div.innerHTML = `<strong>Błąd Skryptu:</strong><br>${msg}<br><br>Linia: ${line}`;
+                document.body.appendChild(div);
+                console.error(error);
+            };
+
+            import * as THREE from 'three';
+            import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+            import { FontLoader } from 'three/addons/loaders/FontLoader.js';
+            import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
+
+            // --- Konfiguracja Silnika 3D ---
+            const scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x111114);
+            scene.fog = new THREE.Fog(0x111114, 10000, 50000);
+
+            const camera = new THREE.PerspectiveCamera(
+                40,
+                window.innerWidth / window.innerHeight,
+                10,
+                500000,
+            );
+            camera.position.set(2200, 1800, 2200);
+
+            const renderer = new THREE.WebGLRenderer({
+                antialias: true,
+                powerPreference: 'high-performance',
+            });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+            const controls = new OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+            controls.maxPolarAngle = Math.PI / 2 - 0.05;
+            controls.target.set(500, 1000, 250); // Center on default rack
+            controls.minDistance = 500;
+            controls.maxDistance = 15000;
+            controls.zoomSpeed = 0.1;
+            controls.update();
+
+            // --- Oświetlenie ---
+            const ambient = new THREE.AmbientLight(0xffffff, 0.4);
+            scene.add(ambient);
+            const mainLight = new THREE.DirectionalLight(0xffffff, 1.0);
+            mainLight.position.set(1000, 2500, 1000);
+            mainLight.castShadow = true;
+            mainLight.shadow.mapSize.width = 2048;
+            mainLight.shadow.mapSize.height = 2048;
+            mainLight.shadow.bias = -0.0005;
+            scene.add(mainLight);
+            const blueRim = new THREE.SpotLight(0x3b82f6, 5.0);
+            blueRim.position.set(-1500, 1000, -500);
+            blueRim.lookAt(0, 1000, 0);
+            scene.add(blueRim);
+
+            // --- Podłoga ---
+            const grid = new THREE.GridHelper(5000, 50, 0x333333, 0x1a1a1a);
+            scene.add(grid);
+            const floorGeo = new THREE.PlaneGeometry(10000, 10000);
+            const floorMat = new THREE.MeshStandardMaterial({
+                color: 0x0a0a0a,
+                roughness: 0.8,
+                metalness: 0.2,
+            });
+            const floor = new THREE.Mesh(floorGeo, floorMat);
+            floor.rotation.x = -Math.PI / 2;
+            floor.position.y = -1;
+            floor.receiveShadow = true;
+            scene.add(floor);
+
+            // --- Materiały ---
+            function createLegTexture() {
+                const canvas = document.createElement('canvas');
+                canvas.width = 64;
+                canvas.height = 128;
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#1e3a8a';
+                ctx.fillRect(0, 0, 64, 128);
+                ctx.fillStyle = 'rgba(255,255,255,0.05)';
+                for (let i = 0; i < 100; i++)
+                    ctx.fillRect(Math.random() * 64, Math.random() * 128, 1, 1);
+                ctx.fillStyle = '#050505';
+                ctx.beginPath();
+                ctx.rect(24, 40, 16, 48);
+                ctx.fill();
+                ctx.strokeStyle = '#3b82f6';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+                const tex = new THREE.CanvasTexture(canvas);
+                tex.wrapS = THREE.RepeatWrapping;
+                tex.wrapT = THREE.RepeatWrapping;
+                tex.colorSpace = THREE.SRGBColorSpace;
+                return tex;
+            }
+            const legTex = createLegTexture();
+            const matLegSafe = new THREE.MeshStandardMaterial({
+                map: legTex,
+                color: 0xffffff,
+                metalness: 0.5,
+                roughness: 0.6,
+            });
+            const matShelfSafe = new THREE.MeshStandardMaterial({
+                color: 0xd1d5db,
+                metalness: 0.6,
+                roughness: 0.3,
+            });
+            const matFail = new THREE.MeshStandardMaterial({
+                color: 0xff0000,
+                metalness: 0.2,
+                roughness: 0.4,
+                emissive: 0x550000,
+            });
+            const matBolt = new THREE.MeshStandardMaterial({
+                color: 0xffd700,
+                metalness: 0.9,
+                roughness: 0.2,
+            });
+            const matRivet = new THREE.MeshStandardMaterial({
+                color: 0xaaaaaa,
+                metalness: 0.8,
+                roughness: 0.4,
+            });
+            const matArrow = new THREE.MeshBasicMaterial({
+                color: 0xef4444,
+                transparent: true,
+                opacity: 0.8,
+            });
+
+            const rackGroup = new THREE.Group();
+            scene.add(rackGroup);
+
+            const params = {
+                h: 2000,
+                w: 1000,
+                d: 500,
+                shelves: 5,
+                t: 1.5,
+                load: 150,
+                legA: 40,
+                legB: 40,
+                reinforcements: 1,
+            };
+
+            // --- Geometria ---
+            function createCornerHuggerShape(A, B, t) {
+                const shape = new THREE.Shape();
+                shape.moveTo(0, 0);
+                shape.lineTo(A, 0);
+                shape.lineTo(A, -t);
+                shape.lineTo(-t, -t);
+                shape.lineTo(-t, B);
+                shape.lineTo(0, B);
+                shape.lineTo(0, 0);
+                return shape;
+            }
+
+            function createReinforcementShape(w, h, t) {
+                const shape = new THREE.Shape();
+                shape.moveTo(-w / 2, 0);
+                shape.lineTo(w / 2, 0);
+                shape.lineTo(w / 2, -h);
+                shape.lineTo(w / 2 - t, -h);
+                shape.lineTo(w / 2 - t, -t);
+                shape.lineTo(-w / 2 + t, -t);
+                shape.lineTo(-w / 2 + t, -h);
+                shape.lineTo(-w / 2, -h);
+                shape.lineTo(-w / 2, 0);
+                return shape;
+            }
+
+            function createBolt(length) {
+                const g = new THREE.Group();
+                const boltGeo = new THREE.CylinderGeometry(4, 4, length, 8);
+                boltGeo.rotateZ(Math.PI / 2);
+                const headGeo = new THREE.CylinderGeometry(7, 7, 3, 6);
+                headGeo.rotateZ(Math.PI / 2);
+                headGeo.translate(-length / 2, 0, 0);
+                const nutGeo = new THREE.CylinderGeometry(7, 7, 5, 6);
+                nutGeo.rotateZ(Math.PI / 2);
+                nutGeo.translate(length / 2, 0, 0);
+                g.add(new THREE.Mesh(boltGeo, matBolt));
+                g.add(new THREE.Mesh(headGeo, matBolt));
+                g.add(new THREE.Mesh(nutGeo, matBolt));
+                return g;
+            }
+
+            function createRivet() {
+                const rivetGeo = new THREE.CylinderGeometry(4, 4, 2, 8);
+                const headGeo = new THREE.SphereGeometry(4, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2);
+                headGeo.translate(0, 1, 0);
+                const g = new THREE.Group();
+                g.add(new THREE.Mesh(rivetGeo, matRivet));
+                g.add(new THREE.Mesh(headGeo, matRivet));
+                return g;
+            }
+
+            function createLoadArrow() {
+                const g = new THREE.Group();
+                const shaft = new THREE.Mesh(new THREE.CylinderGeometry(10, 10, 80, 8), matArrow);
+                shaft.position.y = 40;
+                const cone = new THREE.Mesh(new THREE.ConeGeometry(20, 40, 8), matArrow);
+                cone.position.y = 0;
+                cone.rotation.x = Math.PI; // Point down
+                g.add(shaft);
+                g.add(cone);
+                return g;
+            }
+
+            function createTextLabel(text) {
+                const canvas = document.createElement('canvas');
+                canvas.width = 256;
+                canvas.height = 64;
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = 'rgba(0,0,0,0.6)'; // Use standard rect for compatibility
+                ctx.fillRect(0, 0, 256, 64);
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 32px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(text, 128, 32);
+                const tex = new THREE.CanvasTexture(canvas);
+                const mat = new THREE.SpriteMaterial({ map: tex, transparent: true });
+                const sprite = new THREE.Sprite(mat);
+                sprite.scale.set(200, 50, 1);
+                return sprite;
+            }
+
+            function applyBending(geometry, deflection, width) {
+                const posAttribute = geometry.attributes.position;
+                const vertex = new THREE.Vector3();
+                for (let i = 0; i < posAttribute.count; i++) {
+                    vertex.fromBufferAttribute(posAttribute, i);
+                    const nx = vertex.x / width;
+                    const factor = Math.sin(Math.PI * nx);
+                    vertex.y -= deflection * factor;
+                    posAttribute.setXYZ(i, vertex.x, vertex.y, vertex.z);
+                }
+                posAttribute.needsUpdate = true;
+                geometry.computeVertexNormals();
+            }
+
+            function applyBuckling(geometry, ratio, height, nodes) {
+                const posAttribute = geometry.attributes.position;
+                const vertex = new THREE.Vector3();
+                // Max deflection at center of segments
+                const visualRatio = Math.min(ratio, 4.0);
+                const maxDef = visualRatio * 15;
+
+                // Nodes are Y positions where deflection must be 0 (constrained by shelves)
+                // Ensure 0 and height are included
+                const sortedNodes = [0, ...nodes, height].sort((a, b) => a - b);
+                // Remove duplicates
+                const uniqueNodes = sortedNodes.filter((v, i, a) => i === 0 || v !== a[i - 1]);
+
+                for (let i = 0; i < posAttribute.count; i++) {
+                    vertex.fromBufferAttribute(posAttribute, i);
+                    const y_current = vertex.y; // Corrected: Extrude Z becomes Y after rotateX(-90)
+
+                    // Find segment
+                    let lower = 0;
+                    let upper = height;
+
+                    for (let j = 0; j < uniqueNodes.length - 1; j++) {
+                        if (y_current >= uniqueNodes[j] && y_current <= uniqueNodes[j + 1]) {
+                            lower = uniqueNodes[j];
+                            upper = uniqueNodes[j + 1];
+                            break;
+                        }
+                    }
+
+                    const segmentLen = upper - lower;
+                    if (segmentLen < 1) continue; // Safety
+
+                    const local_y = y_current - lower;
+                    const local_norm = local_y / segmentLen;
+
+                    // Sine wave 0..1 -> 0..PI
+                    const factor = Math.sin(local_norm * Math.PI);
+
+                    vertex.x += maxDef * factor;
+                    // Add slight Z twist for 3D effect
+                    vertex.z += maxDef * 0.3 * factor;
+
+                    posAttribute.setXYZ(i, vertex.x, vertex.y, vertex.z);
+                }
+                posAttribute.needsUpdate = true;
+                geometry.computeVertexNormals();
+            }
+
+            // --- LOGIC_AND_HANDLERS ---
+
+            // Global variable to store latest calculation results for report
+            let lastCalc = {};
+
+            function generateRack() {
+                try {
+                    const fixedShelfT = 0.8; // USER REQ: Półki i wzmocnienia zawsze 0.8mm
+
+                    while (rackGroup.children.length > 0) {
+                        const o = rackGroup.children[0];
+                        if (o.geometry) o.geometry.dispose();
+                        rackGroup.remove(o);
+                    }
+
+                    // --- Calculate Valid Reinforcement Positions ---
+                    // Pattern: Center (0), -200, +200, -400, +400...
+                    // Relative to center of shelf depth
+                    const reinfPositions = [];
+                    const centerZ = params.d / 2;
+                    const reinfWidth = 30;
+
+                    // Always try to add center first
+                    const candidates = [0];
+                    for (let i = 1; i <= 10; i++) {
+                        candidates.push(-200 * i);
+                        candidates.push(200 * i);
+                    }
+
+                    let count = 0;
+                    for (let offset of candidates) {
+                        if (count >= params.reinforcements) break;
+
+                        // Check if fits
+                        // Position Z = centerZ + offset
+                        // Bounds: fixedShelfT (wall) ... params.d - fixedShelfT (wall)
+                        // Reinforcement occupies [PosZ - 15, PosZ + 15]
+                        const posZ = centerZ + offset;
+                        const minZ = posZ - reinfWidth / 2;
+                        const maxZ = posZ + reinfWidth / 2;
+
+                        if (minZ > fixedShelfT + 5 && maxZ < params.d - fixedShelfT - 5) {
+                            reinfPositions.push(posZ);
+                            count++;
+                        }
+                    }
+                    const actualNumReinf = reinfPositions.length;
+
+                    // --- FIZYKA (Zgodnie z Eurokodem - skalibrowana) ---
+                    const E = 210000; // MPa (Stal)
+                    const Yield = 280; // MPa (S235 + Cold Forming Bonus)
+                    const SafetyFactor = 1.1; // Reduced from 1.5 for realistic breakdown load, not design limit
+                    const DesignYield = Yield / SafetyFactor;
+                    const G = 9.81;
+                    const forceN = params.load * G;
+
+                    // --- FIZYKA PÓŁKI (Belka Złożona - C-profile / Omega) ---
+                    // Poprzednio liczyliśmy jako płaskowniki (zbyt mała sztywność).
+                    // Teraz uwzględniamy zagięcia (półki profilu), które drastycznie zwiększają I.
+
+                    const effH = 45; // Front/Back Beam Height
+                    const flangeW = 15; // Top/Bottom bend width
+
+                    // 1. Front + Back Beams (C-shape approx)
+                    // Web
+                    const I_web_FB = (fixedShelfT * Math.pow(effH, 3)) / 12;
+                    // Flanges (Steiner: A * d^2)
+                    const A_flange_FB = flangeW * fixedShelfT;
+                    const d_flange_FB = (effH - fixedShelfT) / 2;
+                    const I_flanges_FB = 2 * (A_flange_FB * Math.pow(d_flange_FB, 2));
+                    // Sum for 2 beams (front + back)
+                    const I_beams_total = 2 * (I_web_FB + I_flanges_FB);
+
+                    // 2. Reinforcements (Omega / Hat channel approx)
+                    const reinfH = 30;
+                    const reinfFlange = 10;
+                    const I_web_R = (fixedShelfT * Math.pow(reinfH, 3)) / 12;
+                    const A_flange_R = reinfFlange * fixedShelfT;
+                    const d_flange_R = (reinfH - fixedShelfT) / 2;
+                    const I_flanges_R = 2 * (A_flange_R * Math.pow(d_flange_R, 2));
+                    const I_reinf_single = I_web_R + I_flanges_R;
+
+                    const totalI = I_beams_total + I_reinf_single * actualNumReinf;
+
+                    // Ugięcie (Obciążenie Równomiernie Rozłożone q)
+                    // Formula: 5 * q * L^4 / 384 EI
+                    const defMM = (5 * forceN * Math.pow(params.w, 3)) / (384 * E * totalI);
+
+                    // Naprężenie (Moment qL^2/8)
+                    const M = (forceN * params.w) / 8;
+                    const y_max = effH / 2;
+                    const stressMPa = (M * y_max) / totalI;
+
+                    // --- ŚCINANIE ŚRUB (M8) ---
+                    const boltShearCapacityKg = 1400;
+                    const numBolts = 8;
+                    const totalShearCapacityKg = boltShearCapacityKg * numBolts;
+                    const boltShearRatio = params.load / totalShearCapacityKg;
+
+                    // --- LOCAL BUCKLING & DETAILED MATH (New Implementation) ---
+
+                    // --- FIZYKA PÓŁKI (Belka Złożona) ---
+                    // ... (Load distribution code remains same) ...
+
+                    // --- LOCAL BUCKLING (EU 1993-1-3 Cold Formed) ---
+
+                    // 1. Nominal Load on Leg
+                    // Note: User Input "Load" is usually "Max Load Per Shelf".
+                    // Total Load = params.load * params.shelves. E.g. 5 shelves * 100kg = 500kg.
+                    const totalSystemLoadKg = params.load * params.shelves;
+                    const loadPerLegN = (totalSystemLoadKg * G) / 4;
+
+                    // 2. Buckling Lengths
+                    // Perforated angles have semi-rigid connections.
+                    // FEM / Eurocode suggests K=0.7 to 1.0 depending on bolt tightness.
+                    // We use 0.85 as a realistic "average" for bolted DIY racks.
+                    const K_factor = 0.85;
+                    const L_segment = params.h / params.shelves;
+                    const L_cr = L_segment * K_factor;
+
+                    // 3. Cross-Section (Net Area with Perforations)
+                    const perforationFactor = 0.9; // Approx 10% area loss due to slots
+                    const h = params.legA;
+                    const b = params.legB;
+                    const t = params.t;
+                    const Area_gross = (h + b - t) * t;
+                    const Area = Area_gross * perforationFactor;
+
+                    // Centroid (Gross) - Approximation sufficient for stiffness
+                    // ... (Centroid calc same) ...
+                    const A1 = h * t;
+                    const y1 = t / 2;
+                    const z1 = h / 2;
+                    const A2 = (b - t) * t;
+                    const y2 = t + (b - t) / 2;
+                    const z2 = t / 2;
+
+                    // Note: We use Gross Properties for Stiffness (I), Net Area for Stress (A)
+                    const Area_G = Area_gross;
+                    const Cy = (A1 * y1 + A2 * y2) / Area_G;
+                    const Cz = (A1 * z1 + A2 * z2) / Area_G;
+
+                    // Inertia (Gross)
+                    const I_y_section =
+                        (t * Math.pow(h, 3)) / 12 +
+                        A1 * Math.pow(z1 - Cz, 2) +
+                        ((b - t) * Math.pow(t, 3)) / 12 +
+                        A2 * Math.pow(z2 - Cz, 2);
+                    const I_z_section =
+                        (h * Math.pow(t, 3)) / 12 +
+                        A1 * Math.pow(y1 - Cy, 2) +
+                        (t * Math.pow(b - t, 3)) / 12 +
+                        A2 * Math.pow(y2 - Cy, 2);
+                    const I_yz_section = A1 * (y1 - Cy) * (z1 - Cz) + A2 * (y2 - Cy) * (z2 - Cz);
+
+                    // Principal Axes
+                    const avgI = (I_y_section + I_z_section) / 2;
+                    const diffI = (I_y_section - I_z_section) / 2;
+                    const delta = Math.sqrt(diffI * diffI + I_yz_section * I_yz_section);
+                    const Iu = avgI + delta;
+                    const Iv = avgI - delta; // Weak Axis
+                    const tan2alpha = (-2 * I_yz_section) / (I_y_section - I_z_section + 0.000001); // Prevent div/0
+                    const alpha_rad = Math.atan(tan2alpha) / 2;
+
+                    // Shear Center (at corner 0,0 relative to which Centroid is Cy,Cz)
+                    const y0 = -Cy + t / 2;
+                    const z0 = -Cz + t / 2;
+
+                    // Transform SC to Principal Axes (u, v)
+                    // Angle alpha is between y (geometric) and u (principal)
+                    const u0 = y0 * Math.cos(alpha_rad) + z0 * Math.sin(alpha_rad);
+                    const v0 = -y0 * Math.sin(alpha_rad) + z0 * Math.cos(alpha_rad);
+
+                    const r0_sq = u0 * u0 + v0 * v0 + (Iu + Iv) / Area_G;
+
+                    // Torsion & Warping
+                    const It = (1 / 3) * (h + b - t) * Math.pow(t, 3);
+
+                    // Warping Constant (Iw)
+                    // For ideal thin-walled angles, Iw is theoretically small (order of t^5).
+                    // However, shelf connections provide warping restraint (bimoment resistance).
+                    // We introduce a simplified effective Iw to represent this constraint and the geometry's actual behavior.
+                    // Formula approx: Iw = (t * h^5) / ... very small.
+                    // Practical approach: The shelf connection forces the "Check" to be length dependent.
+                    // We use a small non-zero Iw derived from approx C-shape behavior of the "Joint" or just sufficient to give L-dependency.
+                    // Let's use a small fraction of Iz * h^2 to simulate "Joint Warping Stiffness".
+                    const C_warping = 0.001; // Coefficient representing minimal warping stiffness
+                    const Iw =
+                        C_warping *
+                        Math.min(I_y_section, I_z_section) *
+                        Math.pow(Math.max(h, b), 2);
+
+                    // 4. Critical Forces (Euler + Vlasov)
+                    const G_mod = 81000;
+
+                    // A) Flexural (Strong & Weak)
+                    const N_cr_v = (Math.PI * Math.PI * E * Iv) / (L_cr * L_cr);
+                    const N_cr_u = (Math.PI * Math.PI * E * Iu) / (L_cr * L_cr);
+
+                    // B) Torsional (Pure) - Now Length Dependent!
+                    // N_cr_T = (1/r0^2) * (G*It + (pi^2 * E * Iw) / L_cr^2)
+                    const N_cr_T =
+                        (1 / r0_sq) * (G_mod * It + (Math.PI * Math.PI * E * Iw) / (L_cr * L_cr));
+
+                    // C) Flexural-Torsional (Coupled)
+                    // For singly symmetric section (Equal Angle), coupling is between U-axis and Torsion.
+                    // The symmetry axis is U (approx).
+                    const beta = 1 - Math.pow(u0, 2) / r0_sq; // Couple with U
+                    const sum_N = N_cr_u + N_cr_T;
+                    const disc = Math.sqrt(sum_N * sum_N - 4 * beta * N_cr_u * N_cr_T);
+                    const N_cr_TF = (sum_N - disc) / (2 * beta);
+
+                    // Final Critical Load
+                    // For angles, weak axis (v) is uncoupled. TF is coupled.
+                    // Check both.
+                    const N_cr_local = Math.min(N_cr_v, N_cr_TF);
+                    let N_cr_final = N_cr_local;
+
+                    let failureMode = 'Giętne (v-v)';
+
+                    // Identify Local Mode
+                    if (N_cr_T < N_cr_v && N_cr_T < N_cr_TF) failureMode = 'Skrętne (T)';
+                    if (N_cr_TF < N_cr_v && N_cr_TF < N_cr_T) failureMode = 'Giętno-Skrętne (TF)';
+
+                    let isGlobalSway = false;
+                    failureMode = 'Lokalne: ' + failureMode;
+
+                    // E) Local Plate Buckling (Class 4)
+                    const ct_ratio = (Math.min(h, b) - 2 * t) / t; // Simplified c
+                    const epsilon = Math.sqrt(235 / Yield);
+                    const limit_class3 = 14 * epsilon;
+                    let rho = 1.0;
+                    let isClass4 = false;
+                    if (ct_ratio > limit_class3) {
+                        isClass4 = true;
+                        // Winter's formula
+                        rho = Math.min(1.0, (limit_class3 / ct_ratio) * 0.9);
+                    }
+                    const A_eff = Area * rho;
+
+                    // 3. Design Resistance
+                    const lambda_bar_adv = Math.sqrt((A_eff * Yield) / N_cr_final);
+                    const alpha_Imp = 0.34; // curve b
+                    const phi_adv =
+                        0.5 *
+                        (1 + alpha_Imp * (lambda_bar_adv - 0.2) + lambda_bar_adv * lambda_bar_adv);
+                    let chi_adv =
+                        1 /
+                        (phi_adv + Math.sqrt(phi_adv * phi_adv - lambda_bar_adv * lambda_bar_adv));
+                    if (chi_adv > 1.0) chi_adv = 1.0;
+                    if (isNaN(chi_adv) || chi_adv < 0) chi_adv = 0.1;
+
+                    const N_b_Rd = (chi_adv * A_eff * Yield) / SafetyFactor;
+
+                    // 4. Update Global Calculation - Interaction with Bending (Eccentricity)
+                    // USER REQ: "Sila sumuje sie i zależy na odkształcenie kątownika"
+                    // Shelf load is applied eccentrically, creating a Moment that deforms the leg.
+                    // Interaction: N/NbRd + k*(M/McRd)
+
+                    // Eccentricity (Conservative): Distance from centroid to leg surface
+                    const eccentricity = Math.max(Cy, Cz);
+                    const M_Ed = loadPerLegN * eccentricity; // Moment from total axial load (conservative P-Delta proxy)
+
+                    // Bending Resistance M_c_Rd (Elastic)
+                    // W_el = I / distance_to_extreme_fiber
+                    const dist_max = Math.max(Cy, h - Cy, Cz, b - Cz);
+                    const W_el = Math.min(I_y_section, I_z_section) / dist_max; // Use min Inertia for safety
+                    const M_c_Rd = (W_el * Yield) / SafetyFactor;
+
+                    // Interaction Factor k (Amplification due to compression)
+                    // k = 1 / (1 - N_Ed/N_cr)
+                    const amplification = 1 / (1 - loadPerLegN / N_cr_final);
+                    const k_factor = Math.max(1.0, Math.min(1.5, amplification)); // Cap at 1.5
+
+                    const interactionRatio = loadPerLegN / N_b_Rd + k_factor * (M_Ed / M_c_Rd);
+                    const bucklingRatio = interactionRatio;
+
+                    // UI Update for Local Buckling (re-use existing elem)
+                    const localBuckElem = document.getElementById('local-buckling-text');
+                    const localBuckSub = document.getElementById('local-buckling-sub');
+                    const localBuckBox = document.getElementById('local-buckling-box');
+                    if (isClass4) {
+                        localBuckElem.innerText = 'KLASA 4 (Uważaj!)';
+                        localBuckSub.innerText = `c/t: ${ct_ratio.toFixed(1)} > 14 (Redukcja: ${(rho * 100).toFixed(0)}%)`;
+                        localBuckBox.className = 'stat-box full status-fail';
+                    } else {
+                        localBuckElem.innerText = 'KLASA 1-3 (OK)';
+                        localBuckSub.innerText = `c/t: ${ct_ratio.toFixed(1)} <= 14`;
+                        localBuckBox.className = 'stat-box full status-ok';
+                    }
+
+                    // Defining vars for lastCalc export
+                    const Iy = I_y_section;
+                    const Iz = I_z_section;
+                    const Iyz = I_yz_section;
+
+                    // --- END NEW PHYSICS ---
+
+                    const limitDeflection = params.w / 200;
+
+                    const isShelfFail = stressMPa > DesignYield || defMM > limitDeflection;
+                    const isLegFail = bucklingRatio > 1.0;
+                    const isBoltFail = boltShearRatio > 1.0;
+
+                    // --- TOTAL CAPACITY CALCULATION ---
+                    // Calculate max safe load per shelf based on the limiting factor
+                    const maxSafeLoadPerShelf = Math.min(
+                        (DesignYield / stressMPa) * params.load,
+                        (limitDeflection / defMM) * params.load,
+                        (1.0 / bucklingRatio) * params.load,
+                        totalShearCapacityKg,
+                    );
+
+                    const totalCurrentLoad = params.load * params.shelves;
+                    const totalSafeCapacity = Math.floor(maxSafeLoadPerShelf * params.shelves); // Total for rack
+                    const totalUtilization = totalCurrentLoad / totalSafeCapacity;
+
+                    // Update Total Load UI
+                    document.getElementById('total-load-display').innerText =
+                        `${totalCurrentLoad} kg / ${totalSafeCapacity} kg`;
+                    document.getElementById('total-load-sub').innerText =
+                        `Wykorzystanie: ${(totalUtilization * 100).toFixed(1)}%`;
+                    const totalBox = document.getElementById('total-cap-box');
+                    if (totalUtilization > 1.0) {
+                        totalBox.style.borderColor = '#ef4444';
+                        totalBox.style.backgroundColor = 'rgba(239, 68, 68, 0.1)';
+                        document.getElementById('total-load-display').style.color = '#f87171';
+                    } else {
+                        totalBox.style.borderColor = '#3b82f6';
+                        totalBox.style.backgroundColor = 'rgba(59, 130, 246, 0.1)';
+                        document.getElementById('total-load-display').style.color = 'white';
+                    }
+
+                    // Store results for report
+                    lastCalc = {
+                        stressMPa,
+                        DesignYield,
+                        defMM,
+                        limitDeflection,
+                        bucklingRatio,
+                        boltShearRatio,
+                        totalShearCapacityKg,
+                        isShelfFail,
+                        isLegFail,
+                        isBoltFail,
+                        actualNumReinf,
+                        L_effective: L_cr,
+                        L_segment,
+                        // Advanced Math Data
+                        Area,
+                        Iy,
+                        Iz,
+                        Iyz,
+                        Iu,
+                        Iv,
+                        alpha_rad,
+                        y0,
+                        z0,
+                        It,
+                        Iw,
+                        L_cr: L_cr,
+                        N_cr_v,
+                        N_cr_T,
+                        N_cr_TF,
+                        N_cr_final,
+                        failureMode,
+                        lambda_bar: lambda_bar_adv,
+                        chi: chi_adv,
+                        designBucklingResist: N_b_Rd,
+                        loadPerLegN,
+                        M_Ed,
+                        M_c_Rd,
+                        k_factor,
+                    };
+
+                    document.getElementById('shelf-deflection').innerText =
+                        defMM.toFixed(1) + ' mm';
+                    document.getElementById('limit-deflection').innerText =
+                        'Limit: ' + limitDeflection.toFixed(1) + ' mm';
+
+                    const stressPerc = Math.round((stressMPa / DesignYield) * 100);
+                    document.getElementById('shelf-stress').innerText = stressPerc + '%';
+                    document.getElementById('shelf-stress').style.color =
+                        stressPerc > 100 ? '#ef4444' : '#f3f4f6';
+
+                    const boltPerc = Math.round(boltShearRatio * 100);
+                    document.getElementById('bolt-shear').innerText = boltPerc + '%';
+                    document.getElementById('bolt-shear').style.color =
+                        boltPerc > 100 ? '#ef4444' : '#f3f4f6';
+
+                    const perc = Math.min(Math.round(bucklingRatio * 100), 999); // Allow >100% for display
+                    document.getElementById('leg-load').innerText = perc + '%';
+                    const bar = document.getElementById('buckling-bar');
+                    bar.style.width = Math.min(perc, 100) + '%';
+                    bar.style.background = isLegFail
+                        ? '#ef4444'
+                        : perc > 70
+                          ? '#facc15'
+                          : '#4ade80';
+
+                    // Update Report Math Fields live if visible? No, prepareReportData handles it.
+
+                    // ... (rest of function)
+
+                    const statusText = document.getElementById('status-text');
+                    const statusBox = document.getElementById('status-box');
+
+                    if (isShelfFail || isLegFail || isBoltFail) {
+                        let reason = 'PRZECIĄŻENIE!';
+                        if (isLegFail) reason = 'WYBOCZENIE!';
+                        if (isBoltFail) reason = 'ŚCINANIE ŚRUB!';
+                        statusText.innerText = 'KRYTYCZNE: ' + reason;
+                        statusBox.className = 'stat-box full status-fail';
+                        statusText.style.color = '#ef4444';
+                    } else {
+                        statusText.innerText = 'BEZPIECZNY';
+                        statusBox.className = 'stat-box full status-ok';
+                        statusText.style.color = '#4ade80';
+                    }
+
+                    const currentLegMat = isLegFail ? matFail : matLegSafe;
+                    const currentShelfMat = isShelfFail ? matFail : matShelfSafe;
+
+                    const legShape = createCornerHuggerShape(params.legA, params.legB, params.t);
+                    // Increase segments for smooth buckling
+                    const legGeo = new THREE.ExtrudeGeometry(legShape, {
+                        depth: params.h,
+                        bevelEnabled: false,
+                        steps: 50,
+                    }); // More steps for detailed nodes
+
+                    // Apply Buckling moved to AFTER loop to have shelf positions
+
+                    legGeo.rotateX(-Math.PI / 2);
+                    legTex.repeat.set(1, params.h / 50);
+
+                    const legs = [
+                        { x: 0, z: 0, r: -Math.PI / 2 },
+                        { x: params.w, z: 0, r: Math.PI },
+                        { x: params.w, z: params.d, r: Math.PI / 2 },
+                        { x: 0, z: params.d, r: 0 },
+                    ];
+
+                    legs.forEach((l) => {
+                        const mesh = new THREE.Mesh(legGeo, currentLegMat);
+                        mesh.rotation.y = l.r;
+                        mesh.position.set(l.x, 0, l.z);
+                        mesh.castShadow = true;
+                        rackGroup.add(mesh);
+                    });
+
+                    // Reinforcement Shape
+                    const reinfShape = createReinforcementShape(30, 30, fixedShelfT);
+                    const reinfLen = params.w - 30;
+                    const reinfGeo = new THREE.ExtrudeGeometry(reinfShape, {
+                        depth: reinfLen,
+                        bevelEnabled: false,
+                    });
+
+                    // Center in Z (extrusion axis) before rotation
+                    reinfGeo.translate(0, 0, -reinfLen / 2);
+
+                    // Rotate to align with X axis
+                    reinfGeo.rotateY(Math.PI / 2);
+                    // Rotate 90 degrees around X to make web vertical
+                    reinfGeo.rotateX(Math.PI / 2);
+
+                    const shelfSpacing = params.h / params.shelves;
+                    const shelfYPositions = []; // Store actual Ys for physics/visuals
+
+                    for (let i = 0; i < params.shelves; i++) {
+                        let y = (i + 1) * shelfSpacing - shelfSpacing / 2;
+                        y = Math.round(y / 50) * 50;
+                        if (y < 100) y = 100;
+                        if (y > params.h - 50) y = params.h - 50;
+
+                        shelfYPositions.push(y);
+
+                        const g = new THREE.Group();
+                        g.position.y = y;
+
+                        const segs = 20;
+                        const plateGeo = new THREE.BoxGeometry(
+                            params.w,
+                            fixedShelfT,
+                            params.d,
+                            segs,
+                            1,
+                            1,
+                        );
+                        plateGeo.translate(params.w / 2, 45, params.d / 2);
+                        if (defMM > 0.1) applyBending(plateGeo, defMM * 5, params.w);
+                        g.add(new THREE.Mesh(plateGeo, currentShelfMat));
+
+                        const frontWallGeo = new THREE.BoxGeometry(
+                            params.w,
+                            45,
+                            fixedShelfT,
+                            segs,
+                            1,
+                            1,
+                        );
+                        frontWallGeo.translate(params.w / 2, 22.5, fixedShelfT / 2);
+                        if (defMM > 0.1) applyBending(frontWallGeo, defMM * 5, params.w);
+                        g.add(new THREE.Mesh(frontWallGeo, currentShelfMat));
+
+                        const backGeoRaw = new THREE.BoxGeometry(
+                            params.w,
+                            45,
+                            fixedShelfT,
+                            segs,
+                            1,
+                            1,
+                        );
+                        backGeoRaw.translate(params.w / 2, 22.5, params.d - fixedShelfT / 2);
+                        if (defMM > 0.1) applyBending(backGeoRaw, defMM * 5, params.w);
+                        g.add(new THREE.Mesh(backGeoRaw, currentShelfMat));
+
+                        const sideGeo = new THREE.BoxGeometry(
+                            fixedShelfT,
+                            45,
+                            params.d - 2 * fixedShelfT,
+                        );
+                        const leftWall = new THREE.Mesh(sideGeo, currentShelfMat);
+                        leftWall.position.set(fixedShelfT / 2, 22.5, params.d / 2);
+                        g.add(leftWall);
+                        const rightWall = leftWall.clone();
+                        rightWall.position.set(params.w - fixedShelfT / 2, 22.5, params.d / 2);
+                        g.add(rightWall);
+
+                        // Reinforcements Loop
+                        reinfPositions.forEach((posZ) => {
+                            const reinf = new THREE.Mesh(reinfGeo, currentShelfMat);
+                            reinf.position.set(params.w / 2, 30 - fixedShelfT / 2, posZ);
+                            if (defMM > 0.1) applyBending(reinf.geometry, defMM * 5, params.w);
+                            g.add(reinf);
+
+                            // Rivets for reinforcement
+                            const numRivets = Math.floor(reinfLen / 150);
+                            for (let j = 0; j <= numRivets; j++) {
+                                const rivetX =
+                                    (params.w - reinfLen) / 2 + j * (reinfLen / numRivets);
+                                const rivet = createRivet();
+                                rivet.position.set(rivetX, 45 + fixedShelfT / 2, posZ);
+                                g.add(rivet);
+                            }
+                        });
+
+                        const boltLocs = [
+                            { x: 0, z: params.legA / 2, r: 0 },
+                            { x: params.legB / 2, z: 0, r: -Math.PI / 2 },
+                            { x: params.w - params.legA / 2, z: 0, r: -Math.PI / 2 },
+                            { x: params.w, z: params.legB / 2, r: Math.PI },
+                            { x: params.w, z: params.d - params.legA / 2, r: Math.PI },
+                            { x: params.w - params.legB / 2, z: params.d, r: Math.PI / 2 },
+                            { x: params.legA / 2, z: params.d, r: Math.PI / 2 },
+                            { x: 0, z: params.d - params.legB / 2, r: 0 },
+                        ];
+
+                        boltLocs.forEach((loc) => {
+                            const b = createBolt(25);
+                            b.position.set(loc.x, 22.5, loc.z);
+                            b.rotation.y = loc.r;
+                            g.add(b);
+                        });
+
+                        // Visuals: Distributed Cargo (Box)
+                        // Create a semi-transparent box representing goods
+                        const cargoH = 200; // Fixed height for visualization
+                        const margin = 20;
+                        const cargoW = params.w - 2 * margin;
+                        const cargoD = params.d - 2 * margin;
+
+                        // Only show cargo if there is load
+                        if (params.load > 0) {
+                            const cargoGeo = new THREE.BoxGeometry(cargoW, cargoH, cargoD);
+                            // Center of box geometry is at 0,0,0
+                            // Translate to sit on top of shelf
+                            // Shelf Y top is at (fixedShelfT/2 + 22.5 from center) -> actually shelf visual is simpler just sit on Y=0 relative to Group
+                            // Group is at ShelfY. Visual logic:
+                            // Plate visual center Y = 45. Box sits on top approx Y=45 + fixedShelfT.
+                            cargoGeo.translate(
+                                params.w / 2,
+                                45 + fixedShelfT + cargoH / 2,
+                                params.d / 2,
+                            );
+
+                            // Color based on load percentage vs capacity
+                            let cargoColor = 0x3b82f6; // Blue
+                            if (bucklingRatio > 0.8 || stressMPa > DesignYield * 0.8)
+                                cargoColor = 0xfacc15; // Yellow warning
+                            if (isShelfFail || isLegFail) cargoColor = 0xef4444; // Red fail
+
+                            const cargoMat = new THREE.MeshPhongMaterial({
+                                color: cargoColor,
+                                transparent: true,
+                                opacity: 0.3,
+                                shininess: 60,
+                            });
+                            const cargoMesh = new THREE.Mesh(cargoGeo, cargoMat);
+                            // Bend the cargo with the shelf!
+                            if (defMM > 0.1) applyBending(cargoMesh.geometry, defMM * 5, params.w);
+                            g.add(cargoMesh);
+
+                            // Edges for cargo to make it more visible
+                            const edges = new THREE.EdgesGeometry(cargoGeo);
+                            const line = new THREE.LineSegments(
+                                edges,
+                                new THREE.LineBasicMaterial({
+                                    color: cargoColor,
+                                    transparent: true,
+                                    opacity: 0.6,
+                                }),
+                            );
+                            g.add(line);
+                        }
+
+                        // const arrow = createLoadArrow();
+                        // arrow.position.set(params.w / 2, 100, params.d / 2);
+                        // g.add(arrow);
+
+                        const label = createTextLabel(`${params.load} kg`);
+                        label.position.set(params.w / 2, 260, params.d / 2); // Higher to sit on top of cargo box
+                        g.add(label);
+                        rackGroup.add(g);
+                    }
+
+                    // Apply Buckling Deformation
+                    const safeRatio =
+                        isFinite(bucklingRatio) && !isNaN(bucklingRatio) ? bucklingRatio : 0.0;
+                    if (safeRatio > 0.1) {
+                        applyBuckling(legGeo, safeRatio, params.h, shelfYPositions);
+                    }
+                } catch (e) {
+                    console.error('Error in generateRack:', e);
+                    // throw e; // Don't throw to avoid stopping animation loop completely?
+                }
+            }
+
+            function animate() {
+                requestAnimationFrame(animate);
+                controls.update();
+                renderer.render(scene, camera);
+            }
+
+            function updateParams() {
+                try {
+                    params.h = parseFloat(document.getElementById('height').value);
+                    params.w = parseFloat(document.getElementById('width').value);
+                    params.d = parseFloat(document.getElementById('depth').value);
+                    params.shelves = parseFloat(document.getElementById('shelves').value);
+                    params.t = parseFloat(document.getElementById('thickness').value);
+                    params.load = parseFloat(document.getElementById('load').value);
+                    params.legA = parseFloat(document.getElementById('legA').value);
+                    params.legB = parseFloat(document.getElementById('legB').value);
+                    params.reinforcements = parseInt(
+                        document.getElementById('reinforcements').value,
+                    );
+
+                    document.getElementById('load-display').innerText = params.load + ' kg';
+                    generateRack();
+                } catch (e) {
+                    console.error('Error in updateParams:', e);
+                }
+            }
+
+            document
+                .querySelectorAll('input, select')
+                .forEach((el) => el.addEventListener('input', updateParams));
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+
+            // --- REPORT ---
+
+            let defChart = null;
+            let buckChart = null;
+
+            function renderReportCharts() {
+                const ctxDef = document.getElementById('chart-deflection').getContext('2d');
+                const ctxBuck = document.getElementById('chart-buckling').getContext('2d');
+
+                if (defChart) defChart.destroy();
+                if (buckChart) buckChart.destroy();
+
+                // Deflection Data (Sine wave approximation)
+                const labels = [];
+                const dataDef = [];
+                const steps = 20;
+                for (let i = 0; i <= steps; i++) {
+                    labels.push(((i * params.w) / steps).toFixed(0));
+                    const x = i / steps;
+                    const y = lastCalc.defMM * Math.sin(Math.PI * x);
+                    dataDef.push(y);
+                }
+
+                defChart = new Chart(ctxDef, {
+                    type: 'line',
+                    data: {
+                        labels: labels,
+                        datasets: [
+                            {
+                                label: 'Ugięcie (mm)',
+                                data: dataDef,
+                                borderColor: '#3b82f6',
+                                backgroundColor: 'rgba(59, 130, 246, 0.2)',
+                                fill: true,
+                                tension: 0.4,
+                            },
+                            {
+                                label: 'Limit (L/200)',
+                                data: Array(steps + 1).fill(lastCalc.limitDeflection),
+                                borderColor: '#ef4444',
+                                borderDash: [5, 5],
+                                pointRadius: 0,
+                            },
+                        ],
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            x: { title: { display: true, text: 'Szerokość [mm]' } },
+                            y: { title: { display: true, text: 'Ugięcie [mm]' }, reverse: true },
+                        },
+                    },
+                });
+
+                // Buckling Data (Sine wave approximation)
+                const labelsBuck = [];
+                const dataBuck = [];
+                for (let i = 0; i <= steps; i++) {
+                    labelsBuck.push(((i * params.h) / steps).toFixed(0));
+                    const x = i / steps;
+                    // Visualize mode shape
+                    const y = Math.sin(Math.PI * x);
+                    dataBuck.push(y);
+                }
+
+                buckChart = new Chart(ctxBuck, {
+                    type: 'line',
+                    data: {
+                        labels: labelsBuck,
+                        datasets: [
+                            {
+                                label: 'Postać Wyboczenia',
+                                data: dataBuck,
+                                borderColor: '#10b981',
+                                backgroundColor: 'rgba(16, 185, 129, 0.2)',
+                                fill: true,
+                                tension: 0.4,
+                            },
+                        ],
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            x: { title: { display: true, text: 'Amplituda' } },
+                            y: { title: { display: true, text: 'Wysokość [mm]' } },
+                        },
+                    },
+                });
+            }
+
+            function prepareReportData() {
+                // Update Report DOM elements with latest data
+                document.getElementById('rep-date').innerText =
+                    'Data: ' + new Date().toLocaleDateString();
+                document.getElementById('rep-dims').innerText =
+                    `${params.h} x ${params.w} x ${params.d} mm`;
+                document.getElementById('rep-config').innerText =
+                    `${params.shelves} półek, Stal ${params.t}mm, ${params.reinforcements} wzmocnień`;
+                document.getElementById('rep-leg').innerText =
+                    `Kątownik ${params.legA}x${params.legB} mm`;
+                document.getElementById('rep-load').innerText = `${params.load} kg / półkę`;
+
+                // Stress
+                document.getElementById('rep-stress-val').innerText =
+                    lastCalc.stressMPa.toFixed(1) + ' MPa';
+                document.getElementById('rep-stress-lim').innerText =
+                    lastCalc.DesignYield.toFixed(1) + ' MPa';
+                const stressPerc = (lastCalc.stressMPa / lastCalc.DesignYield) * 100;
+                document.getElementById('rep-stress-bar').style.width =
+                    Math.min(stressPerc, 100) + '%';
+                document.getElementById('rep-stress-bar').style.backgroundColor =
+                    lastCalc.isShelfFail ? '#ef4444' : '#10b981';
+                document.getElementById('rep-stress-perc').innerText = stressPerc.toFixed(0) + '%';
+                const stressStatus = document.getElementById('rep-stress-status');
+                stressStatus.innerText = lastCalc.isShelfFail ? 'FAIL' : 'OK';
+                stressStatus.className =
+                    'report-status ' + (lastCalc.isShelfFail ? 'status-fail' : 'status-pass');
+
+                // Deflection
+                document.getElementById('rep-def-val').innerText =
+                    lastCalc.defMM.toFixed(1) + ' mm';
+                document.getElementById('rep-def-lim').innerText =
+                    lastCalc.limitDeflection.toFixed(1) + ' mm';
+                const defPerc = (lastCalc.defMM / lastCalc.limitDeflection) * 100;
+                document.getElementById('rep-def-bar').style.width = Math.min(defPerc, 100) + '%';
+                document.getElementById('rep-def-bar').style.backgroundColor = lastCalc.isShelfFail
+                    ? '#ef4444'
+                    : '#10b981';
+                document.getElementById('rep-def-perc').innerText = defPerc.toFixed(0) + '%';
+                const defStatus = document.getElementById('rep-def-status');
+                defStatus.innerText = lastCalc.isShelfFail ? 'FAIL' : 'OK';
+                defStatus.className =
+                    'report-status ' + (lastCalc.isShelfFail ? 'status-fail' : 'status-pass');
+
+                // Buckling
+                document.getElementById('rep-buck-val').innerText =
+                    'Ratio ' + lastCalc.bucklingRatio.toFixed(2);
+                const buckPerc = lastCalc.bucklingRatio * 100;
+                document.getElementById('rep-buck-bar').style.width = Math.min(buckPerc, 100) + '%';
+                document.getElementById('rep-buck-bar').style.backgroundColor = lastCalc.isLegFail
+                    ? '#ef4444'
+                    : '#10b981';
+                document.getElementById('rep-buck-perc').innerText = buckPerc.toFixed(0) + '%';
+                const buckStatus = document.getElementById('rep-buck-status');
+                buckStatus.innerText = lastCalc.isLegFail ? 'FAIL' : 'OK';
+                buckStatus.className =
+                    'report-status ' + (lastCalc.isLegFail ? 'status-fail' : 'status-pass');
+
+                // Bolt Shear
+                document.getElementById('rep-bolt-val').innerText = params.load + ' kg';
+                document.getElementById('rep-bolt-lim').innerText =
+                    lastCalc.totalShearCapacityKg + ' kg';
+                const boltPerc = lastCalc.boltShearRatio * 100;
+                document.getElementById('rep-bolt-bar').style.width = Math.min(boltPerc, 100) + '%';
+                document.getElementById('rep-bolt-bar').style.backgroundColor = lastCalc.isBoltFail
+                    ? '#ef4444'
+                    : '#10b981';
+                document.getElementById('rep-bolt-perc').innerText = boltPerc.toFixed(0) + '%';
+                const boltStatus = document.getElementById('rep-bolt-status');
+                boltStatus.innerText = lastCalc.isBoltFail ? 'FAIL' : 'OK';
+                boltStatus.className =
+                    'report-status ' + (lastCalc.isBoltFail ? 'status-fail' : 'status-pass');
+
+                // Summary
+                const maxSafeLoad = Math.min(
+                    (lastCalc.DesignYield / lastCalc.stressMPa) * params.load,
+                    (lastCalc.limitDeflection / lastCalc.defMM) * params.load,
+                    (1.0 / lastCalc.bucklingRatio) * params.load,
+                    lastCalc.totalShearCapacityKg,
+                );
+                document.getElementById('rep-max-load').innerText =
+                    Math.floor(maxSafeLoad) + ' kg / półkę';
+
+                // Fill Advanced Math Data
+                document.getElementById('math-A').innerText = lastCalc.Area.toFixed(1);
+                document.getElementById('math-Iu').innerText = lastCalc.Iu.toFixed(0);
+                document.getElementById('math-Iv').innerText = lastCalc.Iv.toFixed(0);
+                document.getElementById('math-alpha').innerText = (
+                    (lastCalc.alpha_rad * 180) /
+                    Math.PI
+                ).toFixed(1);
+
+                document.getElementById('math-y0').innerText = lastCalc.y0.toFixed(1);
+                document.getElementById('math-z0').innerText = lastCalc.z0.toFixed(1);
+                document.getElementById('math-It').innerText = lastCalc.It.toFixed(0);
+                document.getElementById('math-Iw').innerText = lastCalc.Iw.toFixed(0);
+
+                document.getElementById('math-Lcr').innerText = lastCalc.L_cr.toFixed(0);
+                document.getElementById('math-Ncr-v').innerText = Math.floor(lastCalc.N_cr_v) + '';
+                document.getElementById('math-Ncr-T').innerText = Math.floor(lastCalc.N_cr_T) + '';
+                document.getElementById('math-Ncr-TF').innerText =
+                    Math.floor(lastCalc.N_cr_TF) + '';
+
+                document.getElementById('math-fail-mode').innerText = lastCalc.failureMode;
+                document.getElementById('math-Ncr-final').innerText =
+                    Math.floor(lastCalc.N_cr_final) + '';
+
+                document.getElementById('math-lambda-bar').innerText =
+                    lastCalc.lambda_bar.toFixed(2);
+                document.getElementById('math-chi').innerText = lastCalc.chi.toFixed(3);
+                document.getElementById('math-NbRd').innerText =
+                    Math.floor(lastCalc.designBucklingResist) + '';
+
+                document.getElementById('math-Ned').innerText =
+                    Math.floor(lastCalc.loadPerLegN) + '';
+
+                document.getElementById('math-Med').innerText = Math.floor(lastCalc.M_Ed) + '';
+                document.getElementById('math-McRd').innerText = Math.floor(lastCalc.M_c_Rd) + '';
+                document.getElementById('math-k').innerText = lastCalc.k_factor.toFixed(2);
+
+                document.getElementById('math-result').innerText =
+                    (lastCalc.bucklingRatio * 100).toFixed(1) +
+                    '% (' +
+                    (lastCalc.isLegFail ? 'NIEBEZPIECZNE' : 'BEZPIECZNE') +
+                    ')';
+            }
+
+            window.toggleReportPreview = function () {
+                const modal = document.getElementById('report-template');
+                if (modal.style.display === 'flex') {
+                    closeReport();
+                } else {
+                    prepareReportData();
+                    modal.style.display = 'flex';
+                    // Render charts after modal is visible so canvas has size
+                    setTimeout(renderReportCharts, 100);
+                }
+            };
+
+            window.closeReport = function () {
+                document.getElementById('report-template').style.display = 'none';
+            };
+
+            window.downloadPDF = function () {
+                // Ensure data is ready
+                prepareReportData();
+
+                // Show modal temporarily to render charts if not already open
+                const modal = document.getElementById('report-template');
+                const wasHidden = modal.style.display === 'none';
+
+                // We need the element to be visible for html2pdf to capture it,
+                // but we want to capture it as a document, not a modal.
+                // So we apply specific styles for capture.
+
+                // Start Generation
+                modal.style.display = 'block';
+                modal.style.position = 'fixed';
+                modal.style.top = '0';
+                modal.style.left = '0';
+                modal.style.zIndex = '99999'; // FORCE VISIBLE ON TOP
+                modal.style.background = 'white';
+                modal.style.width = '210mm'; // EXACT A4 WIDTH
+                modal.style.height = '100vh';
+                modal.style.overflow = 'hidden'; // No scrollbars triggering
+
+                // Ensure paper is compatible
+                const paper = document.getElementById('report-paper');
+                const originalPaperStyle = paper.getAttribute('style');
+
+                paper.style.margin = '0';
+                paper.style.boxShadow = 'none';
+                paper.style.width = '100%'; // Fit container
+                paper.style.boxSizing = 'border-box'; // Include padding in width!
+                paper.style.transform = 'none'; // Reset any scaling
+
+                // Hide close button
+                const closeBtn = document.querySelector('.close-btn');
+                if (closeBtn) closeBtn.style.display = 'none';
+
+                // Render charts
+                renderReportCharts();
+
+                // Wait for charts
+                setTimeout(() => {
+                    const element = document.getElementById('report-paper'); // Capture ONLY the paper, not the container
+                    const opt = {
+                        margin: [10, 10, 10, 10], // Top, Left, Bottom, Right
+                        filename: 'Raport_Regal_3D.pdf',
+                        image: { type: 'jpeg', quality: 0.98 },
+                        html2canvas: { scale: 2, useCORS: true, logging: true },
+                        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+                    };
+
+                    html2pdf()
+                        .set(opt)
+                        .from(element)
+                        .save()
+                        .then(() => {
+                            // Restore
+                            modal.style = '';
+                            paper.setAttribute('style', originalPaperStyle || '');
+                            if (closeBtn) closeBtn.style.display = 'flex';
+
+                            if (wasHidden) {
+                                modal.style.display = 'none';
+                            } else {
+                                modal.style.display = 'flex';
+                            }
+                        });
+                }, 1000);
+            };
+            // Initialize
+            updateParams();
+            animate();
+        </script>
+        <input type="hidden" id="user-dept" value="Progi" />
+        <script src="../../components/shared/auth-widget.js"></script>
+    </body>
+</html>

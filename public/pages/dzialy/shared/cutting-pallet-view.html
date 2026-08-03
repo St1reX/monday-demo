@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="pl">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Lista cięcia - Paleta</title>
+        <script src="/components/shared/config.js"></script>
+        <link rel="icon" type="image/png" href="/favicon.png" />
+        <style>
+            * {
+                box-sizing: border-box;
+            }
+
+            body {
+                font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+                margin: 0;
+                padding: 20px;
+                background: linear-gradient(135deg, #f5f7ff 0%, #eef2ff 50%, #f1f5f9 100%);
+                min-height: 100vh;
+            }
+
+            .container {
+                max-width: 800px;
+                margin: 0 auto;
+                background: white;
+                border-radius: 16px;
+                padding: 30px;
+                box-shadow: 0 8px 32px rgba(31, 38, 135, 0.15);
+            }
+
+            .header {
+                text-align: center;
+                padding: 20px;
+                background: linear-gradient(135deg, #6366f1, #8b5cf6);
+                border-radius: 12px;
+                color: white;
+                margin-bottom: 30px;
+            }
+
+            .header h1 {
+                margin: 0 0 10px 0;
+                font-size: 1.8rem;
+            }
+
+            .header .pallet-name {
+                font-size: 1.2rem;
+                font-weight: 600;
+                opacity: 0.9;
+            }
+
+            .header .order-name {
+                font-size: 1rem;
+                margin-top: 5px;
+                opacity: 0.8;
+            }
+
+            .header .date {
+                font-size: 0.9rem;
+                margin-top: 10px;
+                opacity: 0.7;
+            }
+
+            .info-box {
+                background: #f8fafc;
+                border-left: 4px solid #6366f1;
+                padding: 15px 20px;
+                margin-bottom: 20px;
+                border-radius: 8px;
+            }
+
+            .info-box p {
+                margin: 5px 0;
+                color: #475569;
+            }
+
+            .info-box strong {
+                color: #1e293b;
+            }
+
+            table {
+                width: 100%;
+                border-collapse: collapse;
+                margin-top: 20px;
+                background: white;
+                border-radius: 12px;
+                overflow: hidden;
+            }
+
+            th {
+                background: #f1f5f9;
+                padding: 15px 12px;
+                text-align: left;
+                font-weight: 700;
+                color: #334155;
+                text-transform: uppercase;
+                font-size: 0.75rem;
+                letter-spacing: 0.05em;
+                border-bottom: 2px solid #e2e8f0;
+            }
+
+            td {
+                padding: 15px 12px;
+                border-bottom: 1px solid #e2e8f0;
+                color: #475569;
+            }
+
+            tr:hover {
+                background: #f8fafc;
+            }
+
+            tr:last-child td {
+                border-bottom: none;
+            }
+
+            .model-cell {
+                font-weight: 600;
+                color: #1e293b;
+            }
+
+            .sku-cell {
+                font-size: 0.85rem;
+                color: #64748b;
+            }
+
+            .qty-cell {
+                font-weight: 700;
+                color: #6366f1;
+                text-align: center;
+            }
+
+            .empty-state {
+                text-align: center;
+                padding: 60px 20px;
+                color: #94a3b8;
+            }
+
+            .empty-state h2 {
+                margin-bottom: 10px;
+                color: #64748b;
+            }
+
+            .loading {
+                text-align: center;
+                padding: 60px 20px;
+                color: #6366f1;
+            }
+
+            .loading::after {
+                content: '';
+                display: inline-block;
+                width: 20px;
+                height: 20px;
+                border: 2px solid #6366f1;
+                border-top-color: transparent;
+                border-radius: 50%;
+                animation: spin 1s linear infinite;
+                margin-left: 10px;
+            }
+
+            @keyframes spin {
+                to {
+                    transform: rotate(360deg);
+                }
+            }
+
+            .footer {
+                text-align: center;
+                margin-top: 30px;
+                padding-top: 20px;
+                border-top: 1px solid #e2e8f0;
+                color: #94a3b8;
+                font-size: 0.85rem;
+            }
+
+            @media print {
+                body {
+                    background: white;
+                }
+                .container {
+                    box-shadow: none;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <div class="loading" id="loading">Ładowanie danych...</div>
+
+            <div id="content" style="display: none">
+                <div class="header">
+                    <h1>LISTA CIĘCIA</h1>
+                    <div class="pallet-name" id="palletName"></div>
+                    <div class="order-name" id="orderName"></div>
+                    <div class="date" id="date"></div>
+                </div>
+
+                <div class="info-box" id="infoBox">
+                    <p><strong>Dla:</strong> <span id="osoba">-</span></p>
+                    <p><strong>Liczba pozycji:</strong> <span id="itemCount">0</span></p>
+                </div>
+
+                <table id="itemsTable">
+                    <thead>
+                        <tr>
+                            <th>Model</th>
+                            <th>SKU</th>
+                            <th>Kontrahent</th>
+                            <th style="text-align: center">Ilość</th>
+                            <th>Osoba</th>
+                        </tr>
+                    </thead>
+                    <tbody id="itemsTableBody"></tbody>
+                </table>
+            </div>
+
+            <div class="empty-state" id="emptyState" style="display: none">
+                <h2>Nie znaleziono palety</h2>
+                <p>Skanowany kod QR może być nieaktualny lub paleta została usunięta.</p>
+            </div>
+
+            <div class="footer">System Zarządzania Produkcją - Progi</div>
+        </div>
+
+        <script>
+            const SERVER_URL = window.CONFIG.API_URL;
+
+            async function loadPalletData() {
+                const urlParams = new URLSearchParams(window.location.search);
+                const palletId = urlParams.get('id');
+                const tabName = urlParams.get('tab') || 'default';
+
+                if (!palletId) {
+                    showEmptyState();
+                    return;
+                }
+
+                try {
+                    const response = await fetch(
+                        `${SERVER_URL}/cutting_pallets?tab=${encodeURIComponent(tabName)}`,
+                    );
+                    if (!response.ok) {
+                        throw new Error('Failed to fetch pallets');
+                    }
+
+                    const pallets = await response.json();
+                    const pallet = pallets.find((p) => p.id === palletId);
+
+                    if (!pallet) {
+                        showEmptyState();
+                        return;
+                    }
+
+                    displayPallet(pallet);
+                } catch (error) {
+                    console.error('Error loading pallet:', error);
+                    showEmptyState();
+                }
+            }
+
+            function displayPallet(pallet) {
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('content').style.display = 'block';
+
+                // Set header info
+                document.getElementById('palletName').textContent = pallet.name;
+
+                // Extract order name from pallet name
+                const orderName = pallet.name.includes(' - ') ? pallet.name.split(' - ')[1] : '';
+                document.getElementById('orderName').textContent = orderName
+                    ? `Zamówienie: ${orderName}`
+                    : '';
+
+                document.getElementById('date').textContent = new Date().toLocaleString('pl-PL');
+
+                // Set info box
+                document.getElementById('osoba').textContent = pallet.osoba || 'Wszyscy';
+                document.getElementById('itemCount').textContent = pallet.items
+                    ? pallet.items.length
+                    : 0;
+
+                // Populate table
+                const tbody = document.getElementById('itemsTableBody');
+                tbody.innerHTML = '';
+
+                if (pallet.items && pallet.items.length > 0) {
+                    pallet.items.forEach((item) => {
+                        const row = document.createElement('tr');
+                        row.innerHTML = `
+            <td class="model-cell">${item.model || '-'}</td>
+            <td class="sku-cell">${item.sku || '-'}</td>
+            <td>${item.companyNumber || '-'}</td>
+            <td class="qty-cell">${item.quantity || 0} szt.</td>
+            <td>${item.osoba || '-'}</td>
+          `;
+                        tbody.appendChild(row);
+                    });
+                } else {
+                    tbody.innerHTML =
+                        '<tr><td colspan="5" style="text-align: center; padding: 30px; color: #94a3b8;">Brak pozycji w palecie</td></tr>';
+                }
+            }
+
+            function showEmptyState() {
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('emptyState').style.display = 'block';
+            }
+
+            // Load data when page loads
+            loadPalletData();
+        </script>
+    </body>
+</html>

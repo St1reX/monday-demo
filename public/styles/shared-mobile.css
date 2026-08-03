@@ -1,0 +1,275 @@
+/* Shared Mobile Styles for Department Pages */
+/* Breakpoint: 768px (Tablets & Mobile) */
+@media (max-width: 768px) {
+
+    /* Base Layout Reset */
+    body {
+        padding: 0;
+        overflow-x: hidden;
+    }
+
+    .container {
+        border-radius: 0;
+        box-shadow: none;
+        width: 100%;
+        max-width: 100%;
+        overflow-x: hidden;
+        /* Prevent horizontal scroll on body */
+    }
+
+    /* Header Adjustments */
+    .header {
+        padding: 1rem;
+        background-attachment: scroll;
+        /* Fix for mobile parallax issues */
+        background-size: cover;
+    }
+
+    .header h1 {
+        font-size: 1.5rem;
+        margin-bottom: 1rem;
+        text-align: center;
+    }
+
+    .main-nav {
+        flex-direction: column;
+        gap: 0.5rem;
+        width: 100%;
+    }
+
+    .nav-item {
+        width: 100%;
+        justify-content: center;
+        padding: 0.75rem;
+        font-size: 0.95rem;
+    }
+
+    /* Main Content Area */
+    .main-content {
+        padding: 1rem;
+    }
+
+    /* Tabs - Horizontal Scroll */
+    .tabs {
+        display: flex;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        gap: 0.5rem;
+        padding-bottom: 0.5rem;
+        margin-bottom: 1.5rem;
+        border-bottom: 1px solid var(--gray-200);
+    }
+
+    .tab {
+        flex: 0 0 auto;
+        /* Don't shrink */
+        padding: 0.75rem 1.25rem;
+        font-size: 0.9rem;
+        white-space: nowrap;
+    }
+
+    /* Filters Stack */
+    .filter-container,
+    .import-section,
+    .stats-section {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 1rem;
+        gap: 1rem;
+    }
+
+    .filter-container input,
+    .filter-container select,
+    .filter-container button,
+    #searchInput {
+        width: 100%;
+        max-width: 100%;
+        margin: 0;
+    }
+
+    /* Stats Grid */
+    .stats-section {
+        display: grid;
+        grid-template-columns: 1fr;
+        /* Single column */
+        gap: 0.75rem;
+    }
+
+    /* Table Responsiveness */
+    .table-container {
+        margin: 0 -1rem;
+        /* Full bleed on mobile */
+        border-radius: 0;
+        border-left: none;
+        border-right: none;
+        width: calc(100% + 2rem);
+        overflow-x: auto;
+    }
+
+    table {
+        font-size: 0.85rem;
+        min-width: 800px;
+        /* Ensure content isn't crushed */
+    }
+
+    th,
+    td {
+        padding: 0.75rem 0.5rem;
+    }
+
+    /* Modals - Full Screen or Sheet */
+    .modal {
+        padding: 0;
+        /* Remove padding to allow full screen */
+        align-items: flex-end;
+        /* Bottom sheet style preference, or center */
+    }
+
+    .modal-content {
+        width: 100%;
+        max-width: 100%;
+        margin: 0;
+        border-radius: 12px 12px 0 0;
+        /* Rounded top only */
+        max-height: 90vh;
+        /* Leave some space at top */
+        padding: 1.5rem;
+    }
+
+    .modal-content h2 {
+        font-size: 1.25rem;
+    }
+
+    .modal-content .buttons {
+        flex-direction: column-reverse;
+        /* Primary action on top */
+        gap: 0.75rem;
+    }
+
+    .modal-content button {
+        width: 100%;
+        justify-content: center;
+        padding: 1rem;
+    }
+
+    /* Notifications - Avoid Covering Content */
+    .copy-notification {
+        bottom: 2rem;
+        top: auto;
+        left: 50%;
+        right: auto;
+        transform: translate(-50%, 150%);
+        width: 90%;
+        max-width: 400px;
+        text-align: center;
+        opacity: 0;
+        z-index: 10000;
+        transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+        pointer-events: none;
+    }
+
+    .copy-notification.show {
+        opacity: 1;
+        transform: translate(-50%, 0);
+    }
+
+    /* Generic Utilities */
+    .btn-block-mobile {
+        display: flex;
+        width: 100%;
+        justify-content: center;
+    }
+
+    /* --- MOBILE SPECIFIC HIDING (Tickets & Notifications) --- */
+    #ticket-widget-container,
+    #notificationContainer,
+    #notification-bell-container,
+    #notificationBell,
+    #notificationPanel {
+        display: none !important;
+    }
+
+    /* Fix for stretched status background */
+    .ws-status {
+        align-items: center !important;
+        bottom: 0.75rem !important;
+        display: inline-flex !important;
+        font-size: 0.72rem !important;
+        height: auto !important;
+        justify-content: center !important;
+        left: auto !important;
+        line-height: 1 !important;
+        max-height: none !important;
+        max-width: calc(100vw - 1.5rem) !important;
+        min-height: 0 !important;
+        min-width: 0 !important;
+        opacity: 0.85;
+        padding: 0.35rem 0.6rem !important;
+        position: fixed !important;
+        right: 0.75rem !important;
+        top: auto !important;
+        white-space: nowrap !important;
+        width: auto !important;
+        z-index: 80 !important;
+    }
+
+    .chat-hidden {
+        display: none !important;
+    }
+
+    /* Chat is intentionally hidden on phones. */
+    #chat-bubble,
+    .chat-bubble {
+        display: none !important;
+    }
+
+    .dashboard-card,
+    .grafik-card,
+    .announcement-create,
+    .announcement-card {
+        border-radius: 12px !important;
+    }
+
+    .actions-bar,
+    .archive-filters,
+    .grafik-header {
+        align-items: stretch !important;
+        flex-direction: column !important;
+        gap: 0.75rem !important;
+    }
+
+    .actions-bar .btn,
+    .archive-filters .btn,
+    .grafik-header .btn,
+    .add-button,
+    .print-button {
+        width: 100% !important;
+        justify-content: center !important;
+    }
+
+    .table-container {
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .table-container table {
+        min-width: 760px;
+    }
+
+    input,
+    select,
+    textarea {
+        font-size: 16px;
+    }
+}
+
+/* Specific Fixes for smaller phones */
+@media (max-width: 480px) {
+    .header h1 {
+        font-size: 1.25rem;
+    }
+
+    .stats-card .stat-value {
+        font-size: 1.5rem;
+    }
+}

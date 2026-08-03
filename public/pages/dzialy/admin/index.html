@@ -1,0 +1,3111 @@
+<!doctype html>
+<html lang="pl">
+    <head>
+        <link rel="stylesheet" href="/styles/global-background.css" />
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Admin Management Panel</title>
+        <link rel="icon" type="image/png" href="/favicon.png" />
+        <link rel="stylesheet" href="styles.css" />
+        <script src="/components/shared/config.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+        <!-- Quill Rich Text Editor -->
+        <link
+            href="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.snow.css"
+            rel="stylesheet"
+        />
+    </head>
+
+    <body>
+        <div id="loginForm" class="login-container" style="display: none">
+            <div class="login-card">
+                <div class="login-header">
+                    <div class="login-icon">
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="currentColor">
+                            <path
+                                d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z"
+                            />
+                        </svg>
+                    </div>
+                    <h2>Panel Administratora</h2>
+                    <p class="login-subtitle">Wprowadź hasło aby kontynuować</p>
+                </div>
+                <div class="login-body">
+                    <div class="input-group">
+                        <svg
+                            width="20"
+                            height="20"
+                            viewBox="0 0 24 24"
+                            fill="currentColor"
+                            class="input-icon"
+                        >
+                            <path
+                                d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"
+                            />
+                        </svg>
+                        <input
+                            type="password"
+                            id="adminPassword"
+                            placeholder="Hasło dostępu..."
+                            onkeypress="if (event.key === 'Enter') adminLogin();"
+                        />
+                    </div>
+                    <button onclick="adminLogin()" class="login-btn">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                            <path
+                                d="M10 17V14H3v-4h7V7l5 5-5 5zm-5 4h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v3h2V5h14v14H5v-3H3v3c0 1.1.9 2 2 2z"
+                            />
+                        </svg>
+                        Zaloguj się
+                    </button>
+                    <div id="loginError" class="error-message"></div>
+                </div>
+                <div class="login-footer">
+                    <a href="/dzialy/" class="back-link">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                            <path
+                                d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"
+                            />
+                        </svg>
+                        Powrót do wyboru działów
+                    </a>
+                    <span style="margin-top: 8px; display: block">🔒 Połączenie szyfrowane</span>
+                </div>
+            </div>
+        </div>
+
+        <div id="adminPanel" class="admin-container">
+            <header class="admin-header">
+                <link rel="stylesheet" href="/styles/global-background.css" />
+                <div class="header-content">
+                    <div style="display: flex; align-items: center; gap: 1rem">
+                        <a
+                            href="../../pages/dzialy/shared/index.html"
+                            class="header-back-link"
+                            title="Powrót do wyboru działów"
+                        >
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                                <path
+                                    d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"
+                                />
+                            </svg>
+                        </a>
+                        <h1>🛠️ Admin Management Panel</h1>
+                    </div>
+                </div>
+            </header>
+
+            <nav class="admin-nav">
+                <button class="nav-tab active" data-tab="products">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                        <path
+                            d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"
+                        />
+                    </svg>
+                    Produkty
+                </button>
+                <button class="nav-tab" data-tab="production">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                        <path
+                            d="M19,4H18V2H16V4H8V2H6V4H5A2,2 0 0,0 3,6V20A2,2 0 0,0 5,22H19A2,2 0 0,0 21,20V6A2,2 0 0,0 19,4M19,20H5V10H19V20M19,8H5V6H19V8M12,13H17V18H12V13Z"
+                        />
+                    </svg>
+                    Produkcja
+                </button>
+                <button class="nav-tab" data-tab="statistics">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                        <path
+                            d="M16,6L18.29,8.29L13.41,13.17L9.41,9.17L2,16.59L3.41,18L9.41,12L13.41,16L19.71,9.71L22,12V6H16Z"
+                        />
+                    </svg>
+                    Statystyki
+                </button>
+                <button class="nav-tab" data-tab="reports">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                        <path
+                            d="M14,3V5H17.59L7.76,14.83L9.17,16.24L19,6.41V10H21V3M19,19H5V5H12V3H5C3.89,3 3,3.9 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V12H19V19Z"
+                        />
+                    </svg>
+                    Zgłoszenia
+                </button>
+                <button class="nav-tab" data-tab="nicknames">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                        <path
+                            d="M12,4A4,4 0 0,1 16,8A4,4 0 0,1 12,12A4,4 0 0,1 8,8A4,4 0 0,1 12,4M12,14C16.42,14 20,15.79 20,18V20H4V18C4,15.79 7.58,14 12,14Z"
+                        />
+                    </svg>
+                    Uprawnienia
+                </button>
+                <button class="nav-tab" data-tab="braki-api">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                        <path
+                            d="M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4M11,6V8H13V6H11M11,10V18H13V10H11Z"
+                        />
+                    </svg>
+                    Monday API
+                </button>
+                <button class="nav-tab" data-tab="print-jobs">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                        <path
+                            d="M20,18H4V6H20M20,4H4C2.89,4 2,4.89 2,6V18A2,2 0 0,0 4,20H20A2,2 0 0,0 22,18V6C22,4.89 21.1,4 20,4M12,17L17,12H14V8H10V12H7L12,17Z"
+                        />
+                    </svg>
+                    Kolejka druku
+                </button>
+                <button class="nav-tab" data-tab="department-chat">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                        <path
+                            d="M12,3C17.5,3 22,6.58 22,11C22,12.62 21.44,14.11 20.47,15.37L19.53,16.37C18.56,17.62 17,18 15.5,18H13L10.55,20.53C10.25,20.83 9.75,20.83 9.45,20.53L7,18H5.5C4,18 2.44,17.62 1.47,16.37L0.53,15.37C-0.44,14.11 0.12,12.62 0.12,11C0.12,6.58 4.62,3 10.12,3H12M12,1H10C3.92,1 0,4.58 0,10C0,11.04 0.26,12.04 0.78,12.97L1.72,14.22C2.75,15.58 4.42,16.5 6.5,16.5H8L11,19.5L14,16.5H15.5C17.58,16.5 19.25,15.58 20.28,14.22L21.22,12.97C21.74,12.04 22,11.04 22,10C22,4.58 18.08,1 12,1Z"
+                        />
+                    </svg>
+                    Czat działów
+                </button>
+                <button class="nav-tab" data-tab="laser">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                        <path
+                            d="M12,2A10,10 0 1,0 22,12A10,10 0 0,0 12,2M12,20A8,8 0 1,1 20,12A8,8 0 0,1 12,20M12,11A1,1 0 1,0 13,12A1,1 0 0,0 12,11M12,7A5,5 0 1,0 17,12A5,5 0 0,0 12,7M12,15A3,3 0 1,1 15,12A3,3 0 0,1 12,15Z"
+                        />
+                    </svg>
+                    Laser
+                </button>
+                <button class="nav-tab" data-tab="announcements">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                        <path
+                            d="M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M11,17H13V15H11V17M11,13H13V7H11V13Z"
+                        />
+                    </svg>
+                    Ogłoszenia
+                </button>
+            </nav>
+
+            <main class="admin-content">
+                <!-- Products Management Section -->
+                <section id="products-tab" class="tab-content active">
+                    <div class="admin-tab-header">
+                        <div class="admin-tab-heading">
+                            <div class="admin-tab-icon">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                                    <path
+                                        d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"
+                                    />
+                                </svg>
+                            </div>
+                            <div>
+                                <h2>Zarządzanie produktami</h2>
+                                <p>
+                                    Katalog SKU, pliki produkcyjne i przypisania widoczne w dziale.
+                                </p>
+                            </div>
+                        </div>
+                        <button id="addProductBtn" class="btn btn-success">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
+                            </svg>
+                            Dodaj Produkt
+                        </button>
+                    </div>
+
+                    <div class="products-filters">
+                        <div class="filter-group">
+                            <label for="productSearch">Szukaj:</label>
+                            <input
+                                type="text"
+                                id="productSearch"
+                                placeholder="Szukaj produktów..."
+                                class="search-input"
+                            />
+                        </div>
+
+                        <div class="filter-group">
+                            <label for="productDepartmentFilter">Dział:</label>
+                            <select id="productDepartmentFilter" class="department-select"></select>
+                        </div>
+                    </div>
+
+                    <div class="products-list" id="productsList">
+                        <!-- Products will be loaded here -->
+                    </div>
+                    <div class="products-pagination" id="productsPagination"></div>
+                </section>
+
+                <!-- Production Management Section -->
+                <section id="production-tab" class="tab-content">
+                    <div class="admin-tab-header">
+                        <div class="admin-tab-heading">
+                            <div class="admin-tab-icon">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                                    <path
+                                        d="M19 3H5A2 2 0 0 0 3 5v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5A2 2 0 0 0 19 3M8 17H6v-7h2v7m5 0h-2V7h2v10m5 0h-2v-4h2v4Z"
+                                    />
+                                </svg>
+                            </div>
+                            <div>
+                                <h2>Zarządzanie produkcją</h2>
+                                <p>Podgląd aktywnych zleceń, braków i dziennego wykonania.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="production-controls admin-filter-panel production-switchboard">
+                        <div class="filter-group">
+                            <label for="productionDepartment">Dział:</label>
+                            <select id="productionDepartment" class="department-select">
+                                <option value="progi">Progi</option>
+                            </select>
+                        </div>
+
+                        <div class="filter-group production-type-group">
+                            <label>Typ zamówień:</label>
+                            <div class="order-type-tabs">
+                                <button class="order-type-tab active" data-type="hurt">Hurt</button>
+                                <button class="order-type-tab" data-type="braki">Braki</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Hurt Orders Section -->
+                    <div id="hurt-orders-section" class="orders-section active">
+                        <div class="section-header">
+                            <h3>Zamówienia Hurtowe</h3>
+                        </div>
+
+                        <!-- Statistics Dashboard -->
+                        <div id="hurtStatsPanel" style="margin-bottom: 1.5rem">
+                            <!-- Summary Cards -->
+                            <div
+                                class="statistics-overview"
+                                id="hurtStatsSummary"
+                                style="margin-bottom: 1rem"
+                            >
+                                <div class="stat-card">
+                                    <h3>📦 Łączna ilość do produkcji</h3>
+                                    <div class="stat-value" id="hurtTotalQty">-</div>
+                                    <small style="color: #64748b"
+                                        >sztuk we wszystkich zamówieniach</small
+                                    >
+                                </div>
+                                <div class="stat-card">
+                                    <h3>✅ Ukończone</h3>
+                                    <div
+                                        class="stat-value"
+                                        id="hurtCompletedQty"
+                                        style="color: #10b981"
+                                    >
+                                        -
+                                    </div>
+                                    <small style="color: #64748b">sztuk ze statusem Gotowe</small>
+                                </div>
+                                <div class="stat-card stat-card-success">
+                                    <h3>✅ Gotowe dzisiaj</h3>
+                                    <div
+                                        class="stat-value"
+                                        id="hurtCompletedTodayQty"
+                                        style="color: #059669"
+                                    >
+                                        -
+                                    </div>
+                                    <small style="color: #64748b"
+                                        >sztuk oznaczonych jako Gotowe dzisiaj</small
+                                    >
+                                </div>
+                                <div class="stat-card">
+                                    <h3>⏳ Pozostałe do wykonania</h3>
+                                    <div
+                                        class="stat-value"
+                                        id="hurtRemainingQty"
+                                        style="color: #f59e0b"
+                                    >
+                                        -
+                                    </div>
+                                    <small style="color: #64748b">sztuk do wyprodukowania</small>
+                                </div>
+                                <div class="stat-card">
+                                    <h3>📅 Najbliższy termin</h3>
+                                    <div
+                                        class="stat-value"
+                                        id="hurtNearestDeadline"
+                                        style="font-size: 1.2rem"
+                                    >
+                                        -
+                                    </div>
+                                    <small
+                                        style="color: #64748b"
+                                        id="hurtNearestDeadlineOrder"
+                                    ></small>
+                                </div>
+                            </div>
+
+                            <!-- Worker Productivity Ranking -->
+                            <div
+                                style="
+                                    background: white;
+                                    padding: 1rem;
+                                    border-radius: 12px;
+                                    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+                                    border: 1px solid #e2e8f0;
+                                "
+                            >
+                                <h3 style="margin: 0 0 0.75rem 0; font-size: 1rem; color: #1e293b">
+                                    🏆 Ranking wydajności pracowników
+                                </h3>
+                                <div class="table-container" style="max-height: 400px">
+                                    <table class="stats-table" style="width: 100%">
+                                        <thead>
+                                            <tr>
+                                                <th style="width: 40px">#</th>
+                                                <th>Pracownik</th>
+                                                <th>Oznaczone jako Gotowe (szt.)</th>
+                                                <th>Pozycji ukończonych</th>
+                                                <th>Udział %</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="hurtRankingBody">
+                                            <tr>
+                                                <td
+                                                    colspan="5"
+                                                    style="text-align: center; color: #94a3b8"
+                                                >
+                                                    Ładowanie...
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="orders-list" id="hurtOrdersList">
+                            <!-- Hurt orders will be loaded here -->
+                        </div>
+                    </div>
+
+                    <!-- Braki Orders Section -->
+                    <div id="braki-orders-section" class="orders-section">
+                        <div class="section-header">
+                            <h3>Zamówienia Braki</h3>
+                        </div>
+                        <div class="orders-list" id="brakiOrdersList">
+                            <!-- Braki orders will be loaded here -->
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Statistics Section -->
+                <section id="statistics-tab" class="tab-content">
+                    <div class="admin-tab-header">
+                        <div class="admin-tab-heading">
+                            <div class="admin-tab-icon">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                                    <path
+                                        d="M3 3v18h18v-2H5V3H3m14 4h3v10h-3V7m-5 4h3v6h-3v-6m-5-3h3v9H7V8Z"
+                                    />
+                                </svg>
+                            </div>
+                            <div>
+                                <h2>Statystyki zamówień hurtowych</h2>
+                                <p>
+                                    Analiza zamówień, kontrahentów, produktów i trendów produkcji.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="admin-filter-panel">
+                        <div class="filter-group">
+                            <label for="statsDepartment">Dział:</label>
+                            <select
+                                id="statsDepartment"
+                                class="department-select"
+                                onchange="typeof loadStatistics === 'function' && loadStatistics()"
+                            >
+                                <option value="all">Wszystkie działy</option>
+                                <option value="progi">Progi</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label for="statsDateFrom">Od:</label>
+                            <input
+                                type="date"
+                                id="statsDateFrom"
+                                onchange="typeof loadStatistics === 'function' && loadStatistics()"
+                            />
+                        </div>
+                        <div class="filter-group">
+                            <label for="statsDateTo">Do:</label>
+                            <input
+                                type="date"
+                                id="statsDateTo"
+                                onchange="typeof loadStatistics === 'function' && loadStatistics()"
+                            />
+                        </div>
+                        <button
+                            class="btn btn-secondary"
+                            onclick="typeof loadStatistics === 'function' && loadStatistics()"
+                        >
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                                <path
+                                    d="M17.65,6.35C16.2,4.9 14.21,4 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20C15.73,20 18.84,17.45 19.73,14H17.65C16.83,16.33 14.61,18 12,18A6,6 0 0,1 6,12A6,6 0 0,1 12,6C13.66,6 15.14,6.69 16.22,7.78L13,11H20V4L17.65,6.35Z"
+                                />
+                            </svg>
+                            Odśwież
+                        </button>
+                        <button class="btn btn-danger" onclick="openClearStatsModal()">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                                <path
+                                    d="M9,3V4H4V6H5V19A2,2 0 0,0 7,21H17A2,2 0 0,0 19,19V6H20V4H15V3H9M7,6H17V19H7V6M9,8V17H11V8H9M13,8V17H15V8H13Z"
+                                />
+                            </svg>
+                            Wyczyść statystyki
+                        </button>
+                    </div>
+
+                    <!-- Loading State -->
+                    <div
+                        id="statsLoading"
+                        style="text-align: center; padding: 3rem; color: #64748b"
+                    >
+                        <div style="font-size: 2rem; margin-bottom: 1rem">⏳</div>
+                        <p>Ładowanie statystyk ze wszystkich działów...</p>
+                    </div>
+
+                    <div id="statsContent" style="display: none">
+                        <!-- Summary Cards -->
+                        <div
+                            class="statistics-overview"
+                            style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr))"
+                        >
+                            <div class="stat-card">
+                                <h3>📦 Łączna liczba zamówień</h3>
+                                <div class="stat-value" id="statTotalOrders">0</div>
+                            </div>
+                            <div class="stat-card">
+                                <h3>📋 Łączna ilość produktów</h3>
+                                <div class="stat-value" id="statTotalProducts">0</div>
+                                <small style="color: #64748b"
+                                    >sztuk we wszystkich zamówieniach</small
+                                >
+                            </div>
+                            <div class="stat-card">
+                                <h3>🏢 Unikalni kontrahenci</h3>
+                                <div class="stat-value" id="statUniqueCompanies">0</div>
+                            </div>
+                            <div class="stat-card">
+                                <h3>🏆 Najaktywniejszy kontrahent</h3>
+                                <div
+                                    class="stat-value"
+                                    id="statTopCompany"
+                                    style="font-size: 1.1rem"
+                                >
+                                    -
+                                </div>
+                                <small style="color: #64748b" id="statTopCompanyDetail"></small>
+                            </div>
+                            <div class="stat-card">
+                                <h3>📦 Największy zamawiający (szt.)</h3>
+                                <div
+                                    class="stat-value"
+                                    id="statTopCompanyQty"
+                                    style="font-size: 1.1rem"
+                                >
+                                    -
+                                </div>
+                                <small style="color: #64748b" id="statTopCompanyQtyDetail"></small>
+                            </div>
+                            <div class="stat-card">
+                                <h3>⭐ Najczęstszy produkt</h3>
+                                <div class="stat-value" id="statTopProduct" style="font-size: 1rem">
+                                    -
+                                </div>
+                                <small style="color: #64748b" id="statTopProductDetail"></small>
+                            </div>
+                            <div class="stat-card">
+                                <h3>⏱️ Średni czas realizacji</h3>
+                                <div class="stat-value" id="statAvgTime">-</div>
+                                <small style="color: #64748b">od złożenia do archiwizacji</small>
+                            </div>
+                            <div class="stat-card">
+                                <h3>📈 Trend produkcji</h3>
+                                <div class="stat-value" id="statTrend" style="font-size: 1.1rem">
+                                    -
+                                </div>
+                                <small style="color: #64748b" id="statTrendDetail"></small>
+                            </div>
+                        </div>
+
+                        <!-- Charts Row 1: Company charts -->
+                        <div
+                            class="charts-container"
+                            style="
+                                display: grid;
+                                grid-template-columns: 1fr 1fr;
+                                gap: 1.5rem;
+                                margin-top: 1.5rem;
+                            "
+                        >
+                            <div
+                                class="chart-section"
+                                style="
+                                    background: white;
+                                    padding: 1.5rem;
+                                    border-radius: 12px;
+                                    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+                                    border: 1px solid #e2e8f0;
+                                "
+                            >
+                                <h3 style="margin: 0 0 1rem 0; font-size: 1rem; color: #1e293b">
+                                    🏢 Kontrahenci wg liczby zamówień
+                                </h3>
+                                <div style="position: relative; height: 350px">
+                                    <canvas id="companyOrdersChart"></canvas>
+                                </div>
+                            </div>
+                            <div
+                                class="chart-section"
+                                style="
+                                    background: white;
+                                    padding: 1.5rem;
+                                    border-radius: 12px;
+                                    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+                                    border: 1px solid #e2e8f0;
+                                "
+                            >
+                                <h3 style="margin: 0 0 1rem 0; font-size: 1rem; color: #1e293b">
+                                    📦 Kontrahenci wg ilości produktów (szt.)
+                                </h3>
+                                <div style="position: relative; height: 350px">
+                                    <canvas id="companyQtyChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Charts Row 2: Products & Trend -->
+                        <div
+                            class="charts-container"
+                            style="
+                                display: grid;
+                                grid-template-columns: 1fr;
+                                gap: 1.5rem;
+                                margin-top: 1.5rem;
+                            "
+                        >
+                            <div
+                                class="chart-section"
+                                style="
+                                    background: white;
+                                    padding: 1.5rem;
+                                    border-radius: 12px;
+                                    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+                                    border: 1px solid #e2e8f0;
+                                "
+                            >
+                                <h3 style="margin: 0 0 1rem 0; font-size: 1rem; color: #1e293b">
+                                    ⭐ TOP 70 najczęściej zamawianych produktów (wg sztuk)
+                                </h3>
+                                <div style="position: relative; height: 1200px; overflow-y: auto">
+                                    <canvas id="topProductsChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Charts Row 3: Trend & Monthly -->
+                        <div
+                            class="charts-container"
+                            style="
+                                display: grid;
+                                grid-template-columns: 1fr 1fr;
+                                gap: 1.5rem;
+                                margin-top: 1.5rem;
+                            "
+                        >
+                            <div
+                                class="chart-section"
+                                style="
+                                    background: white;
+                                    padding: 1.5rem;
+                                    border-radius: 12px;
+                                    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+                                    border: 1px solid #e2e8f0;
+                                "
+                            >
+                                <h3 style="margin: 0 0 1rem 0; font-size: 1rem; color: #1e293b">
+                                    📈 Trend zamówień - produkcja rośnie czy spada? (wg liczby
+                                    produktów)
+                                </h3>
+                                <div style="position: relative; height: 350px">
+                                    <canvas id="trendChart"></canvas>
+                                </div>
+                            </div>
+                            <div
+                                class="chart-section"
+                                style="
+                                    background: white;
+                                    padding: 1.5rem;
+                                    border-radius: 12px;
+                                    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+                                    border: 1px solid #e2e8f0;
+                                "
+                            >
+                                <h3 style="margin: 0 0 1rem 0; font-size: 1rem; color: #1e293b">
+                                    📅 Rozkład zamówień wg miesięcy
+                                </h3>
+                                <div style="position: relative; height: 350px">
+                                    <canvas id="monthlyChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Charts Row 4: Completed products by week -->
+                        <div
+                            class="charts-container"
+                            style="
+                                display: grid;
+                                grid-template-columns: 1fr;
+                                gap: 1.5rem;
+                                margin-top: 1.5rem;
+                            "
+                        >
+                            <div
+                                class="chart-section"
+                                style="
+                                    background: white;
+                                    padding: 1.5rem;
+                                    border-radius: 12px;
+                                    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+                                    border: 1px solid #e2e8f0;
+                                "
+                            >
+                                <h3 style="margin: 0 0 1rem 0; font-size: 1rem; color: #1e293b">
+                                    Wykonane produkty tydzień po tygodniu
+                                </h3>
+                                <div style="position: relative; height: 380px">
+                                    <canvas id="weeklyCompletedProductsChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Charts Row 4: Seasonality -->
+                        <div
+                            class="charts-container"
+                            style="
+                                display: grid;
+                                grid-template-columns: 1fr;
+                                gap: 1.5rem;
+                                margin-top: 1.5rem;
+                            "
+                        >
+                            <div
+                                class="chart-section"
+                                style="
+                                    background: white;
+                                    padding: 1.5rem;
+                                    border-radius: 12px;
+                                    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+                                    border: 1px solid #e2e8f0;
+                                "
+                            >
+                                <h3 style="margin: 0 0 1rem 0; font-size: 1rem; color: #1e293b">
+                                    🗓️ Sezonowość firm - w jakich miesiącach zamawiają poszczególne
+                                    firmy
+                                </h3>
+                                <div style="position: relative; height: 400px">
+                                    <canvas id="seasonalityChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- zamyka #statsContent -->
+                </section>
+                <!-- zamyka #statistics-tab -->
+
+                <!-- Laser Management Section -->
+                <section id="laser-tab" class="tab-content">
+                    <div class="admin-tab-header">
+                        <div class="admin-tab-heading">
+                            <div class="admin-tab-icon">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                                    <path
+                                        d="M12 2A10 10 0 1 0 22 12A10 10 0 0 0 12 2M12 20A8 8 0 1 1 20 12A8 8 0 0 1 12 20M12 7A5 5 0 1 0 17 12A5 5 0 0 0 12 7M12 15A3 3 0 1 1 15 12A3 3 0 0 1 12 15Z"
+                                    />
+                                </svg>
+                            </div>
+                            <div>
+                                <h2>Zarządzanie laserem</h2>
+                                <p>Podgląd zleceń przypisanych do wybranego typu lasera.</p>
+                            </div>
+                        </div>
+                        <div class="refresh-action">
+                            <button
+                                id="refreshLaserBtn"
+                                class="btn btn-secondary"
+                                onclick="loadLaserOrders()"
+                            >
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                                    <path
+                                        d="M17.65,6.35C16.2,4.9 14.21,4 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20C15.73,20 18.84,17.45 19.73,14H17.65C16.83,16.33 14.61,18 12,18A6,6 0 0,1 6,12A6,6 0 0,1 12,6C13.66,6 15.14,6.69 16.22,7.78L13,11H20V4L17.65,6.35Z"
+                                    />
+                                </svg>
+                                Odśwież
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="admin-filter-panel laser-switchboard">
+                        <div class="filter-group laser-filter-group">
+                            <label>Laser:</label>
+                            <div class="laser-type-tabs" id="adminLaserTypeTabs"></div>
+                        </div>
+                        <div class="filter-group laser-filter-group laser-source-group">
+                            <label>Źródło zleceń:</label>
+                            <div class="order-type-tabs" id="adminLaserSourceTabs">
+                                <button
+                                    type="button"
+                                    class="order-type-tab active"
+                                    data-source="hurt"
+                                >
+                                    Hurt
+                                </button>
+                                <button type="button" class="order-type-tab" data-source="braki">
+                                    Braki
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="laser-orders-list" id="laserOrdersList">
+                        <!-- Laser orders will be loaded here -->
+                    </div>
+                </section>
+
+                <!-- Announcements Management Section -->
+                <section id="announcements-tab" class="tab-content">
+                    <div class="admin-tab-header">
+                        <div class="admin-tab-heading">
+                            <div class="admin-tab-icon">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                                    <path
+                                        d="M20 2v3.5L4 8.5v7l4 1v4.5h3v-3.75l9 2.25V23h2V2h-2M6 10.1l14-2.63v10.06L6 14.9v-4.8Z"
+                                    />
+                                </svg>
+                            </div>
+                            <div>
+                                <h2>Zarządzanie ogłoszeniami</h2>
+                                <p>
+                                    Publikuj komunikaty oraz sprawdzaj reakcje, komentarze i
+                                    statystyki odczytu.
+                                </p>
+                            </div>
+                        </div>
+
+                        <button
+                            type="button"
+                            class="btn btn-success"
+                            onclick="openAnnouncementModal()"
+                        >
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
+                            </svg>
+                            Dodaj ogłoszenie
+                        </button>
+                    </div>
+
+                    <div id="announcementsListContent" class="announcements-list">
+                        <!-- List will be loaded here -->
+                    </div>
+                </section>
+                <!-- Reports Tab -->
+                <section id="reports-tab" class="tab-content">
+                    <div class="admin-tab-header">
+                        <div class="admin-tab-heading">
+                            <div class="admin-tab-icon">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                                    <path
+                                        d="M19 3H5A2 2 0 0 0 3 5v14l4-4h12a2 2 0 0 0 2-2V5A2 2 0 0 0 19 3M7 7h10v2H7V7m0 3h8v2H7v-2Z"
+                                    />
+                                </svg>
+                            </div>
+                            <div>
+                                <h2>Zgłoszenia</h2>
+                                <p>Obsługa zgłoszeń serwisowych i komunikacji z użytkownikami.</p>
+                            </div>
+                        </div>
+                        <button id="newReportBtn" class="btn btn-success">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
+                            </svg>
+                            Nowe Zgłoszenie
+                        </button>
+                    </div>
+
+                    <div class="reports-filters">
+                        <div class="filter-group">
+                            <label for="reportDepartmentFilter">Dział:</label>
+                            <select id="reportDepartmentFilter">
+                                <option value="">Wszystkie</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label for="reportStatusFilter">Status:</label>
+                            <select id="reportStatusFilter">
+                                <option value="">Wszystkie</option>
+                                <option value="open">Otwarte</option>
+                                <option value="in-progress">W trakcie</option>
+                                <option value="resolved">Rozwiązane</option>
+                                <option value="closed">Zamknięte</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label for="reportPriorityFilter">Priorytet:</label>
+                            <select id="reportPriorityFilter">
+                                <option value="">Wszystkie</option>
+                                <option value="low">Niski</option>
+                                <option value="medium">Średni</option>
+                                <option value="high">Wysoki</option>
+                                <option value="urgent">Pilny</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="reports-list" id="reportsList">
+                        <!-- Reports will be loaded here -->
+                    </div>
+                </section>
+
+                <!-- Nicknames Management -->
+                <section id="nicknames-tab" class="tab-content">
+                    <div class="permissions-header">
+                        <div class="permissions-heading">
+                            <div class="permissions-heading-icon">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                                    <path
+                                        d="M12 1L3 5V11C3 16.55 6.84 21.74 12 23C17.16 21.74 21 16.55 21 11V5L12 1ZM12 11.99H19C18.47 16.11 15.72 19.78 12 20.93V12H5V6.3L12 3.19V11.99Z"
+                                    />
+                                </svg>
+                            </div>
+
+                            <div>
+                                <h2>Uprawnienia użytkowników</h2>
+                                <p>Zarządzaj dostępem użytkowników do działów i zasobów systemu.</p>
+                            </div>
+                        </div>
+
+                        <button
+                            class="btn btn-success permissions-add-user"
+                            onclick="openCreateUserModal()"
+                        >
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                                <path
+                                    d="M15 12C17.21 12 19 10.21 19 8C19 5.79 17.21 4 15 4C12.79 4 11 5.79 11 8C11 10.21 12.79 12 15 12ZM6 10V7H4V10H1V12H4V15H6V12H9V10H6ZM15 14C12.33 14 7 15.34 7 18V20H23V18C23 15.34 17.67 14 15 14Z"
+                                />
+                            </svg>
+                            Dodaj użytkownika
+                        </button>
+                    </div>
+
+                    <div class="permissions-toolbar">
+                        <div class="permissions-search">
+                            <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor">
+                                <path
+                                    d="M9.5 3A6.5 6.5 0 1 0 13.6 14.55L19.05 20L20.46 18.59L15.01 13.14A6.5 6.5 0 0 0 9.5 3ZM9.5 5A4.5 4.5 0 1 1 9.5 14A4.5 4.5 0 0 1 9.5 5Z"
+                                />
+                            </svg>
+
+                            <input
+                                type="text"
+                                id="nicknameSearch"
+                                placeholder="Szukaj użytkownika..."
+                                class="search-input"
+                            />
+                        </div>
+
+                        <select
+                            id="departmentFilter"
+                            class="department-select permissions-department-filter"
+                        >
+                            <option value="">Wszystkie działy</option>
+                            <option value="progi">Progi</option>
+                            <option value="laser">Laser</option>
+                            <option value="zarzadca">Zarządca działu</option>
+                        </select>
+
+                        <button id="searchBtn" class="btn btn-secondary permissions-search-button">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor">
+                                <path
+                                    d="M9.5 3A6.5 6.5 0 1 0 13.6 14.55L19.05 20L20.46 18.59L15.01 13.14A6.5 6.5 0 0 0 9.5 3ZM9.5 5A4.5 4.5 0 1 1 9.5 14A4.5 4.5 0 0 1 9.5 5Z"
+                                />
+                            </svg>
+                            Szukaj
+                        </button>
+
+                        <button
+                            id="showConnectedIpsBtn"
+                            class="btn btn-secondary permissions-ip-button"
+                            onclick="showConnectedIps()"
+                        >
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor">
+                                <path
+                                    d="M7.5 2V8H6C4.9 8 4 8.9 4 10V15C4 16.1 4.9 17 6 17H9V22H11V17H13V22H15V17H18C19.1 17 20 16.1 20 15V10C20 8.9 19.1 8 18 8H16.5V2H14.5V8H9.5V2H7.5Z"
+                                />
+                            </svg>
+                            Połączone IP
+                        </button>
+                    </div>
+
+                    <div class="registered-users-section permissions-users-section">
+                        <div class="permissions-list-header">
+                            <div>
+                                <h3>Zarejestrowani użytkownicy</h3>
+                                <p>Konta posiadające dostęp do aplikacji</p>
+                            </div>
+
+                            <span class="permissions-list-status"> Konta systemowe </span>
+                        </div>
+
+                        <div class="permissions-table-wrapper">
+                            <table class="registered-users-table permissions-users-table">
+                                <colgroup>
+                                    <col class="col-id" />
+                                    <col class="col-login" />
+                                    <col class="col-departments" />
+                                    <col class="col-resources" />
+                                    <col class="col-created" />
+                                    <col class="col-actions" />
+                                </colgroup>
+
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Użytkownik</th>
+                                        <th>Działy</th>
+                                        <th>Uprawnienia</th>
+                                        <th>Utworzono</th>
+                                        <th>Akcje</th>
+                                    </tr>
+                                </thead>
+
+                                <tbody id="registeredUsersList">
+                                    <tr>
+                                        <td colspan="6" class="permissions-loading">
+                                            Ładowanie użytkowników...
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- IP Console -->
+                    <div id="ipConsoleSection" style="display: none; margin-bottom: 1rem">
+                        <div
+                            style="
+                                background: #1e293b;
+                                border-radius: 8px;
+                                padding: 1rem;
+                                border: 1px solid #334155;
+                            "
+                        >
+                            <div
+                                style="
+                                    display: flex;
+                                    justify-content: space-between;
+                                    align-items: center;
+                                    margin-bottom: 0.5rem;
+                                "
+                            >
+                                <h4 style="margin: 0; color: #94a3b8; font-size: 0.875rem">
+                                    📡 Połączone IP z serwerem
+                                </h4>
+                                <button
+                                    onclick="
+                                        document.getElementById('ipConsoleSection').style.display =
+                                            'none'
+                                    "
+                                    style="
+                                        background: none;
+                                        border: none;
+                                        color: #64748b;
+                                        cursor: pointer;
+                                        font-size: 1.2rem;
+                                    "
+                                >
+                                    &times;
+                                </button>
+                            </div>
+                            <pre
+                                id="ipConsoleOutput"
+                                style="
+                                    background: #0f172a;
+                                    color: #22c55e;
+                                    padding: 1rem;
+                                    border-radius: 6px;
+                                    margin: 0;
+                                    font-family: 'Consolas', 'Monaco', monospace;
+                                    font-size: 0.85rem;
+                                    max-height: 300px;
+                                    overflow-y: auto;
+                                    white-space: pre-wrap;
+                                "
+                            ></pre>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Monday API Section -->
+                <section id="braki-api-tab" class="tab-content">
+                    <div class="admin-tab-header">
+                        <div class="admin-tab-heading">
+                            <div class="admin-tab-icon">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                                    <path
+                                        d="M7 7h10v2H7V7m0 4h10v2H7v-2m0 4h7v2H7v-2M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2Z"
+                                    />
+                                </svg>
+                            </div>
+                            <div>
+                                <h2>Monday API</h2>
+                                <p>
+                                    Klucz integracji, format wywołań i ostatnie logi przychodzących
+                                    zgłoszeń.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="api-sections">
+                        <div class="api-section">
+                            <div
+                                class="api-switcher"
+                                role="tablist"
+                                aria-label="Dokumentacja Monday API"
+                            >
+                                <button
+                                    type="button"
+                                    class="api-switcher-btn active"
+                                    data-api-doc="braki"
+                                >
+                                    Braki API
+                                </button>
+                                <button
+                                    type="button"
+                                    class="api-switcher-btn"
+                                    data-api-doc="warehouse"
+                                >
+                                    Magazyn API
+                                </button>
+                                <button
+                                    type="button"
+                                    class="api-switcher-btn"
+                                    data-api-doc="driver"
+                                >
+                                    Driver API
+                                </button>
+                            </div>
+                        </div>
+                        <div id="brakiApiDepartmentDetails" class="api-section">
+                            <div class="loading">Ładowanie szczegółów API...</div>
+                        </div>
+                    </div>
+
+                    <!-- API Logs -->
+                    <div class="api-logs-section">
+                        <h3>📋 Logi API - ostatnie 50 wywołań</h3>
+                        <div class="logs-container" id="apiLogs">
+                            <div class="loading">Ładowanie logów...</div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Kolejka druku Section -->
+                <section id="print-jobs-tab" class="tab-content">
+                    <div class="admin-tab-header">
+                        <div class="admin-tab-heading">
+                            <div class="admin-tab-icon">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                                    <path
+                                        d="M19 8H5a3 3 0 0 0-3 3v6h4v4h12v-4h4v-6a3 3 0 0 0-3-3M8 19v-5h8v5H8M18 3H6v4h12V3Z"
+                                    />
+                                </svg>
+                            </div>
+                            <div>
+                                <h2>Kolejka druku</h2>
+                                <p>
+                                    Zarządzaj klientami druku, dodawaj joby i kontroluj widoczność
+                                    tabeli.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="admin-filter-panel print-jobs-filter-panel">
+                        <div class="filter-group">
+                            <label for="printJobsDepartmentFilter">Dział:</label>
+                            <select
+                                id="printJobsDepartmentFilter"
+                                class="department-select"
+                                onchange="applyPrintJobsFilters()"
+                            >
+                                <option value="">Ladowanie dzialow...</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label for="printJobsClientFilter">Klient:</label>
+                            <select
+                                id="printJobsClientFilter"
+                                class="department-select"
+                                onchange="applyPrintJobsFilters()"
+                            >
+                                <option value="">Wszyscy klienci</option>
+                            </select>
+                        </div>
+                        <div class="print-jobs-filter-actions">
+                            <button class="btn btn-secondary" onclick="loadPrintJobsData()">
+                                Odśwież
+                            </button>
+                            <button
+                                type="button"
+                                id="printJobTestMailButton"
+                                class="print-mail-test-button"
+                                onclick="sendPrintJobTestMail()"
+                            >
+                                <svg
+                                    width="18"
+                                    height="18"
+                                    viewBox="0 0 24 24"
+                                    fill="currentColor"
+                                    aria-hidden="true"
+                                >
+                                    <path
+                                        d="M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2m0 4-8 5-8-5V6l8 5 8-5v2Z"
+                                    />
+                                </svg>
+                                Test maila
+                            </button>
+                        </div>
+                    </div>
+
+                    <div
+                        class="api-sections"
+                        style="
+                            display: grid;
+                            grid-template-columns: minmax(280px, 420px) 1fr;
+                            gap: 1.25rem;
+                            align-items: start;
+                        "
+                    >
+                        <div class="api-section">
+                            <h3>Klient druku</h3>
+                            <div id="printJobsClientDetails" class="auth-info">
+                                <p>Ładowanie klientów druku...</p>
+                            </div>
+
+                            <div
+                                style="
+                                    margin-top: 1.25rem;
+                                    padding-top: 1rem;
+                                    border-top: 1px solid #e2e8f0;
+                                "
+                            >
+                                <h4>Dodaj klienta dla działu</h4>
+                                <form id="printClientForm">
+                                    <div class="form-group">
+                                        <label for="printClientDepartment">Dział:</label>
+                                        <select id="printClientDepartment"></select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="printClientName">Nazwa klienta:</label>
+                                        <input
+                                            type="text"
+                                            id="printClientName"
+                                            placeholder="np. Progi druk"
+                                        />
+                                    </div>
+                                    <div class="form-actions">
+                                        <button type="submit" class="btn btn-primary">
+                                            Dodaj klienta
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+
+                        <div class="api-section">
+                            <h3>Dodaj job</h3>
+                            <form id="printJobForm">
+                                <div
+                                    style="
+                                        display: grid;
+                                        grid-template-columns: repeat(3, minmax(140px, 1fr));
+                                        gap: 1rem;
+                                    "
+                                >
+                                    <div class="form-group">
+                                        <label for="printJobDepartment">Dział:</label>
+                                        <select id="printJobDepartment" required></select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="printJobSKU">SKU:</label>
+                                        <div style="position: relative">
+                                            <input
+                                                type="text"
+                                                id="printJobSKU"
+                                                placeholder="np. 181481011"
+                                                autocomplete="off"
+                                            />
+                                            <div
+                                                id="printJobSKUAutocomplete"
+                                                class="autocomplete-suggestions"
+                                                style="
+                                                    display: none;
+                                                    position: absolute;
+                                                    top: 100%;
+                                                    left: 0;
+                                                    right: 0;
+                                                    z-index: 30;
+                                                "
+                                            ></div>
+                                        </div>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="printJobQuantity">Ilość:</label>
+                                        <input
+                                            type="number"
+                                            id="printJobQuantity"
+                                            class="form-control"
+                                            required
+                                            min="1"
+                                            value="1"
+                                            autocomplete="off"
+                                        />
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="printJobProductName">Nazwa produktu:</label>
+                                        <input
+                                            type="text"
+                                            id="printJobProductName"
+                                            placeholder="Opcjonalnie"
+                                        />
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="printJobFile">Plik PDF/DOCX:</label>
+                                        <input
+                                            type="file"
+                                            id="printJobFile"
+                                            class="print-job-file-input"
+                                            accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                                        />
+                                        <span id="printJobFileName" class="print-job-file-name"
+                                            >Plik opcjonalny</span
+                                        >
+                                        <button
+                                            type="button"
+                                            id="printJobClearFile"
+                                            class="btn btn-secondary print-job-clear-file"
+                                            disabled
+                                        >
+                                            Wyczyść plik
+                                        </button>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="printJobSize">Wielkość druku:</label>
+                                        <select id="printJobSize">
+                                            <option value="medium">Średni</option>
+                                            <option value="small">Mały</option>
+                                            <option value="large">Duży</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group" style="justify-content: flex-end">
+                                        <label
+                                            style="
+                                                display: flex;
+                                                align-items: center;
+                                                gap: 0.5rem;
+                                                margin-top: 1.8rem;
+                                            "
+                                        >
+                                            <input type="checkbox" id="printJobIsColor" />
+                                            Druk kolorowy
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="form-actions">
+                                    <button type="submit" class="btn btn-primary">Dodaj job</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="api-section" style="margin-top: 1.25rem">
+                        <div class="section-header" style="margin-bottom: 1rem">
+                            <h3 style="font-size: 1rem">Lista jobów</h3>
+                            <div
+                                style="
+                                    display: flex;
+                                    gap: 0.5rem;
+                                    align-items: center;
+                                    flex-wrap: wrap;
+                                "
+                            >
+                                <button
+                                    type="button"
+                                    class="btn btn-secondary"
+                                    onclick="togglePrintJobColumnsPanel()"
+                                >
+                                    Kolumny
+                                </button>
+                                <span
+                                    id="printJobsCount"
+                                    style="color: #64748b; font-size: 0.9rem"
+                                ></span>
+                            </div>
+                        </div>
+                        <div
+                            class="table-container"
+                            style="max-height: 520px; overflow: auto; background: white"
+                        >
+                            <table class="stats-table" style="width: 100%; font-size: 0.85rem">
+                                <thead>
+                                    <tr>
+                                        <th data-print-job-column="id">ID</th>
+                                        <th data-print-job-column="department">Dział</th>
+                                        <th data-print-job-column="client">Klient</th>
+                                        <th data-print-job-column="sku">SKU</th>
+                                        <th data-print-job-column="name">Nazwa</th>
+                                        <th data-print-job-column="filePath">Plik</th>
+                                        <th data-print-job-column="quantity">Ilość</th>
+                                        <th data-print-job-column="color">Kolor</th>
+                                        <th data-print-job-column="size">Rozmiar</th>
+                                        <th data-print-job-column="status">Status</th>
+                                        <th data-print-job-column="created">Utworzono</th>
+                                        <th data-print-job-column="claimed">Pobrano</th>
+                                        <th data-print-job-column="completed">Zakończono</th>
+                                        <th data-print-job-column="actions">Akcje</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="printJobsTable">
+                                    <tr>
+                                        <td
+                                            colspan="14"
+                                            style="
+                                                text-align: center;
+                                                padding: 1rem;
+                                                color: #94a3b8;
+                                            "
+                                        >
+                                            Ładowanie kolejki druku.
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Department Chat Management Section -->
+                <section id="department-chat-tab" class="tab-content">
+                    <div class="admin-tab-header">
+                        <div class="admin-tab-heading">
+                            <div class="admin-tab-icon">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                                    <path
+                                        d="M20 2H4A2 2 0 0 0 2 4v18l4-4h14a2 2 0 0 0 2-2V4A2 2 0 0 0 20 2M6 9h12v2H6V9m0-3h12v2H6V6m0 6h8v2H6v-2Z"
+                                    />
+                                </svg>
+                            </div>
+                            <div>
+                                <h2>Zarządzanie czatami działów</h2>
+                                <p>Tworzenie grup czatu i szybki podgląd aktywności komunikacji.</p>
+                            </div>
+                        </div>
+                        <div class="chat-controls" style="display: flex; gap: 0.5rem">
+                            <button class="btn btn-secondary" onclick="loadDepartmentChatData()">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                                    <path
+                                        d="M17.65,6.35C16.2,4.9 14.21,4 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20C15.73,20 18.84,17.45 19.73,14H17.65C16.83,16.33 14.61,18 12,18A6,6 0 0,1 6,12A6,6 0 0,1 12,6C13.66,6 15.14,6.69 16.22,7.78L13,11H20V4L17.65,6.35Z"
+                                    />
+                                </svg>
+                                Odśwież
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="statistics-overview department-chat-stats">
+                        <div class="stat-card">
+                            <h3>Łączna liczba wiadomości</h3>
+                            <div class="stat-value" id="totalDepartmentMessages">0</div>
+                            <small style="color: #64748b">w czacie ogólnym</small>
+                        </div>
+                        <div class="stat-card">
+                            <h3>Aktywni dzisiaj</h3>
+                            <div class="stat-value" id="activeUsersToday" style="color: #10b981">
+                                0
+                            </div>
+                            <small style="color: #64748b">unikalni nadawcy</small>
+                        </div>
+                        <div class="stat-card">
+                            <h3>Najaktywniejszy dział</h3>
+                            <div
+                                class="stat-value"
+                                id="mostActiveDepartment"
+                                style="font-size: 1.35rem"
+                            >
+                                -
+                            </div>
+                            <small style="color: #64748b">według liczby wiadomości</small>
+                        </div>
+                        <div class="stat-card">
+                            <h3>Ostatnia wiadomość</h3>
+                            <div class="stat-value" id="lastMessageTime" style="font-size: 1.1rem">
+                                -
+                            </div>
+                            <small style="color: #64748b">data i godzina</small>
+                        </div>
+                    </div>
+
+                    <div class="admin-filter-panel department-chat-groups-panel">
+                        <div class="department-chat-groups-header">
+                            <div>
+                                <h3>Grupy czatu</h3>
+                                <p>Zarządzaj rozmowami zespołowymi i ich uczestnikami.</p>
+                            </div>
+                            <button
+                                class="btn btn-success btn-sm department-chat-new-group-button"
+                                onclick="openChatGroupModal()"
+                            >
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
+                                </svg>
+                                Nowa grupa
+                            </button>
+                        </div>
+
+                        <div class="table-container department-chat-groups-table-wrapper">
+                            <table class="stats-table department-chat-groups-table">
+                                <thead>
+                                    <tr>
+                                        <th>Nazwa</th>
+                                        <th>Członkowie</th>
+                                        <th>Akcje</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="chatGroupsList">
+                                    <tr>
+                                        <td colspan="3" class="department-chat-groups-empty">
+                                            Ładowanie...
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+            </main>
+        </div>
+
+        <!-- Modals -->
+        <div id="announcementModal" class="modal admin-form-modal">
+            <div class="modal-content admin-form-modal-content">
+                <div class="admin-form-modal-header">
+                    <div class="admin-tab-heading">
+                        <div class="admin-tab-icon">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                                <path
+                                    d="M20 2v3.5L4 8.5v7l4 1v4.5h3v-3.75l9 2.25V23h2V2h-2M6 10.1l14-2.63v10.06L6 14.9v-4.8Z"
+                                />
+                            </svg>
+                        </div>
+                        <div>
+                            <h2 id="annInlineTitle">Opublikuj nowe ogłoszenie</h2>
+                            <p>Wybierz odbiorców, wpisz treść i opublikuj komunikat w systemie.</p>
+                        </div>
+                    </div>
+                    <button
+                        type="button"
+                        class="modal-close"
+                        onclick="closeAnnouncementModal()"
+                        aria-label="Zamknij modal"
+                    >
+                        &times;
+                    </button>
+                </div>
+
+                <form id="announcementForm" class="admin-form-modal-body">
+                    <section class="admin-form-section">
+                        <div class="admin-form-section-header admin-form-section-header-with-icon">
+                            <div class="admin-form-section-icon">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                                    <path
+                                        d="M5 4h14v2H5V4m0 4h14v2H5V8m0 4h10v2H5v-2m0 4h7v2H5v-2Z"
+                                    />
+                                </svg>
+                            </div>
+                            <div>
+                                <h3>Treść komunikatu</h3>
+                                <p>Tytuł i opis, który zobaczą wybrani użytkownicy.</p>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="announcementTitle">Tytuł:</label>
+                            <input
+                                type="text"
+                                id="announcementTitle"
+                                required
+                                placeholder="Wpisz tytuł ogłoszenia..."
+                            />
+                        </div>
+                        <div class="form-group">
+                            <label>Treść:</label>
+                            <div id="announcementEditor" class="announcement-editor"></div>
+                        </div>
+                    </section>
+
+                    <section class="admin-form-section">
+                        <div class="admin-form-section-header admin-form-section-header-with-icon">
+                            <div class="admin-form-section-icon admin-form-section-icon-green">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                                    <path
+                                        d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3M8 11c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3m0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5C15 14.17 10.33 13 8 13m8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5C23 14.17 18.33 13 16 13Z"
+                                    />
+                                </svg>
+                            </div>
+                            <div>
+                                <h3>Odbiorcy</h3>
+                                <p>Wybierz wszystkich lub konkretne osoby z listy.</p>
+                            </div>
+                        </div>
+                        <div class="announcement-target-toolbar">
+                            <button type="button" id="annTargetAllBtn" class="btn btn-secondary">
+                                Wszyscy
+                            </button>
+                            <input
+                                type="text"
+                                id="annTargetSearch"
+                                placeholder="Szukaj użytkownika..."
+                            />
+                        </div>
+                        <div id="annSelectedTargets" class="announcement-selected-targets"></div>
+                        <div id="annTargetUsers" class="announcement-target-users"></div>
+                    </section>
+
+                    <div class="admin-form-modal-footer">
+                        <button
+                            type="button"
+                            class="btn btn-secondary"
+                            onclick="resetAnnForm()"
+                            id="annResetBtn"
+                            style="display: none"
+                        >
+                            Anuluj edycję
+                        </button>
+                        <button type="submit" class="btn btn-success" id="saveAnnouncementBtn">
+                            Opublikuj
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div id="printJobColumnsModal" class="modal admin-form-modal">
+            <div class="modal-content admin-form-modal-content print-columns-modal-content">
+                <div class="admin-form-modal-header">
+                    <div class="admin-tab-heading">
+                        <div class="admin-tab-icon">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M3 5h18v14H3V5m2 2v10h4V7H5m6 0v10h8V7h-8Z" />
+                            </svg>
+                        </div>
+                        <div>
+                            <h2>Widoczność kolumn</h2>
+                            <p>Dostosuj kolumny tabeli kolejki druku.</p>
+                        </div>
+                    </div>
+                    <button
+                        type="button"
+                        class="modal-close"
+                        onclick="togglePrintJobColumnsPanel()"
+                        aria-label="Zamknij modal"
+                    >
+                        &times;
+                    </button>
+                </div>
+                <div class="admin-form-modal-body">
+                    <div id="printJobColumnsPanel" class="print-columns-options"></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="deletePrintClientModal" class="modal admin-form-modal">
+            <div class="modal-content admin-form-modal-content" style="max-width: 520px">
+                <div class="admin-form-modal-header">
+                    <div class="admin-tab-heading">
+                        <div class="admin-tab-icon">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                                <path
+                                    d="M9 3v1H4v2h1v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V6h1V4h-5V3H9m-2 3h10v13H7V6m2 2v9h2V8H9m4 0v9h2V8h-2Z"
+                                />
+                            </svg>
+                        </div>
+                        <div>
+                            <h2>Usunąć klienta druku?</h2>
+                            <p>Klient zostanie wyłączony i nie pobierze już nowych jobów.</p>
+                        </div>
+                    </div>
+                    <button
+                        type="button"
+                        class="modal-close"
+                        onclick="closeDeletePrintClientModal()"
+                        aria-label="Zamknij modal"
+                    >
+                        &times;
+                    </button>
+                </div>
+                <div class="admin-form-modal-body">
+                    <p style="margin: 0; color: #475569; line-height: 1.55">
+                        Czy na pewno chcesz usunąć
+                        <strong id="deletePrintClientName">tego klienta</strong>? Historia jobów
+                        zostanie zachowana.
+                    </p>
+                </div>
+                <div class="admin-form-modal-footer">
+                    <button
+                        type="button"
+                        class="btn btn-secondary"
+                        onclick="closeDeletePrintClientModal()"
+                    >
+                        Anuluj
+                    </button>
+                    <button
+                        type="button"
+                        class="btn btn-danger"
+                        onclick="confirmDeletePrintClient()"
+                    >
+                        Usuń klienta
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div id="announcementStatsModal" class="modal admin-form-modal">
+            <div class="modal-content admin-form-modal-content announcement-stats-modal-content">
+                <div class="admin-form-modal-header">
+                    <div class="admin-tab-heading">
+                        <div class="admin-tab-icon">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                                <path
+                                    d="M3 3v18h18v-2H5V3H3m14 4h3v10h-3V7m-5 4h3v6h-3v-6m-5-3h3v9H7V8Z"
+                                />
+                            </svg>
+                        </div>
+                        <div>
+                            <h2>Szczegóły ogłoszenia</h2>
+                            <p>Reakcje, komentarze i statusy odczytu użytkowników.</p>
+                        </div>
+                    </div>
+                    <button
+                        type="button"
+                        class="modal-close"
+                        onclick="closeAnnouncementStatsModal()"
+                        aria-label="Zamknij modal"
+                    >
+                        &times;
+                    </button>
+                </div>
+                <div class="admin-form-modal-body">
+                    <div id="announcementStatsModalContent" class="announcement-stats-modal-body">
+                        <div class="loading">Ładowanie statystyk...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="productModal" class="modal">
+            <div class="modal-content product-modal-content">
+                <div class="product-modal-header">
+                    <div class="product-modal-heading">
+                        <div class="product-modal-icon">
+                            <svg
+                                width="24"
+                                height="24"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                            >
+                                <path
+                                    d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4a2 2 0 0 0 1-1.73z"
+                                ></path>
+                                <polyline points="3.29 7 12 12 20.71 7"></polyline>
+                                <line x1="12" y1="22" x2="12" y2="12"></line>
+                            </svg>
+                        </div>
+
+                        <div>
+                            <h3 id="productModalTitle">Dodaj Produkt</h3>
+                            <p>Uzupełnij dane produktu oraz potrzebne pliki produkcyjne.</p>
+                        </div>
+                    </div>
+
+                    <button
+                        type="button"
+                        class="modal-close product-modal-close"
+                        onclick="closeProductModal()"
+                        aria-label="Zamknij modal"
+                    >
+                        <svg
+                            width="20"
+                            height="20"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                        >
+                            <line x1="18" y1="6" x2="6" y2="18"></line>
+                            <line x1="6" y1="6" x2="18" y2="18"></line>
+                        </svg>
+                    </button>
+                </div>
+
+                <form id="productForm" class="product-modal-form">
+                    <div class="product-modal-body">
+                        <!-- Dane podstawowe -->
+                        <section class="product-form-section">
+                            <div class="product-form-section-header">
+                                <div class="product-form-section-icon">
+                                    <svg
+                                        width="18"
+                                        height="18"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                    >
+                                        <path d="M20 7h-9"></path>
+                                        <path d="M14 17H5"></path>
+                                        <circle cx="17" cy="17" r="3"></circle>
+                                        <circle cx="7" cy="7" r="3"></circle>
+                                    </svg>
+                                </div>
+
+                                <div>
+                                    <h4>Dane podstawowe</h4>
+                                    <p>Najważniejsze informacje identyfikujące produkt.</p>
+                                </div>
+                            </div>
+
+                            <div class="product-form-grid">
+                                <div class="form-group">
+                                    <label for="productDepartment">
+                                        Dział
+                                        <span class="required-mark">*</span>
+                                    </label>
+
+                                    <div class="product-input-wrapper">
+                                        <span class="product-input-icon">
+                                            <svg
+                                                width="18"
+                                                height="18"
+                                                viewBox="0 0 24 24"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                stroke-width="2"
+                                            >
+                                                <path d="M3 21h18"></path>
+                                                <path d="M5 21V7l8-4v18"></path>
+                                                <path d="M19 21V11l-6-4"></path>
+                                            </svg>
+                                        </span>
+
+                                        <select
+                                            id="productDepartment"
+                                            name="department"
+                                            required
+                                        ></select>
+                                    </div>
+
+                                    <small
+                                        >Produkty są zapisywane w katalogu wybranego działu.</small
+                                    >
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="productCode">
+                                        Kod produktu
+                                        <span class="required-mark">*</span>
+                                    </label>
+
+                                    <div class="product-input-wrapper">
+                                        <span class="product-input-icon">
+                                            <svg
+                                                width="18"
+                                                height="18"
+                                                viewBox="0 0 24 24"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                stroke-width="2"
+                                            >
+                                                <path d="M4 9h16"></path>
+                                                <path d="M4 15h16"></path>
+                                                <path d="M10 3 8 21"></path>
+                                                <path d="m16 3-2 18"></path>
+                                            </svg>
+                                        </span>
+
+                                        <input
+                                            type="text"
+                                            id="productCode"
+                                            name="productCode"
+                                            placeholder="np. 181481011"
+                                            autocomplete="off"
+                                            required
+                                        />
+                                    </div>
+
+                                    <small>Unikalny kod SKU produktu.</small>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="productName">
+                                        Nazwa / model
+                                        <span class="required-mark">*</span>
+                                    </label>
+
+                                    <div class="product-input-wrapper">
+                                        <span class="product-input-icon">
+                                            <svg
+                                                width="18"
+                                                height="18"
+                                                viewBox="0 0 24 24"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                stroke-width="2"
+                                            >
+                                                <path
+                                                    d="M20.59 13.41 11 3.83V3H4v7h.83l9.58 9.59a2 2 0 0 0 2.82 0l3.36-3.36a2 2 0 0 0 0-2.82z"
+                                                ></path>
+                                                <line x1="7" y1="6" x2="7.01" y2="6"></line>
+                                            </svg>
+                                        </span>
+
+                                        <input
+                                            type="text"
+                                            id="productName"
+                                            name="productName"
+                                            placeholder="np. Próg lewy Audi A4"
+                                            autocomplete="off"
+                                            required
+                                        />
+                                    </div>
+
+                                    <small>Nazwa wyświetlana na liście produktów.</small>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="productDimension">Wymiar</label>
+
+                                    <div class="product-input-wrapper">
+                                        <span class="product-input-icon">
+                                            <svg
+                                                width="18"
+                                                height="18"
+                                                viewBox="0 0 24 24"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                stroke-width="2"
+                                            >
+                                                <path d="M3 3v18h18"></path>
+                                                <path d="m7 16 9-9"></path>
+                                                <path d="M11 7h5v5"></path>
+                                            </svg>
+                                        </span>
+
+                                        <input
+                                            type="text"
+                                            id="productDimension"
+                                            name="productDimension"
+                                            placeholder="np. 120 × 20 cm"
+                                        />
+                                    </div>
+
+                                    <small>Rozmiar lub oznaczenie wymiarowe.</small>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="productWeight">Waga</label>
+
+                                    <div class="product-input-wrapper">
+                                        <span class="product-input-icon">
+                                            <svg
+                                                width="18"
+                                                height="18"
+                                                viewBox="0 0 24 24"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                stroke-width="2"
+                                            >
+                                                <path d="M6 3h12l4 18H2L6 3z"></path>
+                                                <path d="M9 7a3 3 0 0 1 6 0"></path>
+                                            </svg>
+                                        </span>
+
+                                        <input
+                                            type="number"
+                                            id="productWeight"
+                                            name="productWeight"
+                                            min="0"
+                                            step="0.01"
+                                            placeholder="np. 1.25"
+                                        />
+
+                                        <span class="product-input-suffix">kg</span>
+                                    </div>
+
+                                    <small>Waga produktu w kilogramach.</small>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- Organizacja produkcji -->
+                        <section class="product-form-section">
+                            <div class="product-form-section-header">
+                                <div
+                                    class="product-form-section-icon product-form-section-icon-purple"
+                                >
+                                    <svg
+                                        width="18"
+                                        height="18"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                    >
+                                        <circle cx="12" cy="12" r="3"></circle>
+                                        <path
+                                            d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06A2 2 0 1 1 7.04 4.3l.06.06a1.65 1.65 0 0 0 1.82.33h.08A1.65 1.65 0 0 0 10 3.18V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.12.6.65 1.03 1.27 1.03H21a2 2 0 1 1 0 4h-.09A1.65 1.65 0 0 0 19.4 15z"
+                                        ></path>
+                                    </svg>
+                                </div>
+
+                                <div>
+                                    <h4>Organizacja produkcji</h4>
+                                    <p>Przypisz produkt do pracownika i odpowiedniej maszyny.</p>
+                                </div>
+                            </div>
+
+                            <div class="product-form-grid">
+                                <div class="form-group">
+                                    <label for="productAssignedTo">Przypisany do</label>
+
+                                    <select id="productAssignedTo" name="productAssignedTo">
+                                        <option value="">— Brak przypisania —</option>
+                                        <option value="Adam">Adam</option>
+                                        <option value="Patryk">Patryk</option>
+                                        <option value="Krzysiek">Krzysiek</option>
+                                        <option value="Inne">Inne</option>
+                                    </select>
+
+                                    <small>Osoba domyślnie odpowiedzialna za produkt.</small>
+                                </div>
+
+                                <div class="form-group" id="laserGroup" style="display: block">
+                                    <label for="productLaser">Laser</label>
+
+                                    <select id="productLaser" name="productLaser">
+                                        <option value="brak">— Brak przypisania —</option>
+                                    </select>
+
+                                    <small>Maszyna wykorzystywana podczas produkcji.</small>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- Istniejące pliki -->
+                        <section
+                            class="product-form-section product-current-assets-section"
+                            id="productCurrentAssets"
+                            style="display: none"
+                        ></section>
+
+                        <!-- Pliki produktu -->
+                        <section class="product-form-section">
+                            <div class="product-form-section-header">
+                                <div
+                                    class="product-form-section-icon product-form-section-icon-green"
+                                >
+                                    <svg
+                                        width="18"
+                                        height="18"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                    >
+                                        <path
+                                            d="M21.44 11.05 12.25 20.24a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"
+                                        ></path>
+                                    </svg>
+                                </div>
+
+                                <div>
+                                    <h4>Pliki produktu</h4>
+                                    <p>Dodaj zdjęcie główne oraz pliki techniczne DXF.</p>
+                                </div>
+                            </div>
+
+                            <div class="product-files-grid">
+                                <div class="form-group">
+                                    <label for="productPhoto">Zdjęcie produktu</label>
+
+                                    <label class="product-file-upload" for="productPhoto">
+                                        <div class="product-file-upload-icon">
+                                            <svg
+                                                width="24"
+                                                height="24"
+                                                viewBox="0 0 24 24"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                stroke-width="2"
+                                            >
+                                                <rect
+                                                    x="3"
+                                                    y="3"
+                                                    width="18"
+                                                    height="18"
+                                                    rx="2"
+                                                ></rect>
+                                                <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                                                <polyline points="21 15 16 10 5 21"></polyline>
+                                            </svg>
+                                        </div>
+
+                                        <div>
+                                            <strong>Wybierz zdjęcie</strong>
+                                            <span>PNG, JPG lub WEBP</span>
+                                        </div>
+                                    </label>
+
+                                    <input
+                                        class="product-file-input"
+                                        type="file"
+                                        id="productPhoto"
+                                        name="productPhoto"
+                                        accept="image/*"
+                                    />
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="productDxf">Pliki DXF</label>
+
+                                    <label class="product-file-upload" for="productDxf">
+                                        <div class="product-file-upload-icon">
+                                            <svg
+                                                width="24"
+                                                height="24"
+                                                viewBox="0 0 24 24"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                stroke-width="2"
+                                            >
+                                                <path
+                                                    d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"
+                                                ></path>
+                                                <polyline points="14 2 14 8 20 8"></polyline>
+                                                <line x1="12" y1="18" x2="12" y2="12"></line>
+                                                <line x1="9" y1="15" x2="15" y2="15"></line>
+                                            </svg>
+                                        </div>
+
+                                        <div>
+                                            <strong>Wybierz pliki DXF</strong>
+                                            <span>Możesz zaznaczyć kilka plików</span>
+                                        </div>
+                                    </label>
+
+                                    <input
+                                        class="product-file-input"
+                                        type="file"
+                                        id="productDxf"
+                                        name="dxf"
+                                        accept=".dxf"
+                                        multiple
+                                    />
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- Instrukcja wytwarzania -->
+                        <section class="product-form-section">
+                            <div class="product-form-section-header">
+                                <div
+                                    class="product-form-section-icon product-form-section-icon-orange"
+                                >
+                                    <svg
+                                        width="18"
+                                        height="18"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                    >
+                                        <path
+                                            d="M14.7 6.3a1 1 0 0 0-1.4-1.4l-8.4 8.4a2 2 0 0 0-.5.8L3 19l4.9-1.4a2 2 0 0 0 .8-.5z"
+                                        ></path>
+                                        <path d="m16 5 3 3"></path>
+                                    </svg>
+                                </div>
+
+                                <div>
+                                    <h4>Instrukcja wytwarzania</h4>
+                                    <p>Opis procesu oraz zdjęcia pomocnicze dla produkcji.</p>
+                                </div>
+                            </div>
+
+                            <div class="form-group product-form-full-width">
+                                <label for="productManufacturingText">Opis wytwarzania</label>
+
+                                <textarea
+                                    id="productManufacturingText"
+                                    name="manufacturingText"
+                                    rows="5"
+                                    placeholder="Opisz kolejne etapy wykonania produktu, istotne ustawienia i dodatkowe uwagi..."
+                                ></textarea>
+
+                                <small>Informacja będzie dostępna dla pracowników produkcji.</small>
+                            </div>
+
+                            <div class="form-group product-form-full-width">
+                                <label for="productManufacturingImages">Zdjęcia wytwarzania</label>
+
+                                <label
+                                    class="product-file-upload product-file-upload-horizontal"
+                                    for="productManufacturingImages"
+                                >
+                                    <div class="product-file-upload-icon">
+                                        <svg
+                                            width="24"
+                                            height="24"
+                                            viewBox="0 0 24 24"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            stroke-width="2"
+                                        >
+                                            <path d="M16 16l-4-4-6 6"></path>
+                                            <path d="m14 14 1-1 3 3"></path>
+                                            <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+                                        </svg>
+                                    </div>
+
+                                    <div>
+                                        <strong>Dodaj zdjęcia procesu produkcji</strong>
+                                        <span>Możesz przesłać kilka zdjęć jednocześnie</span>
+                                    </div>
+                                </label>
+
+                                <input
+                                    class="product-file-input"
+                                    type="file"
+                                    id="productManufacturingImages"
+                                    name="manufacturingImages"
+                                    accept="image/*"
+                                    multiple
+                                />
+                            </div>
+                        </section>
+                    </div>
+
+                    <div class="product-modal-footer">
+                        <div class="product-modal-footer-info">
+                            <svg
+                                width="16"
+                                height="16"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                            >
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <line x1="12" y1="16" x2="12" y2="12"></line>
+                                <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                            </svg>
+
+                            Pola oznaczone gwiazdką są wymagane.
+                        </div>
+
+                        <div class="form-actions">
+                            <button
+                                type="button"
+                                class="btn btn-secondary product-cancel-button"
+                                onclick="closeProductModal()"
+                            >
+                                Anuluj
+                            </button>
+
+                            <button type="submit" class="btn btn-primary product-save-button">
+                                <svg
+                                    width="18"
+                                    height="18"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                >
+                                    <path
+                                        d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"
+                                    ></path>
+                                    <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                                    <polyline points="7 3 7 8 15 8"></polyline>
+                                </svg>
+
+                                Zapisz produkt
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Report Modal -->
+        <div id="reportModal" class="modal admin-form-modal">
+            <div class="modal-content admin-form-modal-content report-modal-content">
+                <div class="admin-form-modal-header">
+                    <div class="admin-tab-heading">
+                        <div class="admin-tab-icon">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                                <path
+                                    d="M19 3H5A2 2 0 0 0 3 5v14l4-4h12a2 2 0 0 0 2-2V5A2 2 0 0 0 19 3M7 7h10v2H7V7m0 3h8v2H7v-2Z"
+                                />
+                            </svg>
+                        </div>
+                        <div>
+                            <h2 id="reportModalTitle">Nowe zgłoszenie</h2>
+                            <p>Opisz problem, ustaw priorytet i dodaj ewentualne załączniki.</p>
+                        </div>
+                    </div>
+                    <button
+                        type="button"
+                        class="modal-close"
+                        onclick="closeReportModal()"
+                        aria-label="Zamknij modal"
+                    >
+                        &times;
+                    </button>
+                </div>
+
+                <form id="reportForm" class="admin-form-modal-body">
+                    <section class="admin-form-section">
+                        <div class="admin-form-section-header admin-form-section-header-with-icon">
+                            <div class="admin-form-section-icon">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                                    <path
+                                        d="M10 3H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-8l-2-2Z"
+                                    />
+                                </svg>
+                            </div>
+                            <div>
+                                <h3>Podstawowe dane</h3>
+                                <p>Wybierz dział i nadaj zgłoszeniu krótki, czytelny tytuł.</p>
+                            </div>
+                        </div>
+
+                        <div class="report-form-grid">
+                            <div class="form-group">
+                                <label for="reportDepartment">Dział:</label>
+                                <select id="reportDepartment" required>
+                                    <option value="">Wybierz dział</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="reportPriority">Priorytet:</label>
+                                <select id="reportPriority" required>
+                                    <option value="low">Niski</option>
+                                    <option value="medium">Średni</option>
+                                    <option value="high">Wysoki</option>
+                                    <option value="urgent">Pilny</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="reportTitle">Tytuł:</label>
+                            <input
+                                type="text"
+                                id="reportTitle"
+                                required
+                                placeholder="Krótko nazwij problem..."
+                            />
+                        </div>
+                    </section>
+
+                    <section class="admin-form-section">
+                        <div class="admin-form-section-header admin-form-section-header-with-icon">
+                            <div class="admin-form-section-icon admin-form-section-icon-green">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                                    <path
+                                        d="M4 4h16v2H4V4m0 4h16v2H4V8m0 4h11v2H4v-2m0 4h8v2H4v-2Z"
+                                    />
+                                </svg>
+                            </div>
+                            <div>
+                                <h3>Opis i załączniki</h3>
+                                <p>Dodaj szczegóły, które pomogą szybko rozwiązać temat.</p>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="reportDescription">Opis problemu:</label>
+                            <textarea
+                                id="reportDescription"
+                                rows="5"
+                                required
+                                placeholder="Co się dzieje, gdzie występuje problem i od kiedy?"
+                            ></textarea>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="reportAttachments">Załączniki:</label>
+                            <label class="report-file-upload" for="reportAttachments">
+                                <span class="report-file-upload-icon">
+                                    <svg
+                                        width="22"
+                                        height="22"
+                                        viewBox="0 0 24 24"
+                                        fill="currentColor"
+                                    >
+                                        <path
+                                            d="M16.5 6V17.5A4.5 4.5 0 0 1 12 22A4.5 4.5 0 0 1 7.5 17.5V5A3 3 0 0 1 10.5 2A3 3 0 0 1 13.5 5V15.5A1.5 1.5 0 0 1 12 17A1.5 1.5 0 0 1 10.5 15.5V6H12V15.5H12V5A1.5 1.5 0 0 0 10.5 3.5A1.5 1.5 0 0 0 9 5V17.5A3 3 0 0 0 12 20.5A3 3 0 0 0 15 17.5V6H16.5Z"
+                                        />
+                                    </svg>
+                                </span>
+                                <span>
+                                    <strong>Dodaj pliki</strong>
+                                    <small>Obrazy, PDF lub dokumenty Word</small>
+                                </span>
+                            </label>
+                            <input
+                                class="report-file-input"
+                                type="file"
+                                id="reportAttachments"
+                                multiple
+                                accept="image/*,.pdf,.doc,.docx"
+                            />
+                        </div>
+                    </section>
+
+                    <div class="admin-form-modal-footer">
+                        <button
+                            type="button"
+                            class="btn btn-secondary"
+                            onclick="closeReportModal()"
+                        >
+                            Anuluj
+                        </button>
+                        <button type="submit" class="btn btn-success">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2Z" />
+                            </svg>
+                            Wyślij zgłoszenie
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Nickname Modal -->
+        <div id="nicknameModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3 id="nicknameModalTitle">Edytuj Nickname</h3>
+                    <button class="modal-close" onclick="closeNicknameModal()">&times;</button>
+                </div>
+                <form id="nicknameForm">
+                    <div class="form-group">
+                        <label for="userId">ID Użytkownika:</label>
+                        <input type="text" id="userId" readonly />
+                    </div>
+                    <div class="form-group">
+                        <label for="currentNickname">Aktualny Nickname:</label>
+                        <input type="text" id="currentNickname" readonly />
+                    </div>
+                    <div class="form-group">
+                        <label for="newNickname">Nowy Nickname:</label>
+                        <input type="text" id="newNickname" required />
+                    </div>
+                    <div class="form-group">
+                        <label for="nicknameDepartment">Dział:</label>
+                        <select id="nicknameDepartment">
+                            <option value="">Nieprzypisany</option>
+                            <option value="progi">Progi</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="nicknameRealName">Nazwa użytkownika:</label>
+                        <input type="text" id="nicknameRealName" placeholder="Np. Jan Kowalski" />
+                    </div>
+                    <div class="form-actions">
+                        <button
+                            type="button"
+                            class="btn btn-secondary"
+                            onclick="closeNicknameModal()"
+                        >
+                            Anuluj
+                        </button>
+                        <button type="submit" class="btn btn-primary">Zapisz</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Chat Group Modal -->
+        <div id="chatGroupModal" class="modal admin-form-modal">
+            <div class="modal-content admin-form-modal-content chat-group-modal-content">
+                <div class="admin-form-modal-header">
+                    <div class="admin-tab-heading">
+                        <div class="admin-tab-icon">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                                <path
+                                    d="M12 3C17.52 3 22 6.58 22 11c0 1.72-.68 3.31-1.84 4.62L21 20l-4.72-2.02C14.99 18.62 13.53 19 12 19 6.48 19 2 15.42 2 11s4.48-8 10-8Zm-4 7.75A1.25 1.25 0 1 0 8 13.25a1.25 1.25 0 0 0 0-2.5Zm4 0a1.25 1.25 0 1 0 0 2.5 1.25 1.25 0 0 0 0-2.5Zm4 0a1.25 1.25 0 1 0 0 2.5 1.25 1.25 0 0 0 0-2.5Z"
+                                />
+                            </svg>
+                        </div>
+                        <div>
+                            <h2 id="chatGroupModalTitle">Stwórz Grupę</h2>
+                            <p>Ustaw nazwę grupy i wybierz osoby, które mają widzieć rozmowę.</p>
+                        </div>
+                    </div>
+                    <button
+                        type="button"
+                        class="modal-close"
+                        onclick="closeChatGroupModal()"
+                        aria-label="Zamknij modal"
+                    >
+                        &times;
+                    </button>
+                </div>
+
+                <form id="chatGroupForm">
+                    <div class="admin-form-modal-body">
+                        <section class="admin-form-section">
+                            <div
+                                class="admin-form-section-header admin-form-section-header-with-icon"
+                            >
+                                <div class="admin-form-section-icon">
+                                    <svg
+                                        width="18"
+                                        height="18"
+                                        viewBox="0 0 24 24"
+                                        fill="currentColor"
+                                    >
+                                        <path
+                                            d="M20.59 13.41 11 3.83V3H4v7h.83l9.58 9.59a2 2 0 0 0 2.82 0l3.36-3.36a2 2 0 0 0 0-2.82zM7 7.01V7h.01v.01H7z"
+                                        />
+                                    </svg>
+                                </div>
+                                <div>
+                                    <h3>Dane grupy</h3>
+                                    <p>Nazwa powinna jasno opisywać zespół lub temat rozmowy.</p>
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="chatGroupName">
+                                    Nazwa grupy
+                                    <span class="required-mark">*</span>
+                                </label>
+                                <input
+                                    type="text"
+                                    id="chatGroupName"
+                                    name="groupName"
+                                    required
+                                    placeholder="np. Zespół produkcyjny"
+                                    autocomplete="off"
+                                />
+                            </div>
+                        </section>
+
+                        <section class="admin-form-section">
+                            <div
+                                class="admin-form-section-header admin-form-section-header-with-icon"
+                            >
+                                <div class="admin-form-section-icon admin-form-section-icon-green">
+                                    <svg
+                                        width="18"
+                                        height="18"
+                                        viewBox="0 0 24 24"
+                                        fill="currentColor"
+                                    >
+                                        <path
+                                            d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3ZM8 11c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3Zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5C15 14.17 10.33 13 8 13Zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5Z"
+                                        />
+                                    </svg>
+                                </div>
+                                <div>
+                                    <h3>Członkowie grupy</h3>
+                                    <p>Zaznacz co najmniej dwie osoby.</p>
+                                </div>
+                            </div>
+
+                            <div id="chatGroupMembersList" class="chat-group-members-list">
+                                <!-- Checkboxes injected dynamically -->
+                            </div>
+                        </section>
+                    </div>
+
+                    <div class="admin-form-modal-footer">
+                        <button
+                            type="button"
+                            class="btn btn-secondary"
+                            onclick="closeChatGroupModal()"
+                        >
+                            Anuluj
+                        </button>
+                        <button type="submit" class="btn btn-success">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" />
+                            </svg>
+                            Zapisz grupę
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <script>
+            const LOGIN_SERVER_URL = window.CONFIG.API_URL;
+            const SESSION_KEY = 'admin_logged_in';
+            let isLoggedIn = false;
+
+            // Check if already logged in this session
+            function checkSession() {
+                if (sessionStorage.getItem(SESSION_KEY) === 'true') {
+                    isLoggedIn = true;
+                    document.getElementById('loginForm').style.display = 'none';
+                    document.getElementById('adminPanel').style.display = 'block';
+                    return true;
+                }
+                return false;
+            }
+
+            async function adminLogin() {
+                const password = document.getElementById('adminPassword').value;
+                const errorDiv = document.getElementById('loginError');
+                const loginBtn = document.querySelector('.login-btn');
+
+                if (!password) {
+                    errorDiv.textContent = 'Wprowadź hasło!';
+                    return;
+                }
+
+                // Disable button during request
+                loginBtn.disabled = true;
+                loginBtn.innerHTML =
+                    '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" style="animation: spin 1s linear infinite;"><path d="M12 4V2A10 10 0 0 0 2 12h2a8 8 0 0 1 8-8z"/></svg> Logowanie...';
+
+                try {
+                    const response = await fetch(`${LOGIN_SERVER_URL}/admin/validate-login`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ password }),
+                    });
+
+                    const result = await response.json();
+
+                    if (result.success) {
+                        isLoggedIn = true;
+                        // Save session
+                        sessionStorage.setItem(SESSION_KEY, 'true');
+
+                        document.getElementById('loginForm').style.display = 'none';
+                        document.getElementById('adminPanel').style.display = 'block';
+                        errorDiv.textContent = '';
+                        // Focus na pierwsze polu po zalogowaniu
+                        setTimeout(() => {
+                            const firstInput = document.querySelector('#products-tab input');
+                            if (firstInput) firstInput.focus();
+                        }, 100);
+                    } else {
+                        errorDiv.textContent = result.error || 'Nieprawidłowe hasło!';
+                        document.getElementById('adminPassword').value = '';
+                        // Shake animation on error
+                        document.querySelector('.login-card').style.animation = 'none';
+                        setTimeout(() => {
+                            document.querySelector('.login-card').style.animation =
+                                'loginSlideUp 0.6s ease-out';
+                        }, 10);
+                    }
+                } catch (error) {
+                    console.error('Login error:', error);
+                    errorDiv.textContent = 'Błąd połączenia z serwerem';
+                } finally {
+                    // Re-enable button
+                    loginBtn.disabled = false;
+                    loginBtn.innerHTML =
+                        '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M10 17V14H3v-4h7V7l5 5-5 5zm-5 4h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v3h2V5h14v14H5v-3H3v3c0 1.1.9 2 2 2z"/></svg> Zaloguj się';
+                }
+            }
+
+            // Auto-check session and focus on input
+            document.addEventListener('DOMContentLoaded', function () {
+                if (!checkSession()) {
+                    document.getElementById('adminPassword').focus();
+                }
+            });
+        </script>
+
+        <!-- Ticket Details Modal -->
+        <div id="ticketDetailsModal" class="modal">
+            <div
+                class="modal-content"
+                style="max-width: 800px; height: 80vh; display: flex; flex-direction: column"
+            >
+                <div class="modal-header">
+                    <h2 id="modalTicketTitle">Szczegóły zgłoszenia</h2>
+                    <span class="close-modal" onclick="closeModal('ticketDetailsModal')"
+                        >&times;</span
+                    >
+                </div>
+                <div
+                    class="modal-body"
+                    style="
+                        flex: 1;
+                        display: flex;
+                        flex-direction: column;
+                        overflow: hidden;
+                        padding: 0;
+                    "
+                >
+                    <div
+                        style="
+                            padding: 1rem;
+                            border-bottom: 1px solid var(--border-color);
+                            background: var(--bg-secondary);
+                        "
+                    >
+                        <div
+                            style="
+                                display: flex;
+                                justify-content: space-between;
+                                margin-bottom: 1rem;
+                            "
+                        >
+                            <div>
+                                <strong>Status:</strong>
+                                <select
+                                    id="modalTicketStatus"
+                                    onchange="updateTicketStatusFromModal()"
+                                >
+                                    <option value="Nowe">Nowe</option>
+                                    <option value="W trakcie">W trakcie</option>
+                                    <option value="Rozwiązane">Rozwiązane</option>
+                                    <option value="Zamknięte">Zamknięte</option>
+                                </select>
+                            </div>
+                            <div id="modalTicketInfo"></div>
+                        </div>
+                    </div>
+
+                    <div
+                        id="modalTicketChat"
+                        style="
+                            flex: 1;
+                            overflow-y: auto;
+                            padding: 1rem;
+                            display: flex;
+                            flex-direction: column;
+                            gap: 1rem;
+                        "
+                    >
+                        <!-- Chat messages -->
+                    </div>
+
+                    <div
+                        style="
+                            padding: 1rem;
+                            border-top: 1px solid var(--border-color);
+                            display: flex;
+                            gap: 1rem;
+                            align-items: flex-end;
+                        "
+                    >
+                        <textarea
+                            id="modalTicketReply"
+                            placeholder="Napisz odpowiedź..."
+                            style="flex: 1; min-height: 60px; padding: 0.5rem"
+                        ></textarea>
+                        <div style="display: flex; flex-direction: column; gap: 0.5rem">
+                            <button class="btn btn-primary" onclick="sendTicketReply()">
+                                Wyślij
+                            </button>
+                            <button
+                                class="btn btn-secondary"
+                                onclick="closeModal('ticketDetailsModal')"
+                                style="background: #ef4444; color: white"
+                            >
+                                Zamknij
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Create User Modal -->
+        <div id="createUserModal" class="modal user-create-modal">
+            <div class="modal-content user-create-modal-content">
+                <div class="user-create-modal-header">
+                    <div class="user-create-modal-heading">
+                        <div class="user-create-modal-icon">
+                            <svg
+                                width="23"
+                                height="23"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                            >
+                                <path d="M15 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="8" cy="7" r="4"></circle>
+                                <line x1="19" y1="8" x2="19" y2="14"></line>
+                                <line x1="22" y1="11" x2="16" y2="11"></line>
+                            </svg>
+                        </div>
+
+                        <div>
+                            <h2>Dodaj użytkownika</h2>
+                            <p>Utwórz konto i przypisz dostęp do działów oraz modułów.</p>
+                        </div>
+                    </div>
+
+                    <button
+                        type="button"
+                        class="user-create-modal-close"
+                        onclick="closeModal('createUserModal')"
+                        aria-label="Zamknij formularz"
+                    >
+                        <svg
+                            width="20"
+                            height="20"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                        >
+                            <line x1="18" y1="6" x2="6" y2="18"></line>
+                            <line x1="6" y1="6" x2="18" y2="18"></line>
+                        </svg>
+                    </button>
+                </div>
+
+                <form id="createUserForm" class="user-create-form">
+                    <div class="user-create-modal-body">
+                        <section class="user-create-section">
+                            <div class="user-create-section-header">
+                                <div class="user-create-section-icon">
+                                    <svg
+                                        width="18"
+                                        height="18"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                    >
+                                        <path d="M20 21a8 8 0 0 0-16 0"></path>
+                                        <circle cx="12" cy="7" r="4"></circle>
+                                    </svg>
+                                </div>
+
+                                <div>
+                                    <h3>Dane konta</h3>
+                                    <p>Login wykorzystywany podczas logowania do aplikacji.</p>
+                                </div>
+                            </div>
+
+                            <div class="user-create-fields">
+                                <div class="user-create-field">
+                                    <label for="newUsername">
+                                        Nazwa użytkownika
+                                        <span>*</span>
+                                    </label>
+
+                                    <div class="user-create-input">
+                                        <svg
+                                            width="18"
+                                            height="18"
+                                            viewBox="0 0 24 24"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            stroke-width="2"
+                                            stroke-linecap="round"
+                                            stroke-linejoin="round"
+                                        >
+                                            <path d="M20 21a8 8 0 0 0-16 0"></path>
+                                            <circle cx="12" cy="7" r="4"></circle>
+                                        </svg>
+
+                                        <input
+                                            type="text"
+                                            id="newUsername"
+                                            class="form-control"
+                                            placeholder="np. jan.kowalski"
+                                            autocomplete="username"
+                                            required
+                                        />
+                                    </div>
+                                </div>
+
+                                <div class="user-create-field">
+                                    <label for="newUserPassword">
+                                        Hasło
+                                        <span>*</span>
+                                    </label>
+
+                                    <div class="user-create-input">
+                                        <svg
+                                            width="18"
+                                            height="18"
+                                            viewBox="0 0 24 24"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            stroke-width="2"
+                                            stroke-linecap="round"
+                                            stroke-linejoin="round"
+                                        >
+                                            <rect x="3" y="11" width="18" height="10" rx="2"></rect>
+                                            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                                        </svg>
+
+                                        <input
+                                            type="password"
+                                            id="newUserPassword"
+                                            class="form-control"
+                                            placeholder="Minimum 4 znaki"
+                                            autocomplete="new-password"
+                                            required
+                                            minlength="4"
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+
+                        <section class="user-create-section">
+                            <div class="user-create-section-header">
+                                <div
+                                    class="user-create-section-icon user-create-section-icon-green"
+                                >
+                                    <svg
+                                        width="18"
+                                        height="18"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                    >
+                                        <path d="M3 21h18"></path>
+                                        <path d="M5 21V7l8-4v18"></path>
+                                        <path d="M19 21V11l-6-4"></path>
+                                        <path d="M9 9v.01"></path>
+                                        <path d="M9 13v.01"></path>
+                                        <path d="M9 17v.01"></path>
+                                    </svg>
+                                </div>
+
+                                <div>
+                                    <h3>Dostęp do działów</h3>
+                                    <p>Wybierz działy, których dane użytkownik może przeglądać.</p>
+                                </div>
+                            </div>
+
+                            <div id="newUserDepts" class="access-options user-create-options">
+                                <div class="user-create-loading">Ładowanie działów...</div>
+                            </div>
+                        </section>
+
+                        <section class="user-create-section">
+                            <div class="user-create-section-header">
+                                <div
+                                    class="user-create-section-icon user-create-section-icon-purple"
+                                >
+                                    <svg
+                                        width="18"
+                                        height="18"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                    >
+                                        <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+                                        <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+                                        <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+                                        <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+                                    </svg>
+                                </div>
+
+                                <div>
+                                    <h3>Uprawnienia do modułów</h3>
+                                    <p>Określ poziom dostępu do poszczególnych części aplikacji.</p>
+                                </div>
+                            </div>
+
+                            <div
+                                id="newUserModules"
+                                class="access-options access-resource-grid user-create-options user-create-modules"
+                            >
+                                <div class="user-create-loading">Ładowanie modułów...</div>
+                            </div>
+                        </section>
+                    </div>
+
+                    <div class="user-create-modal-footer">
+                        <p>Pola oznaczone <strong>*</strong> są wymagane.</p>
+
+                        <div class="user-create-actions">
+                            <button
+                                type="button"
+                                class="btn btn-secondary"
+                                onclick="closeModal('createUserModal')"
+                            >
+                                Anuluj
+                            </button>
+
+                            <button type="submit" class="btn btn-primary">
+                                <svg
+                                    width="18"
+                                    height="18"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                >
+                                    <path d="M15 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                                    <circle cx="8" cy="7" r="4"></circle>
+                                    <line x1="19" y1="8" x2="19" y2="14"></line>
+                                    <line x1="22" y1="11" x2="16" y2="11"></line>
+                                </svg>
+
+                                Utwórz konto
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Order Details Modal -->
+        <div id="orderDetailsModal" class="modal admin-form-modal">
+            <div class="modal-content admin-form-modal-content order-details-modal-content">
+                <div class="admin-form-modal-header">
+                    <div class="admin-tab-heading">
+                        <div class="admin-tab-icon">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                                <path
+                                    d="M7 3h10a2 2 0 0 1 2 2v16l-4-2-4 2-4-2-4 2V5a2 2 0 0 1 2-2h2Zm0 5v2h10V8H7Zm0 4v2h10v-2H7Zm0 4v2h6v-2H7Z"
+                                />
+                            </svg>
+                        </div>
+                        <div>
+                            <h2>Szczegóły zamówienia</h2>
+                            <p>Pełny podgląd danych zamówienia, statusu i opisu.</p>
+                        </div>
+                    </div>
+                    <button
+                        type="button"
+                        class="modal-close"
+                        onclick="closeModal('orderDetailsModal')"
+                        aria-label="Zamknij modal"
+                    >
+                        &times;
+                    </button>
+                </div>
+                <div class="admin-form-modal-body">
+                    <div id="orderDetailsContent" class="order-details-modal-body">
+                        <!-- Content will be loaded dynamically -->
+                    </div>
+                </div>
+                <div class="admin-form-modal-footer">
+                    <button
+                        type="button"
+                        class="btn btn-secondary"
+                        onclick="closeModal('orderDetailsModal')"
+                    >
+                        Zamknij
+                    </button>
+                </div>
+            </div>
+        </div>
+        <div id="clearStatsModal" class="modal admin-form-modal">
+            <div class="modal-content admin-form-modal-content" style="max-width: 520px">
+                <div class="admin-form-modal-header">
+                    <div class="admin-tab-heading">
+                        <div class="admin-tab-icon">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                                <path
+                                    d="M9,3V4H4V6H5V19A2,2 0 0,0 7,21H17A2,2 0 0,0 19,19V6H20V4H15V3H9M7,6H17V19H7V6M9,8V17H11V8H9M13,8V17H15V8H13Z"
+                                />
+                            </svg>
+                        </div>
+                        <div>
+                            <h2>Wyczyścić statystyki?</h2>
+                            <p>
+                                Wyzerowane zostaną zapisane liczniki produktów dla braków i zamówień
+                                hurtowych.
+                            </p>
+                        </div>
+                    </div>
+                    <button
+                        type="button"
+                        class="modal-close"
+                        onclick="closeClearStatsModal()"
+                        aria-label="Zamknij modal"
+                    >
+                        &times;
+                    </button>
+                </div>
+                <div class="admin-form-modal-body">
+                    <p style="margin: 0; color: #475569; line-height: 1.55">
+                        Tej operacji nie można cofnąć. Zamówienia i archiwum pozostaną bez zmian.
+                    </p>
+                </div>
+                <div class="admin-form-modal-footer">
+                    <button
+                        type="button"
+                        class="btn btn-secondary"
+                        onclick="closeClearStatsModal()"
+                    >
+                        Anuluj
+                    </button>
+                    <button
+                        type="button"
+                        class="btn btn-danger"
+                        id="confirmClearStatsBtn"
+                        onclick="clearStatistics()"
+                    >
+                        Wyczyść statystyki
+                    </button>
+                </div>
+            </div>
+        </div>
+        <input type="hidden" id="user-dept" value="Admin" />
+
+        <!-- Quill script -->
+        <script src="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.js"></script>
+        <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+        <!-- Admin Users Script -->
+        <script src="admin-users.js"></script>
+        <script src="admin-announcements.js"></script>
+        <script src="admin.js"></script>
+        <script src="../../components/shared/auth-widget.js"></script>
+    </body>
+</html>

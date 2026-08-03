@@ -1,0 +1,1032 @@
+<!doctype html>
+<html lang="pl">
+    <head>
+        <link rel="stylesheet" href="/styles/global-background.css" />
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Grafik Produkcji</title>
+        <script src="/components/shared/config.js"></script>
+        <script src="/components/shared/department-context.js"></script>
+        <script>
+            const CURRENT_DEPARTMENT = window.AppDepartments.applyCurrentGlobals({ fallback: 'progi' });
+            const DEPARTMENT_SLUG = window.DEPARTMENT_SLUG;
+            const DEPARTMENT_LABEL = window.DEPARTMENT_LABEL;
+            const DEPARTMENT_SHORTCUT = window.DEPARTMENT_SHORTCUT;
+        </script>
+        <link rel="icon" type="image/png" href="/favicon.png" />
+        <link rel="manifest" href="/manifest.json" />
+        <meta name="theme-color" content="#6366f1" />
+
+        <!-- Lucide Icons -->
+        <script src="https://unpkg.com/lucide@latest"></script>
+
+        <link rel="stylesheet" href="/styles/shared-mobile.css" />
+        <style>
+            @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap');
+
+            :root {
+                --primary: #6366f1;
+                --primary-hover: #4f46e5;
+                --accent: #8b5cf6;
+                --success: #10b981;
+                --warning: #f59e0b;
+                --danger: #ef4444;
+
+                --glass-bg: rgba(255, 255, 255, 0.75);
+                --glass-border: rgba(255, 255, 255, 0.4);
+                --glass-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15);
+
+                --slate-50: #f8fafc;
+                --slate-100: #f1f5f9;
+                --slate-200: #e2e8f0;
+                --slate-300: #cbd5e1;
+                --slate-400: #94a3b8;
+                --slate-500: #64748b;
+                --slate-600: #475569;
+                --slate-700: #334155;
+                --slate-800: #1e293b;
+                --slate-900: #0f172a;
+
+                --radius-xl: 1.25rem;
+                --radius-lg: 1rem;
+                --radius-md: 0.75rem;
+                --radius-sm: 0.5rem;
+            }
+
+            * {
+                box-sizing: border-box;
+                scroll-behavior: smooth;
+            }
+
+            body {
+                font-family: 'Inter', sans-serif;
+                background: fixed linear-gradient(135deg, #f5f7ff 0%, #eef2ff 50%, #f1f5f9 100%);
+                margin: 0;
+                padding: 0;
+                min-height: 100vh;
+                color: var(--slate-800);
+                line-height: 1.5;
+            }
+
+            body::before {
+                content: '';
+                position: fixed;
+                top: -10%;
+                right: -10%;
+                width: 40%;
+                height: 40%;
+                background: radial-gradient(circle, rgba(99, 102, 241, 0.08) 0%, transparent 70%);
+                z-index: -1;
+                pointer-events: none;
+            }
+
+            .container {
+                max-width: 1440px;
+                margin: 0 auto;
+                padding: 0 1.5rem 3rem;
+                width: 100%;
+            }
+
+            .header {
+                background: var(--glass-bg);
+                backdrop-filter: blur(16px);
+                -webkit-backdrop-filter: blur(16px);
+                border-bottom: 2px solid var(--glass-border);
+                padding: 1rem 2rem;
+                position: sticky;
+                top: 0;
+                z-index: 100;
+                margin-bottom: 2rem;
+                box-shadow: 0 4px 20px -5px rgba(0, 0, 0, 0.05);
+            }
+
+            .header-content {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                max-width: 1440px;
+                margin: 0 auto;
+            }
+
+            .nav-group {
+                display: flex;
+                gap: 0.75rem;
+                align-items: center;
+            }
+
+            .nav-link {
+                display: flex;
+                align-items: center;
+                gap: 0.5rem;
+                padding: 0.625rem 1rem;
+                border-radius: var(--radius-md);
+                font-weight: 600;
+                font-size: 0.85rem;
+                color: var(--slate-600);
+                transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+                border: 1px solid transparent;
+                background: none;
+                text-decoration: none;
+                cursor: pointer;
+                position: relative;
+            }
+
+            .nav-link:hover {
+                background: var(--slate-100);
+                color: var(--primary);
+            }
+
+            .nav-link.active {
+                background: rgba(99, 102, 241, 0.1);
+                color: var(--primary);
+                border-color: rgba(99, 102, 241, 0.2);
+            }
+
+            .nav-link .badge-count {
+                position: absolute;
+                top: -5px;
+                right: -5px;
+                background: linear-gradient(135deg, #ef4444, #dc2626);
+                color: white;
+                border: 2px solid white;
+                border-radius: 50%;
+                min-width: 18px;
+                height: 18px;
+                font-size: 11px;
+                font-weight: 700;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+                animation: pulse-badge 2s infinite;
+            }
+
+            @keyframes pulse-badge {
+                0%,
+                100% {
+                    transform: scale(1);
+                }
+                50% {
+                    transform: scale(1.1);
+                }
+            }
+
+            .nav-link.has-changes {
+                animation: glow-change 2s ease-in-out infinite;
+            }
+
+            @keyframes glow-change {
+                0%,
+                100% {
+                    box-shadow: 0 0 0 rgba(99, 102, 241, 0);
+                }
+                50% {
+                    box-shadow: 0 0 10px rgba(99, 102, 241, 0.5);
+                }
+            }
+
+            .page-title {
+                font-family: 'Outfit', sans-serif;
+                font-size: 1.6rem;
+                font-weight: 800;
+                background: linear-gradient(135deg, var(--slate-900) 0%, var(--slate-700) 100%);
+                -webkit-background-clip: text;
+                background-clip: text;
+                -webkit-text-fill-color: transparent;
+                margin: 0;
+                display: flex;
+                align-items: center;
+                gap: 0.75rem;
+            }
+
+            .grafik-card {
+                background: var(--glass-bg);
+                backdrop-filter: blur(12px);
+                -webkit-backdrop-filter: blur(12px);
+                border: 2px solid var(--glass-border);
+                border-radius: var(--radius-xl);
+                box-shadow: var(--glass-shadow);
+                padding: 2rem;
+            }
+
+            .grafik-header {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                margin-bottom: 2rem;
+                padding-bottom: 1rem;
+                border-bottom: 2px solid var(--slate-100);
+            }
+
+            .grafik-title {
+                font-family: 'Outfit';
+                font-size: 1.5rem;
+                font-weight: 700;
+                color: var(--slate-900);
+            }
+
+            .grafik-grid {
+                display: grid;
+                grid-template-columns: repeat(7, 1fr);
+                gap: 1.5rem;
+            }
+
+            .day-column {
+                background: rgba(255, 255, 255, 0.5);
+                border-radius: var(--radius-lg);
+                border: 1px solid var(--slate-200);
+                padding: 1rem;
+                display: flex;
+                flex-direction: column;
+                gap: 1rem;
+                min-height: 400px;
+            }
+
+            .day-name {
+                font-family: 'Outfit';
+                font-weight: 700;
+                font-size: 1.1rem;
+                color: var(--primary);
+                text-align: center;
+                padding-bottom: 0.5rem;
+                border-bottom: 1px solid var(--slate-200);
+                text-transform: capitalize;
+            }
+
+            .hour-row {
+                display: flex;
+                flex-direction: column;
+                gap: 0.5rem;
+            }
+
+            .hour-label {
+                font-weight: 700;
+                font-size: 0.8rem;
+                color: var(--slate-500);
+                display: flex;
+                align-items: center;
+                gap: 0.25rem;
+            }
+
+            .person-list {
+                display: flex;
+                flex-direction: column;
+                gap: 0.4rem;
+            }
+
+            .person-chip {
+                background: white;
+                border: 1px solid var(--slate-200);
+                border-radius: var(--radius-sm);
+                padding: 0.65rem 0.75rem;
+                font-size: 0.85rem;
+                font-weight: 600;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                transition: all 0.2s;
+                box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
+            }
+
+            .entry-content {
+                display: flex;
+                flex-direction: column;
+                gap: 0.25rem;
+                min-width: 0;
+            }
+
+            .entry-meta {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 0.4rem;
+                color: var(--slate-500);
+                font-size: 0.75rem;
+                font-weight: 700;
+            }
+
+            .entry-person {
+                color: var(--slate-800);
+                overflow-wrap: anywhere;
+            }
+
+            .person-chip:hover {
+                border-color: var(--primary);
+                transform: translateX(2px);
+            }
+
+            .remove-btn {
+                color: var(--danger);
+                cursor: pointer;
+                opacity: 0.5;
+                transition: all 0.2s;
+                display: flex;
+                align-items: center;
+            }
+
+            .remove-btn:hover {
+                opacity: 1;
+                transform: scale(1.1);
+            }
+
+            .add-person-btn {
+                width: 100%;
+                padding: 0.5rem;
+                border: 1px dashed var(--slate-300);
+                border-radius: var(--radius-sm);
+                background: transparent;
+                color: var(--slate-500);
+                font-size: 0.8rem;
+                font-weight: 600;
+                cursor: pointer;
+                transition: all 0.2s;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: 0.4rem;
+                margin-top: 0.25rem;
+            }
+
+            .add-person-btn:hover {
+                background: var(--slate-50);
+                border-color: var(--primary);
+                color: var(--primary);
+            }
+
+            /* Modal */
+            .modal {
+                display: none;
+                position: fixed;
+                inset: 0;
+                background: rgba(15, 23, 42, 0.4);
+                backdrop-filter: blur(8px);
+                z-index: 1000;
+                align-items: center;
+                justify-content: center;
+                padding: 1rem;
+            }
+
+            .modal-content {
+                background: white;
+                border-radius: var(--radius-xl);
+                padding: 2rem;
+                width: 100%;
+                max-width: 400px;
+                box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            }
+
+            .modal-header {
+                display: flex;
+                align-items: center;
+                gap: 0.75rem;
+                margin-bottom: 1.5rem;
+            }
+
+            .modal-title {
+                font-family: 'Outfit';
+                font-size: 1.25rem;
+                font-weight: 700;
+                color: var(--slate-900);
+            }
+
+            .form-group {
+                margin-bottom: 1.5rem;
+            }
+
+            label {
+                display: block;
+                font-weight: 600;
+                margin-bottom: 0.5rem;
+                font-size: 0.9rem;
+                color: var(--slate-700);
+            }
+
+            input,
+            select,
+            textarea {
+                width: 100%;
+                padding: 0.75rem 1rem;
+                border-radius: var(--radius-md);
+                border: 2px solid var(--slate-200);
+                font-family: inherit;
+                font-size: 0.95rem;
+            }
+
+            input:focus,
+            textarea:focus {
+                outline: none;
+                border-color: var(--primary);
+            }
+
+            textarea {
+                min-height: 90px;
+                resize: vertical;
+            }
+
+            .modal-actions {
+                display: flex;
+                gap: 1rem;
+                justify-content: flex-end;
+            }
+
+            .btn {
+                padding: 0.7rem 1.25rem;
+                border-radius: var(--radius-md);
+                font-weight: 600;
+                cursor: pointer;
+                border: none;
+                transition: all 0.2s;
+            }
+
+            .btn-secondary {
+                background: var(--slate-100);
+                color: var(--slate-600);
+            }
+
+            .btn-primary {
+                background: var(--primary);
+                color: white;
+            }
+
+            .btn-primary:hover {
+                background: var(--primary-hover);
+            }
+
+            .save-indicator {
+                display: flex;
+                align-items: center;
+                gap: 0.5rem;
+                font-size: 0.85rem;
+                font-weight: 600;
+                color: var(--slate-500);
+            }
+
+            .save-indicator.saving {
+                color: var(--warning);
+            }
+
+            .save-indicator.saved {
+                color: var(--success);
+            }
+
+            @media (max-width: 1200px) {
+                .grafik-grid {
+                    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+                }
+            }
+
+            @media (max-width: 768px) {
+                .nav-group {
+                    width: 100%;
+                    overflow-x: auto;
+                    padding-bottom: 0.5rem;
+                }
+
+                .header-content {
+                    flex-direction: column;
+                    align-items: flex-start;
+                    gap: 1rem;
+                }
+            }
+            @media (max-width: 768px) {
+                body {
+                    min-height: 100dvh;
+                    padding: 0;
+                }
+
+                .container {
+                    padding: 0 0.75rem 1rem;
+                }
+
+                .grafik-card {
+                    padding: 1rem;
+                    border-radius: 12px;
+                }
+
+                .grafik-header {
+                    align-items: stretch;
+                    flex-direction: column;
+                    gap: 0.75rem;
+                    margin-bottom: 1rem;
+                    padding-bottom: 0.75rem;
+                }
+
+                .grafik-header > div {
+                    align-items: center !important;
+                    flex-direction: row;
+                    flex-wrap: wrap;
+                    gap: 0.75rem !important;
+                    min-width: 0;
+                }
+
+                .grafik-title {
+                    font-size: 1.15rem;
+                    line-height: 1.25;
+                    min-width: 0;
+                }
+
+                .grafik-title i {
+                    width: 18px;
+                    height: 18px;
+                }
+
+                .grafik-header input[type="month"] {
+                    max-width: 8.5rem;
+                    font-size: 16px;
+                }
+
+                .save-indicator {
+                    align-self: flex-start;
+                }
+
+                .grafik-grid {
+                    grid-template-columns: 1fr;
+                    gap: 0.75rem;
+                }
+
+                .day-column {
+                    min-height: 0;
+                }
+
+                .modal {
+                    align-items: flex-end;
+                    padding: 0;
+                }
+
+                .modal-content {
+                    width: 100%;
+                    max-width: 100%;
+                    max-height: 92vh;
+                    border-radius: 16px 16px 0 0;
+                    padding: 1rem;
+                    overflow-y: auto;
+                }
+
+                .modal-actions {
+                    flex-direction: column-reverse;
+                }
+
+                .modal-actions .btn {
+                    width: 100%;
+                    justify-content: center;
+                }
+            }
+        </style>
+            <script src="/components/shared/department-header.js"></script>
+    </head>
+
+    <body>
+        <header class="header" data-department-header data-active-page="grafik" data-dashboard-id="nav-dashboard" data-title-icon="layers"></header>
+
+        <div class="container">
+            <div class="grafik-card">
+                <div class="grafik-header">
+                    <div style="display: flex; align-items: center; gap: 1.5rem">
+                        <div class="grafik-title">
+                            <i
+                                data-lucide="calendar"
+                                style="
+                                    vertical-align: middle;
+                                    margin-right: 0.5rem;
+                                    color: var(--primary);
+                                "
+                            ></i>
+                            Grafik Produkcji
+                        </div>
+                        <div
+                            style="
+                                display: flex;
+                                align-items: center;
+                                gap: 0.5rem;
+                                background: var(--slate-100);
+                                padding: 0.25rem;
+                                border-radius: var(--radius-md);
+                            "
+                        >
+                            <button
+                                class="nav-link"
+                                onclick="changeWeek(-1)"
+                                title="Poprzedni tydzień"
+                                style="padding: 0.4rem"
+                            >
+                                <i data-lucide="chevron-left"></i>
+                            </button>
+                            <input
+                                type="month"
+                                id="monthPicker"
+                                style="
+                                    border: none;
+                                    background: transparent;
+                                    padding: 0.4rem;
+                                    font-weight: 700;
+                                    color: var(--slate-700);
+                                    cursor: pointer;
+                                "
+                                onchange="onMonthChange()"
+                            />
+                            <button
+                                class="nav-link"
+                                onclick="changeWeek(1)"
+                                title="Następny tydzień"
+                                style="padding: 0.4rem"
+                            >
+                                <i data-lucide="chevron-right"></i>
+                            </button>
+                        </div>
+                        <button
+                            class="nav-link"
+                            onclick="goToToday()"
+                            style="
+                                background: var(--primary);
+                                color: white;
+                                border-radius: var(--radius-md);
+                            "
+                        >
+                            Dzisiaj
+                        </button>
+                    </div>
+                    <div id="saveStatus" class="save-indicator">
+                        <i data-lucide="check-circle"></i> Zapisano
+                    </div>
+                </div>
+
+                <div class="grafik-grid" id="grafikGrid">
+                    <!-- Day columns will be generated here -->
+                </div>
+            </div>
+        </div>
+
+        <div id="addPersonModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <div
+                        style="
+                            background: rgba(99, 102, 241, 0.1);
+                            color: var(--primary);
+                            padding: 0.5rem;
+                            border-radius: 8px;
+                        "
+                    >
+                        <i data-lucide="user-plus" style="width: 20px; height: 20px"></i>
+                    </div>
+                    <div class="modal-title">Dodaj wpis</div>
+                </div>
+                <div
+                    style="
+                        margin-bottom: 1rem;
+                        font-size: 0.9rem;
+                        color: var(--slate-600);
+                        font-weight: 600;
+                    "
+                >
+                    Dzień: <span id="targetDateDisplay" style="color: var(--primary)"></span>
+                </div>
+                <div class="form-group">
+                    <label>Nazwa maszyny</label>
+                    <input type="text" id="machineName" placeholder="Wpisz nazwę maszyny..." />
+                </div>
+                <div class="form-group">
+                    <label>Godzina</label>
+                    <input type="time" id="entryTime" />
+                </div>
+                <div class="form-group">
+                    <label>Kto pracuje</label>
+                    <textarea id="personName" placeholder="Wpisz kto pracuje..."></textarea>
+                </div>
+                <div class="modal-actions">
+                    <button class="btn btn-secondary" onclick="closeModal()">Anuluj</button>
+                    <button class="btn btn-primary" onclick="confirmAddEntry()">Dodaj</button>
+                </div>
+            </div>
+        </div>
+
+        <script src="/components/shared/socket-client.js"></script>
+        <script src="/components/shared/toast-notifications.js"></script>
+        <script src="/components/shared/auth-widget.js"></script>
+        <script>
+            lucide.createIcons();
+
+            let grafikData = {};
+            let currentStartDate = getMonday(new Date());
+            let currentTargetDate = '';
+            const currentDepartment = DEPARTMENT_SLUG;
+
+            applyDepartmentUi();
+
+            function getMonday(d) {
+                d = new Date(d);
+                d.setHours(0, 0, 0, 0);
+                const day = d.getDay();
+                const diff = d.getDate() - day + (day === 0 ? -6 : 1);
+                return new Date(d.setDate(diff));
+            }
+
+            async function loadGrafik() {
+                try {
+                    const response = await fetch(`/api/departments/${currentDepartment}/grafik`);
+                    if (response.ok) {
+                        const data = await response.json();
+                        grafikData = normalizeScheduleData(data || {});
+                        updateMonthPicker();
+                        renderGrafik();
+                    }
+                } catch (error) {
+                    console.error('Error loading grafik:', error);
+                }
+            }
+
+            async function saveGrafik() {
+                const statusEl = document.getElementById('saveStatus');
+                statusEl.innerHTML = '<i data-lucide="refresh-cw" class="spin"></i> Zapisywanie...';
+                statusEl.className = 'save-indicator saving';
+                lucide.createIcons();
+
+                try {
+                    const response = await fetch(`/api/departments/${currentDepartment}/grafik`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            data: grafikData,
+                        }),
+                    });
+
+                    if (response.ok) {
+                        setTimeout(() => {
+                            statusEl.innerHTML = '<i data-lucide="check-circle"></i> Zapisano';
+                            statusEl.className = 'save-indicator saved';
+                            lucide.createIcons();
+                        }, 500);
+                    }
+                } catch (error) {
+                    console.error('Error saving grafik:', error);
+                    statusEl.innerHTML = '<i data-lucide="alert-circle"></i> Błąd zapisu';
+                    statusEl.className = 'save-indicator error';
+                    lucide.createIcons();
+                }
+            }
+
+            function renderGrafik() {
+                const grid = document.getElementById('grafikGrid');
+                grid.innerHTML = '';
+
+                const days = [
+                    'poniedziałek',
+                    'wtorek',
+                    'środa',
+                    'czwartek',
+                    'piątek',
+                    'sobota',
+                    'niedziela',
+                ];
+
+                for (let i = 0; i < 7; i++) {
+                    const date = new Date(currentStartDate);
+                    date.setDate(currentStartDate.getDate() + i);
+                    const dateStr = date.toISOString().split('T')[0];
+                    const isToday = dateStr === new Date().toISOString().split('T')[0];
+
+                    const col = document.createElement('div');
+                    col.className = 'day-column';
+                    col.style.minHeight = '600px';
+                    if (isToday) col.style.borderColor = 'var(--primary)';
+
+                    const dayTitleContainer = document.createElement('div');
+                    dayTitleContainer.style.textAlign = 'center';
+                    dayTitleContainer.style.marginBottom = '1rem';
+
+                    const dayTitle = document.createElement('div');
+                    dayTitle.className = 'day-name';
+                    dayTitle.textContent = days[i];
+                    dayTitleContainer.appendChild(dayTitle);
+
+                    const dateSubtitle = document.createElement('div');
+                    dateSubtitle.style.fontSize = '0.75rem';
+                    dateSubtitle.style.color = 'var(--slate-500)';
+                    dateSubtitle.style.fontWeight = '600';
+                    dateSubtitle.textContent = date.toLocaleDateString('pl-PL');
+                    dayTitleContainer.appendChild(dateSubtitle);
+
+                    const addBtn = document.createElement('button');
+                    addBtn.className = 'add-person-btn';
+                    addBtn.innerHTML =
+                        '<i data-lucide="plus" style="width: 14px; height: 14px"></i> Dodaj wpis';
+                    addBtn.onclick = () => openModal(dateStr);
+                    dayTitleContainer.appendChild(addBtn);
+                    col.appendChild(dayTitleContainer);
+
+                    const list = document.createElement('div');
+                    list.className = 'person-list';
+
+                    const dayEntries = getSortedDayEntries(dateStr);
+                    dayEntries.forEach((entry, index) => {
+                        const chip = document.createElement('div');
+                        chip.className = 'person-chip';
+                        chip.innerHTML = `
+                            <div class="entry-content">
+                                <div class="entry-meta">
+                                    <span>${escapeHtml(entry.timeLabel)}</span>
+                                    <span>${escapeHtml(entry.machine)}</span>
+                                </div>
+                                <div class="entry-person">${escapeHtml(entry.person)}</div>
+                            </div>
+                            <span class="remove-btn" onclick="removeEntry('${dateStr}', ${index})">
+                                <i data-lucide="x" style="width: 14px; height: 14px"></i>
+                            </span>
+                        `;
+                        list.appendChild(chip);
+                    });
+
+                    col.appendChild(list);
+                    grid.appendChild(col);
+                }
+                lucide.createIcons();
+            }
+
+            function changeWeek(diffWeeks) {
+                currentStartDate.setDate(currentStartDate.getDate() + diffWeeks * 7);
+                updateMonthPicker();
+                renderGrafik();
+            }
+
+            function goToToday() {
+                currentStartDate = getMonday(new Date());
+                updateMonthPicker();
+                renderGrafik();
+            }
+
+            function onMonthChange() {
+                const picker = document.getElementById('monthPicker');
+                const [year, month] = picker.value.split('-');
+                const firstOfMonth = new Date(year, month - 1, 1);
+                currentStartDate = getMonday(firstOfMonth);
+                renderGrafik();
+            }
+
+            function updateMonthPicker() {
+                const picker = document.getElementById('monthPicker');
+                if (!picker) return;
+                const year = currentStartDate.getFullYear();
+                const month = (currentStartDate.getMonth() + 1).toString().padStart(2, '0');
+                picker.value = `${year}-${month}`;
+            }
+
+            function openModal(dateStr) {
+                currentTargetDate = dateStr;
+                document.getElementById('targetDateDisplay').textContent = formatDateDisplay(dateStr);
+                document.getElementById('addPersonModal').style.display = 'flex';
+                document.getElementById('machineName').value = '';
+                document.getElementById('entryTime').value = '';
+                document.getElementById('personName').value = '';
+                document.getElementById('machineName').focus();
+            }
+
+            function closeModal() {
+                document.getElementById('addPersonModal').style.display = 'none';
+            }
+
+            function confirmAddEntry() {
+                const machine = document.getElementById('machineName').value.trim();
+                const time = document.getElementById('entryTime').value.trim();
+                const person = document.getElementById('personName').value.trim();
+                if (!machine || !time || !person) return;
+
+                if (!Array.isArray(grafikData[currentTargetDate])) {
+                    grafikData[currentTargetDate] = normalizeDayEntries(grafikData[currentTargetDate]);
+                }
+
+                grafikData[currentTargetDate].push({
+                    machine,
+                    time,
+                    person,
+                });
+                grafikData[currentTargetDate] = normalizeDayEntries(grafikData[currentTargetDate]);
+
+                closeModal();
+                renderGrafik();
+                saveGrafik();
+            }
+
+            function removeEntry(dateStr, index) {
+                const entries = getSortedDayEntries(dateStr);
+                entries.splice(index, 1);
+                if (entries.length > 0) {
+                    grafikData[dateStr] = entries.map(({ machine, time, person }) => ({
+                        machine,
+                        time,
+                        person,
+                    }));
+                } else {
+                    delete grafikData[dateStr];
+                }
+                renderGrafik();
+                saveGrafik();
+            }
+
+            // Modal close on background click
+            window.onclick = function (event) {
+                const modal = document.getElementById('addPersonModal');
+                if (event.target == modal) {
+                    closeModal();
+                }
+            };
+
+            document.getElementById('personName').addEventListener('keydown', function (e) {
+                if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                    confirmAddEntry();
+                }
+            });
+
+            function normalizeScheduleData(data) {
+                return Object.fromEntries(
+                    Object.entries(data || {})
+                        .map(([dateStr, dayData]) => [dateStr, normalizeDayEntries(dayData)])
+                        .filter(([, entries]) => entries.length > 0),
+                );
+            }
+
+            function normalizeDayEntries(dayData) {
+                const rawEntries = Array.isArray(dayData)
+                    ? dayData
+                    : Object.entries(dayData || {}).flatMap(([machine, persons]) =>
+                          (Array.isArray(persons) ? persons : []).map((person, index) => ({
+                              machine,
+                              time: index,
+                              person,
+                          })),
+                      );
+
+                return rawEntries
+                    .map((entry) => {
+                        const timeValue = normalizeTimeValue(entry.time);
+                        return {
+                            machine: String(entry.machine || entry.machineName || '').trim(),
+                            time: timeValue.value,
+                            timeLabel: timeValue.label,
+                            person: String(
+                                entry.person || entry.personName || entry.workers || '',
+                            ).trim(),
+                        };
+                    })
+                    .filter((entry) => entry.machine && entry.person)
+                    .sort((left, right) => left.time - right.time);
+            }
+
+            function normalizeTimeValue(value) {
+                if (Number.isInteger(value)) {
+                    return {
+                        value,
+                        label: minutesToTimeLabel(value),
+                    };
+                }
+
+                const normalized = String(value || '').trim();
+                const match = normalized.match(/^(\d{1,2}):(\d{2})$/);
+                if (!match) return { value: Number.MAX_SAFE_INTEGER, label: '--:--' };
+
+                const hours = Number(match[1]);
+                const minutes = Number(match[2]);
+                if (hours > 23 || minutes > 59) {
+                    return { value: Number.MAX_SAFE_INTEGER, label: '--:--' };
+                }
+
+                return {
+                    value: hours * 60 + minutes,
+                    label: `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`,
+                };
+            }
+
+            function minutesToTimeLabel(minutes) {
+                if (!Number.isInteger(minutes) || minutes < 0 || minutes > 1439) return '--:--';
+                const hours = Math.floor(minutes / 60);
+                const rest = minutes % 60;
+                return `${String(hours).padStart(2, '0')}:${String(rest).padStart(2, '0')}`;
+            }
+
+            function getSortedDayEntries(dateStr) {
+                const entries = normalizeDayEntries(grafikData[dateStr]);
+                grafikData[dateStr] = entries;
+                return entries;
+            }
+
+            function formatDateDisplay(dateStr) {
+                return new Date(`${dateStr}T00:00:00`).toLocaleDateString('pl-PL');
+            }
+
+            function escapeHtml(value) {
+                return String(value ?? '')
+                    .replaceAll('&', '&amp;')
+                    .replaceAll('<', '&lt;')
+                    .replaceAll('>', '&gt;')
+                    .replaceAll('"', '&quot;')
+                    .replaceAll("'", '&#039;');
+            }
+
+            loadGrafik();
+
+            function applyDepartmentUi() {
+                document.title = `Grafik Produkcji - ${DEPARTMENT_LABEL}`;
+                const departmentTitle = document.getElementById('departmentTitle');
+                if (departmentTitle) departmentTitle.textContent = DEPARTMENT_LABEL;
+            }
+        </script>
+    </body>
+</html>

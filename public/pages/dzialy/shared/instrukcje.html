@@ -1,0 +1,960 @@
+<!doctype html>
+<html lang="pl">
+    <head>
+        <link rel="stylesheet" href="/styles/global-background.css" />
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Instrukcje</title>
+        <script src="/components/shared/config.js"></script>
+        <link rel="icon" type="image/png" href="/favicon.png" />
+        <link rel="manifest" href="/manifest.json" />
+        <meta name="theme-color" content="#667eea" />
+        <link rel="stylesheet" href="/styles/shared-mobile.css" />
+        <style>
+            :root {
+                --primary-color: #2563eb;
+                --primary-hover: #1d4ed8;
+                --success-color: #10b981;
+                --success-hover: #059669;
+                --danger-color: #ef4444;
+                --danger-hover: #dc2626;
+                --warning-color: #f59e0b;
+                --gray-50: #f9fafb;
+                --gray-100: #f3f4f6;
+                --gray-200: #e5e7eb;
+                --gray-300: #d1d5db;
+                --gray-400: #9ca3af;
+                --gray-500: #6b7280;
+                --gray-600: #4b5563;
+                --gray-700: #374151;
+                --gray-800: #1f2937;
+                --gray-900: #111827;
+                --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+                --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+                --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+                --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+                --border-radius: 0.75rem;
+                --border-radius-sm: 0.5rem;
+            }
+
+            * {
+                box-sizing: border-box;
+            }
+
+            body {
+                font-family:
+                    'Inter',
+                    'Segoe UI',
+                    -apple-system,
+                    BlinkMacSystemFont,
+                    sans-serif;
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                margin: 0;
+                padding: 1rem;
+                min-height: 100vh;
+                color: var(--gray-800);
+                line-height: 1.6;
+            }
+
+            .container {
+                max-width: 1400px;
+                margin: 0 auto;
+                background: white;
+                border-radius: var(--border-radius);
+                box-shadow: var(--shadow-xl);
+                overflow: hidden;
+            }
+
+            .header {
+                background:
+                    linear-gradient(rgba(37, 99, 235, 0.8), rgba(29, 78, 216, 0.8)),
+                    url('/assets/shared/instructions-background.png');
+                background-size: contain;
+                background-position: center;
+                background-repeat: no-repeat;
+                color: white;
+                padding: 2rem;
+                position: relative;
+            }
+
+            .main-nav {
+                display: flex;
+                gap: 0.75rem;
+                margin-bottom: 1.5rem;
+                flex-wrap: wrap;
+            }
+
+            .nav-item {
+                display: flex;
+                align-items: center;
+                gap: 0.75rem;
+                color: rgba(255, 255, 255, 0.95);
+                text-decoration: none;
+                font-weight: 600;
+                padding: 0.875rem 1.25rem;
+                border-radius: var(--border-radius);
+                background: rgba(255, 255, 255, 0.15);
+                backdrop-filter: blur(12px);
+                transition: all 0.3s ease;
+                border: 1px solid rgba(255, 255, 255, 0.2);
+                min-width: 140px;
+                justify-content: center;
+            }
+
+            .nav-item:hover {
+                background: rgba(255, 255, 255, 0.25);
+                transform: translateY(-2px);
+                box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+                color: white;
+            }
+
+            .nav-item.active {
+                background: rgba(255, 255, 255, 0.3);
+                color: white;
+                box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+            }
+
+            .nav-item svg {
+                flex-shrink: 0;
+            }
+
+            h1 {
+                font-size: 2.5rem;
+                font-weight: 700;
+                margin: 0;
+                color: white;
+                text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.7);
+            }
+
+            .main-content {
+                padding: 2rem;
+            }
+
+            .computers-grid {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+                gap: 2rem;
+                margin-bottom: 2rem;
+            }
+
+            .computer-card {
+                background: white;
+                border-radius: var(--border-radius);
+                box-shadow: var(--shadow-md);
+                border: 2px solid var(--gray-200);
+                overflow: hidden;
+            }
+
+            .computer-header {
+                background: var(--primary-color);
+                color: white;
+                padding: 1rem;
+                font-weight: 600;
+                font-size: 1.1rem;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+            }
+
+            .task-count {
+                background: rgba(255, 255, 255, 0.2);
+                padding: 0.25rem 0.75rem;
+                border-radius: 12px;
+                font-size: 0.9rem;
+            }
+
+            /* .tasks-list {
+            Removed max-height and overflow to allow full page scrolling 
+        } */
+
+            .task-item {
+                padding: 1rem;
+                border-bottom: 1px solid var(--gray-200);
+                transition: background-color 0.2s ease;
+            }
+
+            .task-item:hover {
+                background-color: var(--gray-50);
+            }
+
+            .task-item:last-child {
+                border-bottom: none;
+            }
+
+            .task-item.completed {
+                background-color: rgba(16, 185, 129, 0.1);
+            }
+
+            .task-header {
+                display: flex;
+                justify-content: space-between;
+                align-items: flex-start;
+                margin-bottom: 0.75rem;
+            }
+
+            .task-product {
+                font-weight: 600;
+                color: var(--gray-800);
+                font-size: 0.95rem;
+            }
+
+            .task-order {
+                color: var(--primary-color);
+                font-size: 0.85rem;
+                font-weight: 500;
+            }
+
+            .task-status {
+                padding: 0.25rem 0.75rem;
+                border-radius: 12px;
+                font-size: 0.8rem;
+                font-weight: 600;
+                text-align: center;
+                min-width: 80px;
+            }
+
+            .status-pending {
+                background: #fef3c7;
+                color: #92400e;
+            }
+
+            .status-in-progress {
+                background: #dbeafe;
+                color: #1e40af;
+            }
+
+            .status-completed {
+                background: #d1fae5;
+                color: #065f46;
+            }
+
+            .task-details {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 0.5rem;
+                margin-bottom: 0.75rem;
+            }
+
+            .task-field {
+                display: flex;
+                flex-direction: column;
+                gap: 0.25rem;
+            }
+
+            .task-field label {
+                font-size: 0.8rem;
+                color: var(--gray-600);
+                font-weight: 500;
+            }
+
+            .task-field input,
+            .task-field select,
+            .task-field textarea {
+                padding: 0.5rem;
+                border: 1px solid var(--gray-300);
+                border-radius: var(--border-radius-sm);
+                font-size: 0.85rem;
+                transition: border-color 0.2s ease;
+            }
+
+            .task-field input:focus,
+            .task-field select:focus,
+            .task-field textarea:focus {
+                outline: none;
+                border-color: var(--primary-color);
+            }
+
+            .task-notes {
+                grid-column: 1 / -1;
+            }
+
+            .task-notes textarea {
+                resize: vertical;
+                min-height: 60px;
+            }
+
+            .task-actions {
+                display: flex;
+                gap: 0.5rem;
+                justify-content: flex-end;
+            }
+
+            .btn-small {
+                padding: 0.4rem 0.8rem;
+                font-size: 0.8rem;
+                border: none;
+                border-radius: var(--border-radius-sm);
+                cursor: pointer;
+                font-weight: 500;
+                transition: all 0.2s ease;
+            }
+
+            .btn-save {
+                background: var(--success-color);
+                color: white;
+            }
+
+            .btn-save:hover {
+                background: var(--success-hover);
+            }
+
+            .btn-delete {
+                background: var(--danger-color);
+                color: white;
+            }
+
+            .btn-delete:hover {
+                background: var(--danger-hover);
+            }
+
+            .add-btn {
+                background: var(--success-color);
+                color: white;
+                padding: 0.5rem 1rem;
+                border: none;
+                border-radius: var(--border-radius-sm);
+                cursor: pointer;
+                font-weight: 600;
+                font-size: 0.9rem;
+                transition: all 0.2s ease;
+            }
+
+            .add-btn:hover {
+                background: var(--success-hover);
+            }
+
+            .modal {
+                display: none;
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background-color: rgba(0, 0, 0, 0.6);
+                backdrop-filter: blur(4px);
+                justify-content: center;
+                align-items: center;
+                z-index: 1000;
+                padding: 1rem;
+            }
+
+            .modal-content {
+                background: white;
+                padding: 2rem;
+                border-radius: var(--border-radius);
+                width: 100%;
+                max-width: 600px;
+                box-shadow: var(--shadow-xl);
+                max-height: 90vh;
+                overflow-y: auto;
+            }
+
+            .modal-content h2 {
+                margin-top: 0;
+                color: var(--gray-800);
+                margin-bottom: 1.5rem;
+            }
+
+            .form-group {
+                margin-bottom: 1rem;
+            }
+
+            .form-group label {
+                display: block;
+                font-weight: 500;
+                color: var(--gray-700);
+                margin-bottom: 0.5rem;
+            }
+
+            .form-group input,
+            .form-group select {
+                width: 100%;
+                padding: 0.75rem;
+                border: 2px solid var(--gray-200);
+                border-radius: var(--border-radius-sm);
+                font-size: 0.9rem;
+                transition: border-color 0.2s ease;
+            }
+
+            .form-group input:focus,
+            .form-group select:focus {
+                outline: none;
+                border-color: var(--primary-color);
+            }
+
+            .search-box {
+                position: relative;
+                margin-bottom: 1rem;
+            }
+
+            .search-results {
+                position: absolute;
+                top: 100%;
+                left: 0;
+                right: 0;
+                background: white;
+                border: 1px solid var(--gray-300);
+                border-radius: var(--border-radius-sm);
+                max-height: 200px;
+                overflow-y: auto;
+                z-index: 1001;
+                display: none;
+            }
+
+            .search-item {
+                padding: 0.75rem;
+                cursor: pointer;
+                border-bottom: 1px solid var(--gray-100);
+                transition: background-color 0.2s ease;
+            }
+
+            .search-item:hover {
+                background-color: var(--gray-50);
+            }
+
+            .search-item:last-child {
+                border-bottom: none;
+            }
+
+            .product-name {
+                font-weight: 500;
+                color: var(--gray-800);
+            }
+
+            .product-details {
+                font-size: 0.85rem;
+                color: var(--gray-600);
+                margin-top: 0.25rem;
+            }
+
+            .modal-buttons {
+                display: flex;
+                gap: 1rem;
+                justify-content: flex-end;
+                margin-top: 2rem;
+            }
+
+            .btn-cancel {
+                background: var(--gray-500);
+                color: white;
+                padding: 0.75rem 1.5rem;
+                border: none;
+                border-radius: var(--border-radius-sm);
+                cursor: pointer;
+                font-weight: 600;
+            }
+
+            .btn-cancel:hover {
+                background: var(--gray-600);
+            }
+
+            .btn-submit {
+                background: var(--primary-color);
+                color: white;
+                padding: 0.75rem 1.5rem;
+                border: none;
+                border-radius: var(--border-radius-sm);
+                cursor: pointer;
+                font-weight: 600;
+            }
+
+            .btn-submit:hover {
+                background: var(--primary-hover);
+            }
+
+            .empty-state {
+                text-align: center;
+                padding: 2rem;
+                color: var(--gray-500);
+                font-style: italic;
+            }
+
+            @media (max-width: 768px) {
+                .computers-grid {
+                    grid-template-columns: 1fr;
+                }
+
+                .add-task-form {
+                    grid-template-columns: 1fr;
+                }
+
+                .task-details {
+                    grid-template-columns: 1fr;
+                }
+            }
+        </style>
+    </head>
+
+    <body>
+        <div class="container">
+            <div class="header">
+                <nav class="main-nav">
+                    <a href="menu.html" class="nav-item">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                            <path
+                                d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"
+                            />
+                        </svg>
+                        <span>Menu Główne</span>
+                    </a>
+                    <a href="braki.html?dept=P" class="nav-item">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
+                        </svg>
+                        <span>Zamówienia Braki</span>
+                    </a>
+                    <a href="blachy.html" class="nav-item">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                            <path
+                                d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"
+                            />
+                        </svg>
+                        <span>Wałki Blachy</span>
+                    </a>
+                    <a href="instrukcje.html" class="nav-item active">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                            <path
+                                d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"
+                            />
+                        </svg>
+                        <span>Instrukcje</span>
+                    </a>
+                </nav>
+                <h1>System Zarządzania Zadaniami</h1>
+            </div>
+
+            <div class="main-content">
+                <div class="computers-grid">
+                    <div class="computer-card">
+                        <div class="computer-header">
+                            <span>Ras Adam</span>
+                            <div>
+                                <span class="task-count" id="count-ras-adam">0 zadań</span>
+                                <button class="add-btn" onclick="openAddTaskModal('Ras Adam')">
+                                    Dodaj
+                                </button>
+                            </div>
+                        </div>
+                        <div class="tasks-list" id="tasks-ras-adam">
+                            <div class="empty-state">Brak przypisanych zadań</div>
+                        </div>
+                    </div>
+
+                    <div class="computer-card">
+                        <div class="computer-header">
+                            <span>Ras Krzysiek</span>
+                            <div>
+                                <span class="task-count" id="count-ras-krzysiek">0 zadań</span>
+                                <button class="add-btn" onclick="openAddTaskModal('Ras Krzysiek')">
+                                    Dodaj
+                                </button>
+                            </div>
+                        </div>
+                        <div class="tasks-list" id="tasks-ras-krzysiek">
+                            <div class="empty-state">Brak przypisanych zadań</div>
+                        </div>
+                    </div>
+
+                    <div class="computer-card">
+                        <div class="computer-header">
+                            <span>Ras Patryk</span>
+                            <div>
+                                <span class="task-count" id="count-ras-patryk">0 zadań</span>
+                                <button class="add-btn" onclick="openAddTaskModal('Ras Patryk')">
+                                    Dodaj
+                                </button>
+                            </div>
+                        </div>
+                        <div class="tasks-list" id="tasks-ras-patryk">
+                            <div class="empty-state">Brak przypisanych zadań</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal dodawania zadania -->
+        <div id="addTaskModal" class="modal">
+            <div class="modal-content">
+                <h2>Dodaj zadanie dla: <span id="modalComputerName"></span></h2>
+
+                <div class="form-group">
+                    <label for="modalOrderSelect">Zamówienie</label>
+                    <select id="modalOrderSelect" onchange="onModalOrderChange()">
+                        <option value="">Wybierz zamówienie</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="productSearch">Wyszukaj produkt</label>
+                    <div class="search-box">
+                        <input
+                            type="text"
+                            id="productSearch"
+                            placeholder="Wpisz nazwę produktu lub SKU..."
+                            oninput="searchProducts()"
+                        />
+                        <div id="searchResults" class="search-results"></div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="modalProgramNumber">Numer programu</label>
+                    <input
+                        type="text"
+                        id="modalProgramNumber"
+                        placeholder="Wprowadź numer programu"
+                    />
+                </div>
+
+                <div class="form-group">
+                    <label for="modalPaletteNumber">Numer palety *</label>
+                    <input
+                        type="text"
+                        id="modalPaletteNumber"
+                        placeholder="Wprowadź numer palety"
+                        required
+                    />
+                </div>
+
+                <div class="modal-buttons">
+                    <button class="btn-cancel" onclick="closeAddTaskModal()">Anuluj</button>
+                    <button class="btn-submit" onclick="addTaskFromModal()">Dodaj zadanie</button>
+                </div>
+            </div>
+        </div>
+
+        <script>
+            const SERVER_URL = window.CONFIG.API_URL;
+            const urlParams = new URLSearchParams(window.location.search);
+            const departmentFromPath =
+                window.location.pathname.split('/').filter(Boolean)[1] || 'progi';
+            const departmentShortcutMap = {
+                p: 'progi',
+                b: 'blotniki',
+                s: 'ss',
+                o: 'opaski',
+            };
+            const rawDepartment = (urlParams.get('department') || urlParams.get('dept') || departmentFromPath || 'progi')
+                .toLowerCase();
+            const DEPARTMENT_SLUG = departmentShortcutMap[rawDepartment] || rawDepartment;
+            let tasks = [];
+            let orders = [];
+            let allProducts = {};
+            let currentComputer = '';
+            let selectedProduct = null;
+
+            function buildDepartmentScopedUrl(url, department = DEPARTMENT_SLUG) {
+                const separator = String(url).includes('?') ? '&' : '?';
+                return `${url}${separator}department=${encodeURIComponent(department || DEPARTMENT_SLUG)}`;
+            }
+
+            async function loadData() {
+                try {
+                    // Załaduj zamówienia
+                    const ordersResponse = await fetch(
+                        buildDepartmentScopedUrl(`${SERVER_URL}/orders_list`),
+                    );
+                    orders = ordersResponse.ok ? await ordersResponse.json() : [];
+
+                    // Załaduj zadania
+                    const tasksResponse = await fetch(`${SERVER_URL}/tasks`);
+                    tasks = tasksResponse.ok ? await tasksResponse.json() : [];
+
+                    // Załaduj produkty dla wszystkich zamówień
+                    await loadAllProducts();
+
+                    renderTasks();
+                } catch (error) {
+                    console.error('Błąd podczas ładowania danych:', error);
+                }
+            }
+
+            async function loadAllProducts() {
+                allProducts = {};
+                for (const order of orders) {
+                    try {
+                        const response = await fetch(
+                            buildDepartmentScopedUrl(`${SERVER_URL}/orders?tab=${encodeURIComponent(order.id)}`),
+                        );
+                        const products = response.ok ? await response.json() : [];
+                        allProducts[order.id] = products;
+                    } catch (error) {
+                        console.error(
+                            `Błąd podczas ładowania produktów dla zamówienia ${order.id}:`,
+                            error,
+                        );
+                        allProducts[order.id] = [];
+                    }
+                }
+            }
+
+            function openAddTaskModal(computer) {
+                currentComputer = computer;
+                selectedProduct = null;
+                document.getElementById('modalComputerName').textContent = computer;
+
+                populateOrderSelect();
+
+                document.getElementById('productSearch').value = '';
+                document.getElementById('modalProgramNumber').value = '';
+                document.getElementById('modalPaletteNumber').value = '';
+                document.getElementById('searchResults').style.display = 'none';
+
+                document.getElementById('addTaskModal').style.display = 'flex';
+            }
+
+            function closeAddTaskModal() {
+                document.getElementById('addTaskModal').style.display = 'none';
+            }
+
+            function onModalOrderChange() {
+                document.getElementById('productSearch').value = '';
+                selectedProduct = null;
+                document.getElementById('searchResults').style.display = 'none';
+            }
+
+            function searchProducts() {
+                const searchTerm = document.getElementById('productSearch').value.toLowerCase();
+                const selectedOrderId = document.getElementById('modalOrderSelect').value;
+                const resultsDiv = document.getElementById('searchResults');
+
+                if (!searchTerm || !selectedOrderId) {
+                    resultsDiv.style.display = 'none';
+                    return;
+                }
+
+                const products = allProducts[selectedOrderId] || [];
+                const filteredProducts = products.filter((product) => {
+                    const name = (product.Model || '').toLowerCase();
+                    const sku = (product['SKU'] || '').toLowerCase();
+                    return name.includes(searchTerm) || sku.includes(searchTerm);
+                });
+
+                if (filteredProducts.length === 0) {
+                    resultsDiv.style.display = 'none';
+                    return;
+                }
+
+                resultsDiv.innerHTML = filteredProducts
+                    .map((product, index) => {
+                        const dimensions = [];
+                        if (product.Długość) dimensions.push(`D: ${product.Długość}`);
+                        if (product.Szerokość) dimensions.push(`S: ${product.Szerokość}`);
+                        if (product.Wysokość) dimensions.push(`W: ${product.Wysokość}`);
+                        if (product.Grubość) dimensions.push(`G: ${product.Grubość}`);
+
+                        return `
+                    <div class="search-item" onclick="selectProduct(${products.indexOf(product)})">
+                        <div class="product-name">${escapeHtml(product.Model || 'Brak nazwy')}</div>
+                        <div class="product-details">
+                            SKU: ${escapeHtml(product['SKU'] || 'Brak')}
+                            ${dimensions.length > 0 ? ` | ${dimensions.join(', ')}` : ''}
+                        </div>
+                    </div>
+                `;
+                    })
+                    .join('');
+
+                resultsDiv.style.display = 'block';
+            }
+
+            function selectProduct(productIndex) {
+                const selectedOrderId = document.getElementById('modalOrderSelect').value;
+                const product = allProducts[selectedOrderId][productIndex];
+
+                selectedProduct = { product, index: productIndex };
+                document.getElementById('productSearch').value =
+                    `${product.Model || 'Brak nazwy'} (${product['SKU'] || 'Brak SKU'})`;
+                document.getElementById('searchResults').style.display = 'none';
+            }
+
+            async function addTaskFromModal() {
+                const orderId = document.getElementById('modalOrderSelect').value;
+                const programNumber = document.getElementById('modalProgramNumber').value;
+                const paletteNumber = document.getElementById('modalPaletteNumber').value;
+
+                if (!orderId) {
+                    alert('Wybierz zamówienie');
+                    return;
+                }
+
+                if (!selectedProduct) {
+                    alert('Wybierz produkt');
+                    return;
+                }
+
+                if (!paletteNumber.trim()) {
+                    alert('Numer palety jest wymagany');
+                    return;
+                }
+
+                const order = orders.find((o) => o.id === orderId);
+                const product = selectedProduct.product;
+
+                const task = {
+                    id: Date.now().toString(),
+                    computer: currentComputer,
+                    orderId: orderId,
+                    orderName: order.name,
+                    productName: product.Model || 'Brak nazwy',
+                    productSKU: product['SKU'] || 'Brak SKU',
+                    programNumber: programNumber,
+                    paletteNumber: paletteNumber,
+                    status: 'pending',
+                    notes: '',
+                    createdAt: new Date().toISOString(),
+                };
+
+                tasks.push(task);
+                await saveTasks();
+
+                closeAddTaskModal();
+                renderTasks();
+            }
+
+            async function saveTasks() {
+                try {
+                    await fetch(`${SERVER_URL}/tasks`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(tasks),
+                    });
+                } catch (error) {
+                    console.error('Błąd podczas zapisywania zadań:', error);
+                    alert('Błąd podczas zapisywania zadań');
+                }
+            }
+
+            function renderTasks() {
+                const computers = ['ras-adam', 'ras-krzysiek', 'ras-patryk'];
+                const computerNames = ['Ras Adam', 'Ras Krzysiek', 'Ras Patryk'];
+
+                computers.forEach((computerId, index) => {
+                    const computerTasks = tasks.filter(
+                        (task) => task.computer === computerNames[index],
+                    );
+
+                    const tasksContainer = document.getElementById(`tasks-${computerId}`);
+                    const countElement = document.getElementById(`count-${computerId}`);
+
+                    countElement.textContent = `${computerTasks.length} ${computerTasks.length === 1 ? 'zadanie' : computerTasks.length < 5 ? 'zadania' : 'zadań'}`;
+
+                    if (computerTasks.length === 0) {
+                        tasksContainer.innerHTML =
+                            '<div class="empty-state">Brak przypisanych zadań</div>';
+                        return;
+                    }
+
+                    tasksContainer.innerHTML = computerTasks
+                        .map(
+                            (task) => `
+                    <div class="task-item ${task.status === 'completed' ? 'completed' : ''}">
+                        <div class="task-header">
+                            <div>
+                                <div class="task-product">${escapeHtml(task.productName)}</div>
+                                <div class="task-order">${escapeHtml(task.orderName)}</div>
+                            </div>
+                            <select class="task-status status-${task.status}" onchange="updateTaskStatus('${task.id}', this.value)">
+                                <option value="pending" ${task.status === 'pending' ? 'selected' : ''}>Oczekuje</option>
+                                <option value="in-progress" ${task.status === 'in-progress' ? 'selected' : ''}>W trakcie</option>
+                                <option value="completed" ${task.status === 'completed' ? 'selected' : ''}>Ukończone</option>
+                            </select>
+                        </div>
+                        <div class="task-details">
+                            <div class="task-field">
+                                <label>SKU</label>
+                                <input type="text" value="${escapeHtml(task.productSKU)}" readonly>
+                            </div>
+                            <div class="task-field">
+                                <label>Numer programu</label>
+                                <input type="text" value="${escapeHtml(task.programNumber)}" onchange="updateTaskField('${task.id}', 'programNumber', this.value)">
+                            </div>
+                            <div class="task-field">
+                                <label>Numer palety</label>
+                                <input type="text" value="${escapeHtml(task.paletteNumber)}" onchange="updateTaskField('${task.id}', 'paletteNumber', this.value)" required>
+                            </div>
+                            <div class="task-field">
+                                <label>Data utworzenia</label>
+                                <input type="text" value="${new Date(task.createdAt).toLocaleDateString('pl-PL')}" readonly>
+                            </div>
+                            <div class="task-field task-notes">
+                                <label>Uwagi</label>
+                                <textarea placeholder="Dodaj uwagi..." onchange="updateTaskField('${task.id}', 'notes', this.value)">${escapeHtml(task.notes)}</textarea>
+                            </div>
+                        </div>
+                        <div class="task-actions">
+                            <button class="btn-small btn-save" onclick="saveTaskChanges('${task.id}')">Zapisz</button>
+                            <button class="btn-small btn-delete" onclick="deleteTask('${task.id}')">Usuń</button>
+                        </div>
+                    </div>
+                `,
+                        )
+                        .join('');
+                });
+            }
+
+            async function updateTaskStatus(taskId, newStatus) {
+                const task = tasks.find((t) => t.id === taskId);
+                if (task) {
+                    task.status = newStatus;
+                    await saveTasks();
+                    renderTasks();
+                }
+            }
+
+            async function updateTaskField(taskId, field, value) {
+                const task = tasks.find((t) => t.id === taskId);
+                if (task) {
+                    task[field] = value;
+                    await saveTasks();
+                }
+            }
+
+            async function saveTaskChanges(taskId) {
+                await saveTasks();
+                alert('Zmiany zostały zapisane');
+            }
+
+            async function deleteTask(taskId) {
+                if (await confirm('Czy na pewno chcesz usunąć to zadanie?')) {
+                    tasks = tasks.filter((t) => t.id !== taskId);
+                    await saveTasks();
+                    renderTasks();
+                }
+            }
+
+            function escapeHtml(unsafe) {
+                return String(unsafe || '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#039;');
+            }
+
+            // Event listeners
+            document.addEventListener('click', function (e) {
+                if (!e.target.closest('.search-box')) {
+                    document.getElementById('searchResults').style.display = 'none';
+                }
+            });
+
+            function populateOrderSelect() {
+                const orderSelect = document.getElementById('modalOrderSelect');
+                orderSelect.innerHTML = '<option value="">Wybierz zamówienie</option>';
+
+                orders.forEach((order) => {
+                    const option = document.createElement('option');
+                    option.value = order.id;
+                    option.textContent = order.name;
+                    orderSelect.appendChild(option);
+                });
+            }
+
+            // Inicjalizacja
+            loadData();
+        </script>
+        <script src="../../components/shared/auth-widget.js"></script>
+    </body>
+</html>

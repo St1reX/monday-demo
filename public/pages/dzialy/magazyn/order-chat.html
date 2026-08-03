@@ -1,0 +1,2064 @@
+<!doctype html>
+<html lang="pl">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Czat Zamówienia</title>
+        <script src="/components/shared/config.js"></script>
+        <link rel="icon" type="image/png" href="/favicon.png" />
+        <script src="https://unpkg.com/lucide@latest"></script>
+        <script src="/socket.io/socket.io.js"></script>
+        <script src="/components/shared/socket-client.js"></script>
+        <script src="/components/shared/toast-notifications.js"></script>
+        <style>
+            @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap');
+
+            :root {
+                --primary: #6366f1;
+                --primary-hover: #4f46e5;
+                --primary-light: #e0e7ff;
+                --accent: #8b5cf6;
+                --success: #10b981;
+                --warning: #f59e0b;
+                --danger: #ef4444;
+                --info: #3b82f6;
+
+                --slate-50: #f8fafc;
+                --slate-100: #f1f5f9;
+                --slate-200: #e2e8f0;
+                --slate-300: #cbd5e1;
+                --slate-400: #94a3b8;
+                --slate-500: #64748b;
+                --slate-600: #475569;
+                --slate-700: #334155;
+                --slate-800: #1e293b;
+                --slate-900: #0f172a;
+
+                --radius-xl: 1rem;
+                --radius-lg: 0.75rem;
+                --radius-md: 0.5rem;
+                --radius-sm: 0.375rem;
+            }
+
+            * {
+                box-sizing: border-box;
+                margin: 0;
+                padding: 0;
+            }
+
+            body {
+                font-family: 'Inter', sans-serif;
+                background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+                min-height: 100vh;
+                color: var(--slate-800);
+            }
+
+            /* Header */
+            .chat-header {
+                background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
+                color: white;
+                padding: 1rem 1.5rem;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                box-shadow: 0 4px 20px rgba(99, 102, 241, 0.3);
+                position: sticky;
+                top: 0;
+                z-index: 100;
+            }
+
+            .header-left {
+                display: flex;
+                align-items: center;
+                gap: 1rem;
+            }
+
+            .back-btn {
+                background: rgba(255, 255, 255, 0.2);
+                border: none;
+                color: white;
+                width: 40px;
+                height: 40px;
+                border-radius: 50%;
+                cursor: pointer;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                transition: all 0.2s;
+            }
+
+            .back-btn:hover {
+                background: rgba(255, 255, 255, 0.3);
+                transform: translateX(-2px);
+            }
+
+            .order-info h1 {
+                font-family: 'Outfit', sans-serif;
+                font-size: 1.25rem;
+                font-weight: 700;
+                margin: 0;
+                display: flex;
+                align-items: center;
+                gap: 0.5rem;
+            }
+
+            .order-info .order-id {
+                font-size: 0.8rem;
+                opacity: 0.9;
+                font-weight: 500;
+            }
+
+            .order-info .department-badge {
+                display: inline-flex;
+                align-items: center;
+                gap: 0.25rem;
+                background: rgba(255, 255, 255, 0.2);
+                padding: 0.25rem 0.75rem;
+                border-radius: 2rem;
+                font-size: 0.75rem;
+                font-weight: 600;
+                margin-top: 0.25rem;
+            }
+
+            .header-actions {
+                display: flex;
+                align-items: center;
+                gap: 0.75rem;
+            }
+
+            .online-indicator {
+                display: flex;
+                align-items: center;
+                gap: 0.5rem;
+                font-size: 0.85rem;
+                background: rgba(255, 255, 255, 0.15);
+                padding: 0.5rem 1rem;
+                border-radius: 2rem;
+            }
+
+            .online-dot {
+                width: 8px;
+                height: 8px;
+                background: #4ade80;
+                border-radius: 50%;
+                animation: pulse 2s infinite;
+            }
+
+            @keyframes pulse {
+                0%,
+                100% {
+                    opacity: 1;
+                }
+                50% {
+                    opacity: 0.5;
+                }
+            }
+
+            /* Main Chat Container */
+            .chat-container {
+                max-width: 1000px;
+                margin: 0 auto;
+                height: calc(100vh - 80px);
+                display: flex;
+                flex-direction: column;
+                background: white;
+                box-shadow: 0 20px 60px rgba(0, 0, 0, 0.1);
+            }
+
+            /* Messages Area */
+            .messages-container {
+                flex: 1;
+                overflow-y: auto;
+                padding: 1.5rem;
+                background: var(--slate-50);
+                scroll-behavior: smooth;
+            }
+
+            .messages-list {
+                display: flex;
+                flex-direction: column;
+                gap: 1rem;
+            }
+
+            /* Date Divider */
+            .date-divider {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                margin: 1.5rem 0;
+                position: relative;
+            }
+
+            .date-divider::before {
+                content: '';
+                position: absolute;
+                left: 0;
+                right: 0;
+                height: 1px;
+                background: var(--slate-200);
+            }
+
+            .date-divider span {
+                background: var(--slate-50);
+                padding: 0 1rem;
+                font-size: 0.75rem;
+                color: var(--slate-500);
+                font-weight: 600;
+                text-transform: uppercase;
+                letter-spacing: 0.05em;
+                position: relative;
+                z-index: 1;
+            }
+
+            /* Unread Divider */
+            .unread-divider {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                margin: 1rem 0;
+                position: relative;
+            }
+
+            .unread-divider::before {
+                content: '';
+                position: absolute;
+                left: 0;
+                right: 0;
+                height: 2px;
+                background: linear-gradient(90deg, transparent, var(--danger), transparent);
+            }
+
+            .unread-divider span {
+                background: var(--danger);
+                color: white;
+                padding: 0.25rem 0.75rem;
+                border-radius: 1rem;
+                font-size: 0.7rem;
+                font-weight: 700;
+                position: relative;
+                z-index: 1;
+            }
+
+            /* Message Styles */
+            .message {
+                display: flex;
+                gap: 0.75rem;
+                max-width: 80%;
+                animation: messageSlide 0.3s ease;
+            }
+
+            @keyframes messageSlide {
+                from {
+                    opacity: 0;
+                    transform: translateY(10px);
+                }
+                to {
+                    opacity: 1;
+                    transform: translateY(0);
+                }
+            }
+
+            .message.own {
+                align-self: flex-end;
+                flex-direction: row-reverse;
+            }
+
+            .message-avatar {
+                width: 40px;
+                height: 40px;
+                border-radius: 50%;
+                background: linear-gradient(135deg, var(--primary), var(--accent));
+                color: white;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-weight: 700;
+                font-size: 0.9rem;
+                flex-shrink: 0;
+                overflow: hidden;
+            }
+
+            .message-avatar img {
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+            }
+
+            .message-content {
+                display: flex;
+                flex-direction: column;
+                gap: 0.25rem;
+            }
+
+            .message.own .message-content {
+                align-items: flex-end;
+            }
+
+            .message-bubble {
+                padding: 0.875rem 1.125rem;
+                border-radius: var(--radius-lg);
+                position: relative;
+                word-wrap: break-word;
+            }
+
+            .message:not(.own) .message-bubble {
+                background: white;
+                border: 1px solid var(--slate-200);
+                color: var(--slate-800);
+                border-bottom-left-radius: 0.25rem;
+            }
+
+            .message.own .message-bubble {
+                background: linear-gradient(135deg, var(--primary), var(--accent));
+                color: white;
+                border-bottom-right-radius: 0.25rem;
+            }
+
+            .message-header {
+                display: flex;
+                align-items: center;
+                gap: 0.5rem;
+                margin-bottom: 0.25rem;
+                font-size: 0.8rem;
+            }
+
+            .message:not(.own) .message-header {
+                color: var(--slate-600);
+            }
+
+            .message.own .message-header {
+                color: rgba(255, 255, 255, 0.8);
+            }
+
+            .message-author {
+                font-weight: 600;
+            }
+
+            .message-dept {
+                font-size: 0.7rem;
+                opacity: 0.8;
+            }
+
+            .message-text {
+                line-height: 1.5;
+                font-size: 0.95rem;
+            }
+
+            .message-image {
+                max-width: 300px;
+                max-height: 250px;
+                border-radius: var(--radius-md);
+                margin-top: 0.5rem;
+                cursor: pointer;
+                transition: transform 0.2s;
+            }
+
+            .message-image:hover {
+                transform: scale(1.02);
+            }
+
+            .message-footer {
+                display: flex;
+                align-items: center;
+                gap: 0.5rem;
+                font-size: 0.7rem;
+                margin-top: 0.25rem;
+            }
+
+            .message:not(.own) .message-footer {
+                color: var(--slate-400);
+            }
+
+            .message.own .message-footer {
+                color: rgba(255, 255, 255, 0.7);
+            }
+
+            .message-status {
+                display: flex;
+                align-items: center;
+                gap: 0.25rem;
+            }
+
+            .status-read {
+                color: #4ade80;
+            }
+
+            .status-delivered {
+                color: var(--slate-400);
+            }
+
+            /* Deleted Message */
+            .message.deleted .message-bubble {
+                background: var(--slate-100) !important;
+                color: var(--slate-400) !important;
+                font-style: italic;
+            }
+
+            .message.deleted .message-text::before {
+                content: '🗑️ ';
+            }
+
+            /* Typing Indicator */
+            .typing-indicator {
+                display: flex;
+                align-items: center;
+                gap: 0.5rem;
+                padding: 0.75rem 1rem;
+                background: white;
+                border-radius: var(--radius-lg);
+                border: 1px solid var(--slate-200);
+                align-self: flex-start;
+                margin-bottom: 0.5rem;
+                animation: fadeIn 0.3s ease;
+            }
+
+            @keyframes fadeIn {
+                from {
+                    opacity: 0;
+                }
+                to {
+                    opacity: 1;
+                }
+            }
+
+            @keyframes slideUp {
+                from {
+                    opacity: 0;
+                    transform: translateX(-50%) translateY(20px);
+                }
+                to {
+                    opacity: 1;
+                    transform: translateX(-50%) translateY(0);
+                }
+            }
+
+            .typing-dots {
+                display: flex;
+                gap: 0.25rem;
+            }
+
+            .typing-dot {
+                width: 8px;
+                height: 8px;
+                background: var(--slate-400);
+                border-radius: 50%;
+                animation: typingBounce 1.4s infinite ease-in-out both;
+            }
+
+            .typing-dot:nth-child(1) {
+                animation-delay: -0.32s;
+            }
+            .typing-dot:nth-child(2) {
+                animation-delay: -0.16s;
+            }
+
+            @keyframes typingBounce {
+                0%,
+                80%,
+                100% {
+                    transform: scale(0);
+                }
+                40% {
+                    transform: scale(1);
+                }
+            }
+
+            .typing-text {
+                font-size: 0.85rem;
+                color: var(--slate-500);
+            }
+
+            /* Input Area */
+            .input-container {
+                background: white;
+                border-top: 1px solid var(--slate-200);
+                padding: 1rem 1.5rem;
+            }
+
+            .input-wrapper {
+                display: flex;
+                flex-direction: column;
+                gap: 0.75rem;
+            }
+
+            /* Reply Banner */
+            .reply-banner {
+                display: none;
+                align-items: center;
+                justify-content: space-between;
+                background: var(--primary-light);
+                padding: 0.625rem 1rem;
+                border-radius: var(--radius-md);
+                border-left: 3px solid var(--primary);
+            }
+
+            .reply-banner.active {
+                display: flex;
+            }
+
+            .reply-info {
+                display: flex;
+                flex-direction: column;
+                gap: 0.25rem;
+            }
+
+            .reply-label {
+                font-size: 0.75rem;
+                color: var(--primary);
+                font-weight: 600;
+            }
+
+            .reply-preview {
+                font-size: 0.85rem;
+                color: var(--slate-600);
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                max-width: 500px;
+            }
+
+            .reply-close {
+                background: none;
+                border: none;
+                color: var(--slate-400);
+                cursor: pointer;
+                padding: 0.25rem;
+                border-radius: var(--radius-sm);
+                transition: all 0.2s;
+            }
+
+            .reply-close:hover {
+                color: var(--danger);
+                background: var(--slate-100);
+            }
+
+            /* Image Preview */
+            .image-preview-area {
+                display: none;
+                align-items: center;
+                gap: 1rem;
+                padding: 0.75rem;
+                background: var(--slate-50);
+                border-radius: var(--radius-md);
+                border: 1px dashed var(--slate-300);
+            }
+
+            .image-preview-area.active {
+                display: flex;
+            }
+
+            .image-preview-thumb {
+                width: 80px;
+                height: 80px;
+                object-fit: cover;
+                border-radius: var(--radius-md);
+            }
+
+            .image-preview-info {
+                flex: 1;
+                font-size: 0.85rem;
+                color: var(--slate-600);
+            }
+
+            .image-preview-remove {
+                background: var(--danger);
+                color: white;
+                border: none;
+                width: 32px;
+                height: 32px;
+                border-radius: 50%;
+                cursor: pointer;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                transition: all 0.2s;
+            }
+
+            .image-preview-remove:hover {
+                background: #dc2626;
+                transform: scale(1.1);
+            }
+
+            /* Input Row */
+            .input-row {
+                display: flex;
+                align-items: flex-end;
+                gap: 0.75rem;
+            }
+
+            .attach-btn {
+                background: var(--slate-100);
+                border: none;
+                width: 44px;
+                height: 44px;
+                border-radius: 50%;
+                cursor: pointer;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                color: var(--slate-600);
+                transition: all 0.2s;
+                flex-shrink: 0;
+            }
+
+            .attach-btn:hover {
+                background: var(--primary-light);
+                color: var(--primary);
+            }
+
+            .message-input-wrapper {
+                flex: 1;
+                position: relative;
+            }
+
+            .message-input {
+                width: 100%;
+                padding: 0.875rem 1rem;
+                border: 1px solid var(--slate-200);
+                border-radius: var(--radius-lg);
+                font-family: inherit;
+                font-size: 0.95rem;
+                resize: none;
+                outline: none;
+                transition: all 0.2s;
+                min-height: 48px;
+                max-height: 120px;
+            }
+
+            .message-input:focus {
+                border-color: var(--primary);
+                box-shadow: 0 0 0 3px var(--primary-light);
+            }
+
+            .send-btn {
+                background: linear-gradient(135deg, var(--primary), var(--accent));
+                color: white;
+                border: none;
+                width: 48px;
+                height: 48px;
+                border-radius: 50%;
+                cursor: pointer;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                transition: all 0.2s;
+                flex-shrink: 0;
+            }
+
+            .send-btn:hover {
+                transform: scale(1.05);
+                box-shadow: 0 4px 15px rgba(99, 102, 241, 0.4);
+            }
+
+            .send-btn:disabled {
+                opacity: 0.5;
+                cursor: not-allowed;
+                transform: none;
+            }
+
+            /* Loading State */
+            .loading-state {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                height: 100%;
+                color: var(--slate-500);
+                gap: 1rem;
+            }
+
+            .loading-spinner {
+                width: 48px;
+                height: 48px;
+                border: 3px solid var(--slate-200);
+                border-top-color: var(--primary);
+                border-radius: 50%;
+                animation: spin 1s linear infinite;
+            }
+
+            @keyframes spin {
+                to {
+                    transform: rotate(360deg);
+                }
+            }
+
+            /* Empty State */
+            .empty-state {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                height: 100%;
+                color: var(--slate-400);
+                text-align: center;
+                padding: 2rem;
+            }
+
+            .empty-icon {
+                width: 80px;
+                height: 80px;
+                background: var(--slate-100);
+                border-radius: 50%;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                margin-bottom: 1.5rem;
+            }
+
+            .empty-title {
+                font-family: 'Outfit', sans-serif;
+                font-size: 1.25rem;
+                font-weight: 600;
+                color: var(--slate-700);
+                margin-bottom: 0.5rem;
+            }
+
+            .empty-text {
+                font-size: 0.9rem;
+                max-width: 300px;
+            }
+
+            /* Image Modal */
+            .image-modal {
+                display: none;
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background: rgba(15, 23, 42, 0.95);
+                z-index: 1000;
+                justify-content: center;
+                align-items: center;
+                cursor: pointer;
+            }
+
+            .image-modal.active {
+                display: flex;
+            }
+
+            .image-modal img {
+                max-width: 90%;
+                max-height: 90%;
+                object-fit: contain;
+                border-radius: var(--radius-lg);
+            }
+
+            .image-modal-close {
+                position: absolute;
+                top: 2rem;
+                right: 2rem;
+                background: rgba(255, 255, 255, 0.1);
+                border: none;
+                color: white;
+                width: 48px;
+                height: 48px;
+                border-radius: 50%;
+                cursor: pointer;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 1.5rem;
+                transition: all 0.2s;
+            }
+
+            .image-modal-close:hover {
+                background: rgba(255, 255, 255, 0.2);
+                transform: rotate(90deg);
+            }
+
+            /* Context Menu */
+            .context-menu {
+                display: none;
+                position: absolute;
+                background: white;
+                border: 1px solid var(--slate-200);
+                border-radius: var(--radius-md);
+                box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+                z-index: 50;
+                min-width: 150px;
+                overflow: hidden;
+            }
+
+            .context-menu.active {
+                display: block;
+            }
+
+            .context-menu-item {
+                padding: 0.75rem 1rem;
+                cursor: pointer;
+                font-size: 0.9rem;
+                display: flex;
+                align-items: center;
+                gap: 0.5rem;
+                transition: all 0.2s;
+            }
+
+            .context-menu-item:hover {
+                background: var(--slate-50);
+            }
+
+            .context-menu-item.delete {
+                color: var(--danger);
+            }
+
+            .context-menu-item.delete:hover {
+                background: #fef2f2;
+            }
+
+            /* Product Mention Autocomplete */
+            .mention-autocomplete {
+                display: none;
+                position: absolute;
+                background: white;
+                border: 1px solid var(--slate-200);
+                border-radius: var(--radius-md);
+                box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+                z-index: 100;
+                max-height: 250px;
+                overflow-y: auto;
+                min-width: 300px;
+                max-width: 400px;
+            }
+
+            .mention-autocomplete.active {
+                display: block;
+            }
+
+            .mention-autocomplete-header {
+                padding: 0.5rem 0.75rem;
+                background: var(--slate-50);
+                border-bottom: 1px solid var(--slate-200);
+                font-size: 0.75rem;
+                font-weight: 700;
+                color: var(--slate-500);
+                text-transform: uppercase;
+                letter-spacing: 0.05em;
+            }
+
+            .mention-item {
+                padding: 0.75rem;
+                cursor: pointer;
+                display: flex;
+                align-items: center;
+                gap: 0.75rem;
+                transition: all 0.15s;
+                border-bottom: 1px solid var(--slate-100);
+            }
+
+            .mention-item:last-child {
+                border-bottom: none;
+            }
+
+            .mention-item:hover,
+            .mention-item.active {
+                background: var(--primary-light);
+            }
+
+            .mention-item-icon {
+                width: 36px;
+                height: 36px;
+                background: var(--primary);
+                color: white;
+                border-radius: var(--radius-md);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 0.85rem;
+                font-weight: 700;
+                flex-shrink: 0;
+            }
+
+            .mention-item-info {
+                flex: 1;
+                min-width: 0;
+            }
+
+            .mention-item-sku {
+                font-weight: 700;
+                color: var(--slate-900);
+                font-size: 0.9rem;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+
+            .mention-item-name {
+                color: var(--slate-500);
+                font-size: 0.8rem;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+
+            .mention-tag {
+                display: inline-flex;
+                align-items: center;
+                gap: 0.25rem;
+                background: linear-gradient(135deg, var(--primary), var(--accent));
+                color: white;
+                padding: 0.15rem 0.5rem;
+                border-radius: 4px;
+                font-size: 0.85rem;
+                font-weight: 600;
+                cursor: pointer;
+                transition: all 0.2s;
+            }
+
+            .mention-tag:hover {
+                transform: translateY(-1px);
+                box-shadow: 0 2px 8px rgba(99, 102, 241, 0.3);
+            }
+
+            .mention-loading {
+                padding: 1rem;
+                text-align: center;
+                color: var(--slate-400);
+                font-size: 0.85rem;
+            }
+
+            .mention-no-results {
+                padding: 1rem;
+                text-align: center;
+                color: var(--slate-400);
+                font-size: 0.85rem;
+                font-style: italic;
+            }
+
+            /* Scrollbar */
+            ::-webkit-scrollbar {
+                width: 8px;
+            }
+
+            ::-webkit-scrollbar-track {
+                background: transparent;
+            }
+
+            ::-webkit-scrollbar-thumb {
+                background: var(--slate-300);
+                border-radius: 4px;
+            }
+
+            ::-webkit-scrollbar-thumb:hover {
+                background: var(--slate-400);
+            }
+
+            /* Responsive */
+            @media (max-width: 768px) {
+                .chat-container {
+                    height: calc(100vh - 70px);
+                }
+
+                .message {
+                    max-width: 90%;
+                }
+
+                .order-info h1 {
+                    font-size: 1rem;
+                }
+
+                .header-actions .online-indicator {
+                    display: none;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <!-- Header -->
+        <header class="chat-header">
+            <div class="header-left">
+                <button class="back-btn" onclick="goBack()">
+                    <i data-lucide="arrow-left"></i>
+                </button>
+                <div class="order-info">
+                    <h1>
+                        <i data-lucide="message-circle"></i>
+                        <span id="orderName">Ładowanie...</span>
+                    </h1>
+                    <div class="order-id" id="orderIdDisplay"></div>
+                    <span class="department-badge">
+                        <i data-lucide="warehouse"></i>
+                        <span id="deptName">Magazyn</span>
+                    </span>
+                </div>
+            </div>
+            <div class="header-actions">
+                <div class="online-indicator">
+                    <span class="online-dot"></span>
+                    <span id="onlineCount">Online</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Chat Container -->
+        <div class="chat-container">
+            <!-- Messages Area -->
+            <div class="messages-container" id="messagesContainer">
+                <div class="loading-state" id="loadingState">
+                    <div class="loading-spinner"></div>
+                    <span>Łączenie z czatem...</span>
+                </div>
+                <div class="messages-list" id="messagesList" style="display: none"></div>
+            </div>
+
+            <!-- Input Area -->
+            <div class="input-container">
+                <div class="input-wrapper">
+                    <!-- Reply Banner -->
+                    <div class="reply-banner" id="replyBanner">
+                        <div class="reply-info">
+                            <span class="reply-label">Odpowiedź do</span>
+                            <span class="reply-preview" id="replyPreview"></span>
+                        </div>
+                        <button class="reply-close" onclick="cancelReply()">
+                            <i data-lucide="x"></i>
+                        </button>
+                    </div>
+
+                    <!-- Image Preview -->
+                    <div class="image-preview-area" id="imagePreviewArea">
+                        <img class="image-preview-thumb" id="imagePreviewThumb" src="" alt="" />
+                        <div class="image-preview-info">
+                            <strong>Zdjęcie do wysłania</strong>
+                            <div id="imagePreviewName"></div>
+                        </div>
+                        <button class="image-preview-remove" onclick="removeImage()">
+                            <i data-lucide="trash-2"></i>
+                        </button>
+                    </div>
+
+                    <!-- Input Row -->
+                    <div class="input-row">
+                        <button
+                            class="attach-btn"
+                            onclick="document.getElementById('fileInput').click()"
+                            title="Dodaj zdjęcie"
+                        >
+                            <i data-lucide="image-plus"></i>
+                        </button>
+                        <input
+                            type="file"
+                            id="fileInput"
+                            accept="image/*"
+                            style="display: none"
+                            onchange="handleFileSelect(event)"
+                        />
+
+                        <div class="message-input-wrapper">
+                            <textarea
+                                class="message-input"
+                                id="messageInput"
+                                placeholder="Napisz wiadomość..."
+                                rows="1"
+                                onkeydown="handleKeyDown(event)"
+                                oninput="handleInput(event)"
+                            ></textarea>
+                        </div>
+
+                        <button
+                            class="send-btn"
+                            id="sendBtn"
+                            onclick="sendMessage()"
+                            title="Wyślij"
+                        >
+                            <i data-lucide="send"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Image Modal -->
+        <div class="image-modal" id="imageModal" onclick="closeImageModal()">
+            <button class="image-modal-close">
+                <i data-lucide="x"></i>
+            </button>
+            <img id="modalImage" src="" alt="" />
+        </div>
+
+        <!-- Product Mention Autocomplete -->
+        <div class="mention-autocomplete" id="mentionAutocomplete">
+            <div class="mention-autocomplete-header">Wybierz produkt</div>
+            <div class="mention-list" id="mentionList"></div>
+        </div>
+
+        <!-- Context Menu -->
+        <div class="context-menu" id="contextMenu">
+            <div class="context-menu-item" onclick="replyToMessage()">
+                <i data-lucide="reply"></i>
+                Odpowiedz
+            </div>
+            <div class="context-menu-item delete" id="deleteMenuItem" onclick="deleteMessage()">
+                <i data-lucide="trash-2"></i>
+                Usuń
+            </div>
+        </div>
+
+        <script>
+            // === CONFIGURATION ===
+            const SERVER_URL = window.location.origin;
+            const urlParams = new URLSearchParams(window.location.search);
+            const orderId = urlParams.get('orderId');
+            const orderName = urlParams.get('orderName') || orderId;
+            const department = urlParams.get('department') || 'magazyn';
+
+            // === STATE ===
+            let socket = null;
+            let currentUser = null;
+            let messages = [];
+            let replyingTo = null;
+            let selectedMessage = null;
+            let pendingImage = null;
+            let typingTimeout = null;
+            let isTyping = false;
+            let orderProducts = []; // Products for mention autocomplete
+            let mentionState = {
+                active: false,
+                query: '',
+                startIndex: -1,
+                selectedIndex: 0,
+            };
+
+            // === INITIALIZATION ===
+            document.addEventListener('DOMContentLoaded', async () => {
+                lucide.createIcons();
+
+                if (!orderId) {
+                    showError('Brak ID zamówienia');
+                    return;
+                }
+
+                // Update UI
+                document.getElementById('orderName').textContent = decodeURIComponent(orderName);
+                document.getElementById('orderIdDisplay').textContent = `ID: ${orderId}`;
+                document.getElementById('deptName').textContent =
+                    department.charAt(0).toUpperCase() + department.slice(1);
+
+                // Fetch user and connect
+                await fetchUserInfo();
+                connectSocket();
+
+                // Pre-fetch products for mentions
+                fetchOrderProducts();
+            });
+
+            async function fetchUserInfo() {
+                try {
+                    const response = await fetch(`${SERVER_URL}/api/auth/me`);
+                    if (response.ok) {
+                        const data = await response.json();
+                        currentUser = data.user;
+                    } else {
+                        currentUser = { username: 'Anonim' };
+                    }
+                } catch (e) {
+                    console.error('Error fetching user:', e);
+                    currentUser = { username: 'Anonim' };
+                }
+            }
+
+            function connectSocket() {
+                window.appSocketClient.getSocket({ url: SERVER_URL }).then((sharedSocket) => {
+                    socket = sharedSocket;
+
+                const initChatConnection = () => {
+                    console.log('[OrderChat] Connected');
+                    socket.emit('order_chat:join', { orderId, department });
+                };
+
+                socket.on('connect', initChatConnection);
+
+                // Jeśli socket już jest połączony, od razu zainicjalizuj
+                if (socket.connected) {
+                    console.log('[OrderChat] Socket already connected, initializing immediately');
+                    initChatConnection();
+                }
+
+                socket.on('order_chat:history', (data) => {
+                    document.getElementById('loadingState').style.display = 'none';
+                    document.getElementById('messagesList').style.display = 'flex';
+                    messages = data.messages;
+                    renderMessages();
+
+                    // Oznacz wiadomości jako przeczytane po otwarciu czatu
+                    if (data.unreadCount > 0 && orderId) {
+                        socket.emit('order_chat:read', { orderId });
+                    }
+                });
+
+                socket.on('order_chat:message:new', (data) => {
+                    console.log('[OrderChat] Otrzymano wiadomość:', data);
+                    const message = data.message;
+                    message.isMine = message.userId === currentUser?.username;
+                    messages.push(message);
+                    renderMessage(message, true);
+                    scrollToBottom();
+                });
+
+                socket.on('order_chat:message:confirm', (data) => {
+                    // Message sent confirmation
+                    console.log('Message sent:', data.messageId);
+                });
+
+                socket.on('order_chat:message:deleted', (data) => {
+                    const msg = messages.find((m) => m.id === data.messageId);
+                    if (msg) {
+                        msg.deleted = true;
+                        updateMessageUI(data.messageId);
+                    }
+                });
+
+                socket.on('order_chat:typing', (data) => {
+                    if (data.isTyping) {
+                        showTypingIndicator(data.userName);
+                    } else {
+                        hideTypingIndicator(data.userId);
+                    }
+                });
+
+                socket.on('order_chat:user_joined', (data) => {
+                    console.log('User joined:', data.userId);
+                });
+
+                socket.on('disconnect', () => {
+                    console.log('[OrderChat] Disconnected');
+                });
+
+                socket.on('error', (error) => {
+                    console.error('Socket error:', error);
+                });
+                });
+            }
+
+            // === MESSAGE RENDERING ===
+            function renderMessages() {
+                const container = document.getElementById('messagesList');
+                container.innerHTML = '';
+
+                let lastDate = null;
+                let hasShownUnreadDivider = false;
+
+                messages.forEach((msg, index) => {
+                    // Date divider
+                    const msgDate = new Date(msg.timestamp).toLocaleDateString('pl-PL');
+                    if (msgDate !== lastDate) {
+                        addDateDivider(container, msgDate);
+                        lastDate = msgDate;
+                    }
+
+                    // Unread divider
+                    if (!msg.isMine && !msg.read && !hasShownUnreadDivider && index > 0) {
+                        const prevMsg = messages[index - 1];
+                        if (prevMsg.read) {
+                            addUnreadDivider(container);
+                            hasShownUnreadDivider = true;
+                        }
+                    }
+
+                    renderMessage(msg, false);
+                });
+
+                scrollToBottom();
+            }
+
+            function renderMessage(msg, animate = false) {
+                const container = document.getElementById('messagesList');
+
+                const msgEl = document.createElement('div');
+                msgEl.className = `message ${msg.isMine ? 'own' : ''} ${msg.deleted ? 'deleted' : ''}`;
+                msgEl.id = `msg-${msg.id}`;
+                msgEl.dataset.id = msg.id;
+
+                if (animate) {
+                    msgEl.style.animation = 'messageSlide 0.3s ease';
+                }
+
+                const avatar = getAvatarHTML(msg);
+                const bubble = getMessageBubbleHTML(msg);
+
+                msgEl.innerHTML = avatar + bubble;
+
+                // Context menu for non-deleted messages
+                if (!msg.deleted && !msg.isMine) {
+                    msgEl.addEventListener('contextmenu', (e) => showContextMenu(e, msg));
+                }
+                if (!msg.deleted && msg.isMine) {
+                    msgEl.addEventListener('contextmenu', (e) => showContextMenu(e, msg, true));
+                }
+
+                container.appendChild(msgEl);
+                lucide.createIcons();
+            }
+
+            function getAvatarHTML(msg) {
+                if (msg.isMine) return '';
+
+                const initials = msg.userName ? msg.userName.substring(0, 2).toUpperCase() : '??';
+                return `
+                <div class="message-avatar">
+                    ${msg.userAvatar ? `<img src="${msg.userAvatar}" alt="">` : initials}
+                </div>
+            `;
+            }
+
+            function getMessageBubbleHTML(msg) {
+                const time = new Date(msg.timestamp).toLocaleTimeString('pl-PL', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                });
+                const statusIcon = msg.isMine ? getStatusIcon(msg) : '';
+
+                let content = '';
+
+                if (msg.deleted) {
+                    content = `<div class="message-text">Wiadomość została usunięta</div>`;
+                } else {
+                    if (msg.text) {
+                        content += `<div class="message-text">${renderMentions(msg.text)}</div>`;
+                    }
+                    if (msg.image) {
+                        console.log('[OrderChat] Renderowanie zdjęcia:', msg.image);
+                        // Ścieżka powinna być względna: czatzamowieniazdjecia/filename.png
+                        // Która rozwiązuje się do /dzialy/magazyn/czatzamowieniazdjecia/filename.png
+                        const imgPath = msg.image.startsWith('czatzamowieniazdjecia/')
+                            ? msg.image
+                            : `czatzamowieniazdjecia/${msg.image}`;
+                        console.log('[OrderChat] Pełna ścieżka zdjęcia:', imgPath);
+                        content += `<img class="message-image" src="${imgPath}" alt="Zdjęcie" onclick="openImageModal('${imgPath}')" onerror="this.onerror=null; this.style.display='none'; console.error('[OrderChat] Błąd ładowania zdjęcia:', this.src);">`;
+                    }
+                }
+
+                return `
+                <div class="message-content">
+                    ${
+                        !msg.isMine
+                            ? `
+                        <div class="message-header">
+                            <span class="message-author">${escapeHtml(msg.userName)}</span>
+                            <span class="message-dept">${escapeHtml(msg.userDept || '')}</span>
+                        </div>
+                    `
+                            : ''
+                    }
+                    <div class="message-bubble">
+                        ${content}
+                    </div>
+                    <div class="message-footer">
+                        <span class="message-time">${time}</span>
+                        ${statusIcon}
+                    </div>
+                </div>
+            `;
+            }
+
+            function getStatusIcon(msg) {
+                // Simple status - could be expanded
+                return '<span class="message-status status-read"><i data-lucide="check-check" style="width:14px;height:14px;"></i></span>';
+            }
+
+            function updateMessageUI(messageId) {
+                const msgEl = document.getElementById(`msg-${messageId}`);
+                if (msgEl) {
+                    const msg = messages.find((m) => m.id === messageId);
+                    if (msg) {
+                        msgEl.className = `message ${msg.isMine ? 'own' : ''} deleted`;
+                        const bubble = msgEl.querySelector('.message-bubble');
+                        if (bubble) {
+                            bubble.innerHTML =
+                                '<div class="message-text">Wiadomość została usunięta</div>';
+                        }
+                    }
+                }
+            }
+
+            function addDateDivider(container, date) {
+                const divider = document.createElement('div');
+                divider.className = 'date-divider';
+                divider.innerHTML = `<span>${date}</span>`;
+                container.appendChild(divider);
+            }
+
+            function addUnreadDivider(container) {
+                const divider = document.createElement('div');
+                divider.className = 'unread-divider';
+                divider.innerHTML = `<span>Nieprzeczytane</span>`;
+                container.appendChild(divider);
+            }
+
+            // === TYPING INDICATOR ===
+            function showTypingIndicator(userName) {
+                hideTypingIndicator();
+
+                const container = document.getElementById('messagesList');
+                const indicator = document.createElement('div');
+                indicator.className = 'typing-indicator';
+                indicator.id = 'typingIndicator';
+                indicator.innerHTML = `
+                <div class="typing-dots">
+                    <div class="typing-dot"></div>
+                    <div class="typing-dot"></div>
+                    <div class="typing-dot"></div>
+                </div>
+                <span class="typing-text">${escapeHtml(userName)} pisze...</span>
+            `;
+                container.appendChild(indicator);
+                scrollToBottom();
+            }
+
+            function hideTypingIndicator(userId) {
+                const indicator = document.getElementById('typingIndicator');
+                if (indicator) {
+                    indicator.remove();
+                }
+            }
+
+            // === INPUT HANDLING ===
+            function handleKeyDown(e) {
+                // Obsługa autocomplete wzmianki
+                if (mentionState.active) {
+                    if (e.key === 'ArrowDown') {
+                        e.preventDefault();
+                        selectNextMention();
+                        return;
+                    }
+                    if (e.key === 'ArrowUp') {
+                        e.preventDefault();
+                        selectPrevMention();
+                        return;
+                    }
+                    if (e.key === 'Enter' || e.key === 'Tab') {
+                        e.preventDefault();
+                        insertSelectedMention();
+                        return;
+                    }
+                    if (e.key === 'Escape') {
+                        hideMentionAutocomplete();
+                        return;
+                    }
+                }
+
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    sendMessage();
+                }
+            }
+
+            function handleInput(e) {
+                const textarea = e.target;
+                const cursorPosition = textarea.selectionStart;
+                const text = textarea.value;
+
+                // Auto-resize textarea
+                textarea.style.height = 'auto';
+                textarea.style.height = Math.min(textarea.scrollHeight, 120) + 'px';
+
+                // Sprawdź czy użytkownik wpisał @
+                const beforeCursor = text.substring(0, cursorPosition);
+                const afterCursor = text.substring(cursorPosition);
+                const lastAtIndex = beforeCursor.lastIndexOf('@');
+
+                if (lastAtIndex !== -1) {
+                    const textAfterAt = beforeCursor.substring(lastAtIndex + 1);
+                    const hasSpaceAfterAt = textAfterAt.includes(' ');
+
+                    if (!hasSpaceAfterAt && (lastAtIndex === 0 || text[lastAtIndex - 1] === ' ')) {
+                        // Użytkownik wpisuje wzmiankę
+                        mentionState.active = true;
+                        mentionState.query = textAfterAt.toLowerCase();
+                        mentionState.startIndex = lastAtIndex;
+                        showMentionAutocomplete(textAfterAt);
+                    } else {
+                        hideMentionAutocomplete();
+                    }
+                } else {
+                    hideMentionAutocomplete();
+                }
+
+                // Typing indicator
+                if (!isTyping) {
+                    isTyping = true;
+                    socket.emit('order_chat:typing:start', { orderId });
+                }
+
+                clearTimeout(typingTimeout);
+                typingTimeout = setTimeout(() => {
+                    isTyping = false;
+                    socket.emit('order_chat:typing:stop', { orderId });
+                }, 1000);
+            }
+
+            // === MENTION AUTOCOMPLETE ===
+            async function fetchOrderProducts() {
+                if (orderProducts.length > 0) return;
+
+                try {
+                    console.log('[OrderChat] Pobieranie produktów dla zamówienia:', orderId);
+
+                    const endpoint =
+                        `${SERVER_URL}/orders?tab=${encodeURIComponent(orderId)}` +
+                        `&department=${encodeURIComponent(department || 'progi')}`;
+
+                    const response = await fetch(endpoint);
+                    if (!response.ok) {
+                        console.warn('[OrderChat] Nie udało się pobrać produktów');
+                        return;
+                    }
+
+                    const data = await response.json();
+                    console.log('[OrderChat] Pobrane dane:', data);
+
+                    // Wyciągnij produkty z odpowiedzi
+                    let products = [];
+                    if (Array.isArray(data)) {
+                        products = data;
+                    } else if (data && Array.isArray(data.orders)) {
+                        products = data.orders;
+                    } else if (data && data.orders) {
+                        products = data.orders;
+                    }
+
+                    // Zmapuj produkty do formatu z SKU i nazwą
+                    orderProducts = products
+                        .map((p) => ({
+                            sku: p['SKU'] || p.sku || p.sku || p.SKU || '',
+                            name: p.Model || p.model || p.name || p.Nazwa || 'Produkt',
+                        }))
+                        .filter((p) => p.sku || p.name);
+
+                    console.log('[OrderChat] Przetworzone produkty:', orderProducts.length);
+                } catch (e) {
+                    console.error('[OrderChat] Błąd pobierania produktów:', e);
+                }
+            }
+
+            function showMentionAutocomplete(query) {
+                const container = document.getElementById('mentionAutocomplete');
+                const list = document.getElementById('mentionList');
+
+                if (orderProducts.length === 0) {
+                    fetchOrderProducts().then(() => filterAndShowMentions(query));
+                } else {
+                    filterAndShowMentions(query);
+                }
+
+                // Pozycjonowanie dropdownu
+                const textarea = document.getElementById('messageInput');
+                const rect = textarea.getBoundingClientRect();
+                container.style.left = rect.left + 'px';
+                container.style.top = rect.top - 250 + 'px';
+            }
+
+            function filterAndShowMentions(query) {
+                const container = document.getElementById('mentionAutocomplete');
+                const list = document.getElementById('mentionList');
+                const lowerQuery = query.toLowerCase();
+
+                // Filtruj produkty
+                const filtered = orderProducts
+                    .filter((p) => {
+                        const skuMatch = p.sku && p.sku.toLowerCase().includes(lowerQuery);
+                        const nameMatch = p.name && p.name.toLowerCase().includes(lowerQuery);
+                        return skuMatch || nameMatch;
+                    })
+                    .slice(0, 10); // Max 10 wyników
+
+                if (filtered.length === 0) {
+                    list.innerHTML = '<div class="mention-no-results">Brak produktów</div>';
+                } else {
+                    list.innerHTML = filtered
+                        .map(
+                            (p, index) => `
+                    <div class="mention-item ${index === 0 ? 'active' : ''}" data-index="${index}" data-sku="${escapeHtml(p.sku)}" data-name="${escapeHtml(p.name)}">
+                        <div class="mention-item-icon">
+                            <i data-lucide="package" style="width: 20px; height: 20px;"></i>
+                        </div>
+                        <div class="mention-item-info">
+                            <div class="mention-item-sku">${escapeHtml(p.sku) || 'Brak SKU'}</div>
+                            <div class="mention-item-name">${escapeHtml(p.name)}</div>
+                        </div>
+                    </div>
+                `,
+                        )
+                        .join('');
+
+                    // Dodaj event listeners
+                    list.querySelectorAll('.mention-item').forEach((item) => {
+                        item.addEventListener('click', () => {
+                            selectMentionItem(parseInt(item.dataset.index));
+                            insertSelectedMention();
+                        });
+                        item.addEventListener('mouseenter', () => {
+                            selectMentionItem(parseInt(item.dataset.index));
+                        });
+                    });
+                }
+
+                container.classList.add('active');
+                lucide.createIcons({ root: list });
+
+                mentionState.selectedIndex = 0;
+            }
+
+            function selectNextMention() {
+                const items = document.querySelectorAll('.mention-item');
+                if (items.length === 0) return;
+                mentionState.selectedIndex = (mentionState.selectedIndex + 1) % items.length;
+                updateMentionSelection();
+            }
+
+            function selectPrevMention() {
+                const items = document.querySelectorAll('.mention-item');
+                if (items.length === 0) return;
+                mentionState.selectedIndex =
+                    (mentionState.selectedIndex - 1 + items.length) % items.length;
+                updateMentionSelection();
+            }
+
+            function selectMentionItem(index) {
+                mentionState.selectedIndex = index;
+                updateMentionSelection();
+            }
+
+            function updateMentionSelection() {
+                document.querySelectorAll('.mention-item').forEach((item, i) => {
+                    item.classList.toggle('active', i === mentionState.selectedIndex);
+                });
+            }
+
+            function insertSelectedMention() {
+                const items = document.querySelectorAll('.mention-item');
+                if (items.length === 0 || mentionState.selectedIndex >= items.length) {
+                    hideMentionAutocomplete();
+                    return;
+                }
+
+                const selected = items[mentionState.selectedIndex];
+                const sku = selected.dataset.sku;
+                const name = selected.dataset.name;
+
+                const textarea = document.getElementById('messageInput');
+                const text = textarea.value;
+                const beforeMention = text.substring(0, mentionState.startIndex);
+                const afterMention = text.substring(textarea.selectionStart);
+
+                // Wstaw wzmiankę w formacie @SKU (Nazwa)
+                const mentionText = sku ? `@${sku}` : `@${name}`;
+                textarea.value = beforeMention + mentionText + ' ' + afterMention;
+
+                // Ustaw kursor po wzmiance
+                const newCursorPos = beforeMention.length + mentionText.length + 1;
+                textarea.setSelectionRange(newCursorPos, newCursorPos);
+                textarea.focus();
+
+                hideMentionAutocomplete();
+
+                // Trigger input event dla auto-resize
+                textarea.dispatchEvent(new Event('input'));
+            }
+
+            function hideMentionAutocomplete() {
+                document.getElementById('mentionAutocomplete').classList.remove('active');
+                mentionState.active = false;
+                mentionState.query = '';
+                mentionState.startIndex = -1;
+                mentionState.selectedIndex = 0;
+            }
+
+            // Renderowanie wzmianek w wiadomościach
+            function renderMentions(text) {
+                if (!text) return '';
+
+                // Najpierw escapuj cały tekst
+                let escapedText = escapeHtml(text);
+
+                // Znajdź wzmianki w formacie @SKU lub @Nazwa
+                // Musimy znaleźć wzmianki w oryginalnym tekście i zastąpić je w escapowanym
+                const mentionRegex = /@([a-zA-Z0-9_-]+)/g;
+                const mentions = [];
+                let match;
+
+                while ((match = mentionRegex.exec(text)) !== null) {
+                    mentions.push({
+                        fullMatch: match[0],
+                        mention: match[1],
+                        index: match.index,
+                    });
+                }
+
+                // Przetwarzaj wzmianki od końca, aby nie przesuwać indeksów
+                for (let i = mentions.length - 1; i >= 0; i--) {
+                    const { fullMatch, mention } = mentions[i];
+
+                    // Znajdź produkt
+                    const product = orderProducts.find(
+                        (p) =>
+                            p.sku === mention ||
+                            p.name === mention ||
+                            (p.sku && p.sku.includes(mention)) ||
+                            (p.name && p.name.includes(mention)),
+                    );
+
+                    const displayText = product ? product.sku || mention : mention;
+                    const title = product ? product.name : '';
+                    const productData = product
+                        ? JSON.stringify(product).replace(/"/g, '&quot;')
+                        : '';
+
+                    const mentionHtml = `<span class="mention-tag" title="${escapeHtml(title)}" onclick="showProductDetails('${escapeHtml(productData || '')}', '${escapeHtml(mention)}')"><i data-lucide="package" style="width: 12px; height: 12px;"></i> ${escapeHtml(displayText)}</span>`;
+
+                    // Zastąp wzmiankę w escapowanym tekście
+                    const beforeMention = escapedText.substring(0, mentions[i].index);
+                    const afterMention = escapedText.substring(
+                        mentions[i].index + fullMatch.length,
+                    );
+                    escapedText = beforeMention + mentionHtml + afterMention;
+                }
+
+                return escapedText;
+            }
+
+            // Inicjalizacja Broadcast Channel do komunikacji między oknami
+            let broadcastChannel = null;
+
+            // Spróbuj utworzyć Broadcast Channel (nowoczesne przeglądarki)
+            try {
+                broadcastChannel = new BroadcastChannel('order_chat_channel');
+                console.log('[OrderChat] Broadcast Channel utworzony');
+            } catch (e) {
+                console.warn('[OrderChat] Broadcast Channel niedostępny, użyję localStorage');
+            }
+
+            // Pokazuje szczegóły produktu po kliknięciu na wzmiankę
+            function showProductDetails(productData, mention) {
+                if (!productData) {
+                    showNotification('Nie znaleziono szczegółów produktu', 'info');
+                    return;
+                }
+
+                try {
+                    const product = JSON.parse(productData.replace(/&quot;/g, '"'));
+                    const messageData = {
+                        type: 'highlightProduct',
+                        orderId: orderId,
+                        sku: product.sku,
+                        name: product.name,
+                        department: department,
+                        timestamp: Date.now(),
+                    };
+
+                    // Unikalny klucz dla tego żądania
+                    const requestKey = `highlight_${orderId}_${Date.now()}`;
+                    let windowOpened = false;
+
+                    // Funkcja sprawdzająca czy jakieś okno odpowiedziało
+                    function checkResponse() {
+                        const response = localStorage.getItem(requestKey + '_response');
+                        if (response) {
+                            console.log(
+                                '[OrderChat] Otrzymano odpowiedź - okno już istnieje:',
+                                response,
+                            );
+                            localStorage.removeItem(requestKey + '_response');
+                            showNotification(
+                                'Przenoszę do produktu w otwartym oknie...',
+                                'success',
+                            );
+                            return true;
+                        }
+                        return false;
+                    }
+
+                    // 1. Najpierw spróbuj przez Broadcast Channel (najszybsze)
+                    if (broadcastChannel) {
+                        broadcastChannel.postMessage(messageData);
+                        console.log(
+                            '[OrderChat] Wysłano przez Broadcast Channel:',
+                            product.sku || product.name,
+                        );
+                    }
+
+                    // 2. Zapisz w localStorage (fallback dla starszych przeglądarek)
+                    localStorage.setItem(
+                        'order_chat_highlight',
+                        JSON.stringify({
+                            ...messageData,
+                            requestKey: requestKey,
+                        }),
+                    );
+
+                    // 3. Poczekaj krótką chwilę na odpowiedź
+                    setTimeout(() => {
+                        if (!checkResponse()) {
+                            // Nikt nie odpowiedział - okno nie istnieje, otwórz nowe
+                            console.log('[OrderChat] Brak odpowiedzi, otwieram nowe okno...');
+                            openOrderWindow(messageData, requestKey);
+                        }
+                    }, 300); // 300ms wystarczy na odpowiedź
+                } catch (e) {
+                    console.error('Błąd parsowania danych produktu:', e);
+                }
+            }
+
+            // Otwiera nowe okno zamówienia
+            function openOrderWindow(messageData, requestKey) {
+                // Zbuduj URL do strony zamówienia
+                let orderUrl = '';
+                if (department === 'progi') {
+                    orderUrl = `/dzialy/progi/order.html?tab=${encodeURIComponent(orderId)}`;
+                } else {
+                    orderUrl = `/dzialy/${department}/order.html?tab=${encodeURIComponent(orderId)}`;
+                }
+
+                // Otwórz nowe okno
+                const orderWindow = window.open(
+                    orderUrl,
+                    `order_${orderId}`,
+                    'width=1400,height=900,scrollbars=yes,resizable=yes',
+                );
+
+                if (orderWindow) {
+                    showNotification('Otwieram zamówienie i przechodzę do produktu...', 'info');
+
+                    // Sprawdzaj czy okno się załadowało i wyślij wiadomość
+                    let attempts = 0;
+                    const maxAttempts = 30;
+
+                    const checkAndSend = setInterval(() => {
+                        attempts++;
+
+                        if (orderWindow.closed) {
+                            clearInterval(checkAndSend);
+                            console.log('[OrderChat] Okno zostało zamknięte');
+                            return;
+                        }
+
+                        // Spróbuj wysłać postMessage (działa gdy okno jest gotowe)
+                        try {
+                            orderWindow.postMessage(
+                                {
+                                    ...messageData,
+                                    fromChat: true,
+                                },
+                                '*',
+                            );
+
+                            // Jeśli się udało, przerwij
+                            if (attempts > 3) {
+                                // Poczekaj minimum 3 sekundy
+                                console.log('[OrderChat] Wysłano do nowego okna');
+                                clearInterval(checkAndSend);
+                            }
+                        } catch (e) {
+                            // Okno jeszcze nie gotowe
+                        }
+
+                        if (attempts >= maxAttempts) {
+                            clearInterval(checkAndSend);
+                            console.warn('[OrderChat] Timeout oczekiwania na okno');
+                        }
+                    }, 1000);
+                } else {
+                    showNotification(
+                        'Nie udało się otworzyć okna. Sprawdź blokadę popupów.',
+                        'error',
+                    );
+                }
+            }
+
+            // Pokazuje powiadomienie toast
+            function showNotification(message, type = 'info') {
+                window.AppToasts?.show?.({ variant: type, message });
+            }
+
+            function handleFileSelect(e) {
+                const file = e.target.files[0];
+                if (!file) return;
+
+                if (!file.type.startsWith('image/')) {
+                    showNotification('Wybierz plik obrazu', 'warning');
+                    return;
+                }
+
+                console.log(
+                    '[OrderChat] Wybrano plik:',
+                    file.name,
+                    'rozmiar:',
+                    file.size,
+                    'typ:',
+                    file.type,
+                );
+
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    pendingImage = e.target.result;
+                    console.log(
+                        '[OrderChat] Plik załadowany jako base64, długość:',
+                        pendingImage.length,
+                    );
+                    showImagePreview(file.name);
+                };
+                reader.onerror = (err) => {
+                    console.error('[OrderChat] Błąd odczytu pliku:', err);
+                };
+                reader.readAsDataURL(file);
+            }
+
+            function showImagePreview(filename) {
+                document.getElementById('imagePreviewThumb').src = pendingImage;
+                document.getElementById('imagePreviewName').textContent = filename;
+                document.getElementById('imagePreviewArea').classList.add('active');
+            }
+
+            function removeImage() {
+                pendingImage = null;
+                document.getElementById('imagePreviewArea').classList.remove('active');
+                document.getElementById('fileInput').value = '';
+            }
+
+            // === MESSAGE ACTIONS ===
+            function sendMessage() {
+                const input = document.getElementById('messageInput');
+                const text = input.value.trim();
+
+                if (!text && !pendingImage) return;
+
+                console.log('[OrderChat] Wysyłanie wiadomości:', {
+                    orderId,
+                    textLength: text?.length,
+                    imageLength: pendingImage?.length,
+                    hasImage: !!pendingImage,
+                });
+
+                // Sprawdź czy obraz nie jest za duży (max 5MB)
+                if (pendingImage && pendingImage.length > 7 * 1024 * 1024) {
+                    // base64 jest ~33% większy niż binarny
+                    showNotification('Zdjęcie jest za duże. Maksymalny rozmiar to 5MB.', 'error');
+                    return;
+                }
+
+                socket.emit('order_chat:message', {
+                    orderId,
+                    text,
+                    image: pendingImage,
+                });
+
+                // Clear input
+                input.value = '';
+                input.style.height = 'auto';
+                removeImage();
+                cancelReply();
+
+                // Stop typing
+                isTyping = false;
+                socket.emit('order_chat:typing:stop', { orderId });
+            }
+
+            function showContextMenu(e, msg, isOwn = false) {
+                e.preventDefault();
+                selectedMessage = msg;
+
+                const menu = document.getElementById('contextMenu');
+                const deleteItem = document.getElementById('deleteMenuItem');
+
+                // Show/hide delete option
+                const canManageChat = (currentUser?.access?.modules || []).some((access) => access.moduleSlug === 'chat' && access.accessLevel === 'manage');
+                deleteItem.style.display = isOwn || canManageChat ? 'flex' : 'none';
+
+                menu.style.left = e.pageX + 'px';
+                menu.style.top = e.pageY + 'px';
+                menu.classList.add('active');
+
+                // Close on click elsewhere
+                setTimeout(() => {
+                    document.addEventListener('click', hideContextMenu, { once: true });
+                }, 0);
+            }
+
+            function hideContextMenu() {
+                document.getElementById('contextMenu').classList.remove('active');
+            }
+
+            function replyToMessage() {
+                if (!selectedMessage) return;
+                replyingTo = selectedMessage;
+
+                document.getElementById('replyPreview').textContent =
+                    selectedMessage.text?.substring(0, 50) || 'Zdjęcie';
+                document.getElementById('replyBanner').classList.add('active');
+                document.getElementById('messageInput').focus();
+            }
+
+            function cancelReply() {
+                replyingTo = null;
+                document.getElementById('replyBanner').classList.remove('active');
+            }
+
+            async function deleteMessage() {
+                if (!selectedMessage) return;
+
+                if (await confirm('Czy na pewno chcesz usunąć tę wiadomość?')) {
+                    socket.emit('order_chat:delete', {
+                        orderId,
+                        messageId: selectedMessage.id,
+                    });
+                }
+                hideContextMenu();
+            }
+
+            // === IMAGE MODAL ===
+            function openImageModal(src) {
+                console.log('[OrderChat] Otwieranie zdjęcia:', src);
+                // Upewnij się że ścieżka jest poprawna
+                const fullSrc = src.startsWith('http') ? src : src.startsWith('/') ? src : src;
+                document.getElementById('modalImage').src = fullSrc;
+                document.getElementById('imageModal').classList.add('active');
+            }
+
+            function closeImageModal() {
+                document.getElementById('imageModal').classList.remove('active');
+            }
+
+            // === UTILITIES ===
+            function scrollToBottom() {
+                const container = document.getElementById('messagesContainer');
+                container.scrollTop = container.scrollHeight;
+            }
+
+            function escapeHtml(text) {
+                if (!text) return '';
+                const div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML;
+            }
+
+            function goBack() {
+                if (window.opener) {
+                    window.close();
+                } else {
+                    window.history.back();
+                }
+            }
+
+            function showError(message) {
+                document.getElementById('loadingState').innerHTML = `
+                <div class="empty-state">
+                    <div class="empty-icon">
+                        <i data-lucide="alert-circle" style="width:40px;height:40px;color:var(--danger);"></i>
+                    </div>
+                    <div class="empty-title">Błąd</div>
+                    <div class="empty-text">${message}</div>
+                </div>
+            `;
+                lucide.createIcons();
+            }
+
+            // Close modal on escape
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    closeImageModal();
+                    hideContextMenu();
+                }
+            });
+        </script>
+    </body>
+</html>

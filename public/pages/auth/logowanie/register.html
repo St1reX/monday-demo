@@ -1,0 +1,588 @@
+<!doctype html>
+<html lang="pl">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Rejestracja - System Zarządzania</title>
+        <script src="/components/shared/config.js"></script>
+        <script src="https://cdn.tailwindcss.com"></script>
+        <link
+            href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+            rel="stylesheet"
+        />
+        <style>
+            :root {
+                --panel: rgba(255, 255, 255, 0.9);
+                --panel-border: rgba(255, 255, 255, 0.42);
+                --ink: #102033;
+                --muted: #64748b;
+                --blue: #2563eb;
+                --blue-dark: #1d4ed8;
+                --green: #059669;
+                --line: #dbe4f0;
+            }
+
+            * {
+                box-sizing: border-box;
+            }
+
+            body {
+                min-height: 100vh;
+                margin: 0;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                overflow: hidden;
+                color: var(--ink);
+                font-family: 'Inter', sans-serif;
+                background: url('reperaturki.png') center / cover no-repeat fixed;
+            }
+
+            body::before {
+                content: '';
+                position: fixed;
+                inset: 0;
+                background:
+                    linear-gradient(90deg, rgba(8, 16, 32, 0.76), rgba(15, 23, 42, 0.38) 47%, rgba(8, 16, 32, 0.72)),
+                    linear-gradient(180deg, rgba(15, 23, 42, 0.16), rgba(15, 23, 42, 0.68));
+                z-index: 0;
+            }
+
+            .login-shell {
+                position: relative;
+                z-index: 1;
+                width: min(100%, 1080px);
+                min-height: 620px;
+                margin: 2rem;
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) 430px;
+                border: 1px solid rgba(255, 255, 255, 0.22);
+                border-radius: 8px;
+                overflow: hidden;
+                background: rgba(15, 23, 42, 0.42);
+                box-shadow: 0 24px 80px rgba(2, 8, 23, 0.42);
+                backdrop-filter: blur(18px);
+                -webkit-backdrop-filter: blur(18px);
+                animation: fadeIn 0.55s ease-out;
+            }
+
+            .brand-panel {
+                position: relative;
+                display: flex;
+                min-height: 100%;
+                padding: 2.5rem;
+                flex-direction: column;
+                justify-content: space-between;
+                color: #ffffff;
+                background:
+                    linear-gradient(135deg, rgba(37, 99, 235, 0.24), rgba(14, 165, 233, 0.08)),
+                    rgba(15, 23, 42, 0.18);
+            }
+
+            .brand-panel::after {
+                content: '';
+                position: absolute;
+                inset: 0;
+                background-image:
+                    linear-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px),
+                    linear-gradient(90deg, rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+                background-size: 52px 52px;
+                mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0.72), transparent);
+                pointer-events: none;
+            }
+
+            .brand-content,
+            .brand-meta {
+                position: relative;
+                z-index: 1;
+            }
+
+            .brand-kicker {
+                display: inline-flex;
+                width: fit-content;
+                margin-bottom: 1.4rem;
+                padding: 0.42rem 0.72rem;
+                border: 1px solid rgba(255, 255, 255, 0.2);
+                border-radius: 999px;
+                background: rgba(255, 255, 255, 0.1);
+                color: rgba(255, 255, 255, 0.78);
+                font-size: 0.76rem;
+                font-weight: 700;
+                letter-spacing: 0.08em;
+                text-transform: uppercase;
+            }
+
+            .brand-title {
+                max-width: 560px;
+                margin: 0;
+                font-size: clamp(2.35rem, 5vw, 4.8rem);
+                font-weight: 800;
+                line-height: 0.96;
+                letter-spacing: 0;
+            }
+
+            .brand-copy {
+                max-width: 470px;
+                margin: 1.25rem 0 0;
+                color: rgba(255, 255, 255, 0.74);
+                font-size: 1rem;
+                line-height: 1.65;
+            }
+
+            .brand-meta {
+                display: grid;
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                gap: 0.75rem;
+                max-width: 560px;
+            }
+
+            .brand-stat {
+                padding: 0.8rem;
+                border: 1px solid rgba(255, 255, 255, 0.16);
+                border-radius: 8px;
+                background: rgba(255, 255, 255, 0.1);
+            }
+
+            .brand-stat strong {
+                display: block;
+                color: #ffffff;
+                font-size: 0.95rem;
+            }
+
+            .brand-stat span {
+                color: rgba(255, 255, 255, 0.58);
+                font-size: 0.72rem;
+            }
+
+            .form-panel {
+                display: flex;
+                align-items: center;
+                padding: 2rem;
+                background: var(--panel);
+            }
+
+            .auth-card {
+                width: 100%;
+            }
+
+            .auth-header {
+                margin-bottom: 1.6rem;
+            }
+
+            .auth-eyebrow {
+                margin: 0 0 0.45rem;
+                color: var(--blue);
+                font-size: 0.75rem;
+                font-weight: 800;
+                letter-spacing: 0.08em;
+                text-transform: uppercase;
+            }
+
+            .auth-title {
+                margin: 0;
+                color: var(--ink);
+                font-size: 1.85rem;
+                font-weight: 800;
+                line-height: 1.15;
+            }
+
+            .auth-subtitle {
+                margin: 0.65rem 0 0;
+                color: var(--muted);
+                font-size: 0.92rem;
+                line-height: 1.55;
+            }
+
+            .field-group {
+                margin-bottom: 0.92rem;
+            }
+
+            .login-label {
+                display: block;
+                margin-bottom: 0.45rem;
+                color: #334155;
+                font-size: 0.82rem;
+                font-weight: 700;
+            }
+
+            .input-line {
+                width: 100%;
+                height: 48px;
+                padding: 0 0.95rem;
+                border: 1px solid var(--line);
+                border-radius: 8px;
+                outline: none;
+                background: #f8fafc;
+                color: var(--ink);
+                font-size: 1rem;
+                transition:
+                    border-color 0.2s ease,
+                    box-shadow 0.2s ease,
+                    background 0.2s ease;
+            }
+
+            .input-line:focus {
+                border-color: rgba(37, 99, 235, 0.72);
+                background: #ffffff;
+                box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12);
+            }
+
+            .input-line::placeholder {
+                color: #94a3b8;
+            }
+
+            .btn-blue {
+                display: inline-flex;
+                width: 100%;
+                height: 50px;
+                align-items: center;
+                justify-content: center;
+                margin-top: 0.25rem;
+                border: 0;
+                border-radius: 8px;
+                background: linear-gradient(135deg, var(--blue), #0ea5e9);
+                color: white;
+                cursor: pointer;
+                font-size: 0.9rem;
+                font-weight: 800;
+                letter-spacing: 0.04em;
+                text-transform: uppercase;
+                box-shadow: 0 14px 28px rgba(37, 99, 235, 0.28);
+                transition:
+                    transform 0.2s ease,
+                    box-shadow 0.2s ease,
+                    background 0.2s ease;
+            }
+
+            .btn-blue:hover {
+                transform: translateY(-1px);
+                box-shadow: 0 18px 34px rgba(37, 99, 235, 0.34);
+            }
+
+            .btn-blue:disabled {
+                opacity: 0.62;
+                cursor: not-allowed;
+                transform: none;
+                box-shadow: none;
+            }
+
+            .auth-link {
+                display: block;
+                margin-top: 1.05rem;
+                color: #475569;
+                font-size: 0.84rem;
+                text-align: center;
+                text-decoration: none;
+                transition: color 0.2s ease;
+            }
+
+            .auth-link strong {
+                color: var(--blue-dark);
+                font-weight: 800;
+            }
+
+            .auth-link:hover {
+                color: var(--blue-dark);
+            }
+
+            .activation-note {
+                margin-top: 1rem;
+                padding: 0.85rem;
+                border: 1px solid rgba(37, 99, 235, 0.14);
+                border-radius: 8px;
+                background: #eff6ff;
+                color: #1e3a8a;
+                font-size: 0.78rem;
+                font-weight: 600;
+                line-height: 1.55;
+                text-align: center;
+            }
+
+            #msg-box {
+                margin-bottom: 1rem;
+                padding: 0.85rem 0.95rem;
+                border-radius: 8px;
+                font-size: 0.86rem;
+                font-weight: 600;
+                text-align: center;
+            }
+
+            #msg-box.error {
+                border: 1px solid rgba(220, 38, 38, 0.24);
+                background: #fef2f2;
+                color: #b91c1c;
+            }
+
+            #msg-box.success {
+                border: 1px solid rgba(5, 150, 105, 0.22);
+                background: #ecfdf5;
+                color: var(--green);
+            }
+
+            .footer-copyright {
+                position: fixed;
+                right: 0;
+                bottom: 12px;
+                left: 0;
+                z-index: 2;
+                padding: 0 20px;
+                color: rgba(255, 255, 255, 0.5);
+                cursor: default;
+                font-size: 10px;
+                text-align: center;
+                transition: color 0.4s ease;
+            }
+
+            .copyright-extra {
+                display: inline-block;
+                max-width: 0;
+                overflow: hidden;
+                opacity: 0;
+                vertical-align: bottom;
+                white-space: nowrap;
+                transition: all 0.6s ease;
+            }
+
+            .footer-copyright:hover {
+                color: rgba(255, 255, 255, 0.86);
+            }
+
+            .footer-copyright:hover .copyright-extra {
+                max-width: 1000px;
+                margin-left: 5px;
+                opacity: 1;
+            }
+
+            @keyframes fadeIn {
+                from {
+                    opacity: 0;
+                    transform: translateY(10px) scale(0.99);
+                }
+
+                to {
+                    opacity: 1;
+                    transform: translateY(0) scale(1);
+                }
+            }
+
+            @media (max-width: 860px) {
+                body {
+                    align-items: stretch;
+                    min-height: 100dvh;
+                    overflow-y: auto;
+                }
+
+                .login-shell {
+                    grid-template-columns: 1fr;
+                    min-height: 100dvh;
+                    margin: 0;
+                    border: 0;
+                    border-radius: 0;
+                }
+
+                .brand-panel {
+                    min-height: 230px;
+                    padding: 1.5rem;
+                }
+
+                .brand-title {
+                    font-size: 2.25rem;
+                }
+
+                .brand-copy,
+                .brand-meta {
+                    display: none;
+                }
+
+                .form-panel {
+                    align-items: flex-start;
+                    padding: 1.5rem;
+                }
+            }
+
+            @media (max-width: 480px) {
+                .brand-panel {
+                    min-height: 190px;
+                    padding: 1.2rem;
+                }
+
+                .brand-title {
+                    font-size: 1.9rem;
+                }
+
+                .form-panel {
+                    padding: 1.2rem;
+                }
+
+                .auth-title {
+                    font-size: 1.55rem;
+                }
+            }
+        </style>
+        <link rel="icon" type="image/png" href="/favicon.png" />
+    </head>
+
+    <body>
+        <main class="login-shell">
+            <section class="brand-panel" aria-label="System zarządzania produkcją">
+                <div class="brand-content">
+                    <span class="brand-kicker">Nowy dostęp</span>
+                    <h1 class="brand-title">Dołącz do systemu</h1>
+                    <p class="brand-copy">
+                        Załóż konto, a administrator przypisze Ci odpowiednie działy i moduły.
+                    </p>
+                </div>
+                <div class="brand-meta" aria-hidden="true">
+                    <div class="brand-stat">
+                        <strong>Uprawnienia</strong>
+                        <span>nadawane ręcznie</span>
+                    </div>
+                    <div class="brand-stat">
+                        <strong>Działy</strong>
+                        <span>dostęp po akceptacji</span>
+                    </div>
+                    <div class="brand-stat">
+                        <strong>Konto</strong>
+                        <span>szybka aktywacja</span>
+                    </div>
+                </div>
+            </section>
+
+            <section class="form-panel">
+                <div class="auth-card">
+                    <div class="auth-header">
+                        <p class="auth-eyebrow">Rejestracja</p>
+                        <h2 class="auth-title">Utwórz konto</h2>
+                        <p class="auth-subtitle">Po rejestracji konto musi zostać aktywowane przez administratora.</p>
+                    </div>
+
+                    <div id="msg-box" class="hidden"></div>
+
+                    <form id="register-form">
+                        <div class="field-group">
+                            <label class="login-label" for="username">Login</label>
+                            <input
+                                class="input-line"
+                                id="username"
+                                type="text"
+                                placeholder="Wybierz login"
+                                required
+                                autocomplete="username"
+                            />
+                        </div>
+
+                        <div class="field-group">
+                            <label class="login-label" for="password">Hasło</label>
+                            <input
+                                class="input-line"
+                                id="password"
+                                type="password"
+                                placeholder="Wpisz hasło"
+                                required
+                                autocomplete="new-password"
+                            />
+                        </div>
+
+                        <div class="field-group">
+                            <label class="login-label" for="confirm-password">Potwierdź hasło</label>
+                            <input
+                                class="input-line"
+                                id="confirm-password"
+                                type="password"
+                                placeholder="Powtórz hasło"
+                                required
+                                autocomplete="new-password"
+                            />
+                        </div>
+
+                        <button class="btn-blue" type="submit" id="submit-btn">Zarejestruj się</button>
+                    </form>
+
+                    <a href="index.html" class="auth-link">
+                        Masz już konto? <strong>Zaloguj się</strong>
+                    </a>
+
+                    <div class="activation-note">
+                        Konto bez aktywacji nie dostanie dostępu do paneli produkcyjnych.
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <div class="footer-copyright">
+            <span>© 2026 Adam Kopeć. Wszelkie prawa zastrzeżone.</span>
+            <span class="copyright-extra"
+                >Treści, grafiki oraz kod źródłowy stanowią własność intelektualną autora. Zabrania
+                się kopiowania, modyfikowania oraz rozpowszechniania bez pisemnej zgody.</span
+            >
+        </div>
+
+        <!-- TypeScript Libraries -->
+        <script src="/vendor/typescript.js"></script>
+        <script src="/vendor/ts-loader.js"></script>
+
+        <!-- Embedded TypeScript Logic -->
+        <script type="text/typescript">
+            interface RegisterResponse {
+                success?: boolean;
+                message?: string;
+                error?: string;
+            }
+
+            const form = document.getElementById('register-form') as HTMLFormElement;
+            const msgBox = document.getElementById('msg-box') as HTMLDivElement;
+            const submitBtn = document.getElementById('submit-btn') as HTMLButtonElement;
+
+            form.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                msgBox.classList.add('hidden');
+
+                const usernameInput = document.getElementById('username') as HTMLInputElement;
+                const passwordInput = document.getElementById('password') as HTMLInputElement;
+                const confirmPasswordInput = document.getElementById('confirm-password') as HTMLInputElement;
+
+                const username = usernameInput.value;
+                const password = passwordInput.value;
+                const confirmPassword = confirmPasswordInput.value;
+
+                if (password !== confirmPassword) {
+                    showMsg('Hasła nie są identyczne', 'error');
+                    return;
+                }
+
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'Przetwarzanie...';
+
+                try {
+                    const response = await fetch('/api/auth/register', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ username, password })
+                    });
+
+                    const data: RegisterResponse = await response.json();
+
+                    if (response.ok && data.success) {
+                        showMsg(data.message || 'Rejestracja udana! Poczekaj na przekierowanie...', 'success');
+                        form.reset();
+                        setTimeout(() => window.location.href = 'index.html', 3000);
+                    } else {
+                        showMsg(data.error || 'Błąd rejestracji', 'error');
+                    }
+                } catch (err) {
+                    showMsg('Błąd połączenia z serwerem', 'error');
+                    console.error(err);
+                } finally {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = 'Zarejestruj się';
+                }
+            });
+
+            function showMsg(msg: string, type: 'error' | 'success') {
+                msgBox.textContent = msg;
+                msgBox.classList.remove('hidden', 'error', 'success');
+                msgBox.classList.add(type);
+            }
+        </script>
+    </body>
+</html>
